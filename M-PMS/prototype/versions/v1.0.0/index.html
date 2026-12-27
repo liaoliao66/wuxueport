@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>v1.0.0 原型入口 · 武穴港智慧码头</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <div class="max-w-4xl mx-auto px-6 py-10">
+    <div class="mb-2 text-xs text-slate-500">当前版本 <strong class="text-slate-800">v1.0.0</strong></div>
+    <h1 class="text-2xl font-semibold mb-2">本版本原型入口</h1>
+    <p class="text-sm text-slate-500 mb-8 leading-relaxed">PC 全量一二级页面 + 独立 App 全端口。<strong>不包含企微 H5</strong>。</p>
+
+    <div class="grid md:grid-cols-2 gap-4 mb-8">
+        <a href="pages/驾驶舱_总览_page.html" class="block bg-white rounded-2xl border border-slate-100 p-6 shadow-[0_4px_12px_rgba(0,0,0,0.05)] hover:-translate-y-1 hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] transition">
+        <div class="text-slate-400 mb-3"><i class="fa-solid fa-desktop text-xl"></i></div>
+        <div class="font-semibold mb-1">PC 端</div>
+        <p class="text-sm text-slate-500">PRD 全部二级功能页（侧栏可切换）</p>
+      </a>
+      <a href="pages/app/index.html" class="block bg-white rounded-2xl border border-slate-100 p-6 shadow-[0_4px_12px_rgba(0,0,0,0.05)] hover:-translate-y-1 hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] transition">
+        <div class="text-slate-400 mb-3"><i class="fa-solid fa-mobile-screen text-xl"></i></div>
+        <div class="font-semibold mb-1">独立 App 全端口</div>
+        <p class="text-sm text-slate-500">司机 / 三方司机 / 货主 / 理货 / 船方 / 堆场手持 / 闸口手持 / 机械终端</p>
+      </a>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-100 p-5 text-sm">
+      <div class="font-medium mb-3">相关文档</div>
+      <a class="text-sky-700 hover:underline" href="../../../docs/versions/v1.0.0/prd.html">PRD 阅读页</a>
+      <span class="text-slate-300 mx-2">|</span>
+      <a class="text-slate-500 hover:underline" href="../../index.html">全局总入口</a>
+    </div>
+  </div>
+</body>
+</html>

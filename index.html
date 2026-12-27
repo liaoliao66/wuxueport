@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>产品原型统一入口</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: #f8fafc;
+      color: #1e293b;
+      font-family: "Microsoft YaHei", "PingFang SC", "Source Han Sans SC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 40px 24px 64px;
+    }
+    header {
+      margin-bottom: 28px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .kicker {
+      font-size: 13px;
+      color: #64748b;
+      letter-spacing: 0.04em;
+    }
+    h1 {
+      margin-top: 8px;
+      font-size: 28px;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: -0.02em;
+    }
+    .lead {
+      margin-top: 10px;
+      max-width: 46rem;
+      font-size: 14px;
+      line-height: 1.75;
+      color: #475569;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .count {
+      font-size: 13px;
+      color: #64748b;
+    }
+    .search {
+      width: min(320px, 100%);
+      height: 40px;
+      padding: 0 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      background: #fff;
+      color: #0f172a;
+      font-size: 14px;
+      outline: none;
+    }
+    .search:focus {
+      border-color: #64748b;
+      box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.25);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .card {
+      display: flex;
+      flex-direction: column;
+      min-height: 220px;
+      padding: 20px;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      text-decoration: none;
+      color: inherit;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+    }
+    .card:hover {
+      border-color: #94a3b8;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+      transform: translateY(-1px);
+    }
+    .card:focus-visible {
+      outline: 2px solid #334155;
+      outline-offset: 2px;
+    }
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .mark {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: #0f172a;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .ver {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #475569;
+      font-size: 12px;
+      font-family: Consolas, "Courier New", monospace;
+    }
+    .code {
+      margin-top: 16px;
+      font-size: 12px;
+      color: #64748b;
+      letter-spacing: 0.06em;
+    }
+    .name {
+      margin-top: 4px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.4;
+    }
+    .desc {
+      margin-top: 8px;
+      flex: 1;
+      font-size: 13px;
+      line-height: 1.65;
+      color: #64748b;
+    }
+    .cta {
+      margin-top: 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+    }
+    .card:hover .cta { color: #0f172a; }
+    .empty {
+      display: none;
+      padding: 48px 20px;
+      text-align: center;
+      background: #fff;
+      border: 1px dashed #cbd5e1;
+      border-radius: 16px;
+      color: #64748b;
+      font-size: 14px;
+    }
+    .empty.show { display: block; }
+    .error {
+      display: none;
+      margin-bottom: 16px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      color: #9a3412;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .error.show { display: block; }
+    footer {
+      margin-top: 32px;
+      font-size: 12px;
+      color: #64748b;
+      line-height: 1.75;
+    }
+    @media (max-width: 1024px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .wrap { padding: 28px 16px 48px; }
+      h1 { font-size: 24px; }
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <p class="kicker">本地静态访问 · 多产品原型仓库</p>
+      <h1>产品原型统一入口</h1>
+      <p class="lead">从本页选择产品，进入该产品已有的原型总入口后再挑选版本。本页只负责产品跳转，不展开历史版本与文档。</p>
+    </header>
+
+    <div id="load-error" class="error" role="alert">原型入口加载失败，请刷新页面后重试。若仍无法打开，请确认本文件位于仓库根目录。</div>
+
+    <div class="toolbar">
+      <p class="count" id="count">共 8 个产品</p>
+      <input class="search" id="search" type="search" placeholder="搜索产品名称或编码" autocomplete="off" />
+    </div>
+
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty">未找到匹配产品，请更换关键词后重试。</div>
+
+    <footer>
+      <p>覆盖产品：WMS、BMS、EMS、SES、TOS、CRM、M-PMS、Display_Wall。「备份」目录不纳入本入口。</p>
+      <p>建议直接双击本文件打开；也可使用本地静态服务访问仓库根目录。</p>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var products = [
+        {
+          code: "WMS",
+          mark: "W",
+          name: "物资管理系统",
+          desc: "采购、验收、出入库、台账、盘点与物资清单。进入产品原型总入口后选择版本。",
+          version: "v2.0.0",
+          href: "WMS/prototype/index.html",
+          keywords: "wms 物资 仓储 仓库"
+        },
+        {
+          code: "BMS",
+          mark: "B",
+          name: "经营管理系统",
+          desc: "经营总览、计划任务、合同结算与经营台账。进入产品原型总入口后选择版本。",
+          version: "v5.0.0",
+          href: "BMS/prototype/index.html",
+          keywords: "bms 经营 合同 结算"
+        },
+        {
+          code: "EMS",
+          mark: "E",
+          name: "智能设备管理",
+          desc: "设备点巡检、保养与维修闭环。进入产品原型总入口后选择版本。",
+          version: "v1.2.0",
+          href: "EMS/prototype/index.html",
+          keywords: "ems 设备 维修 保养"
+        },
+        {
+          code: "SES",
+          mark: "S",
+          name: "安环监测",
+          desc: "安环检查、危险作业、违章与门户。该产品总入口位于仓库根页。",
+          version: "v1.3.0",
+          href: "SES/index.html",
+          keywords: "ses 安环 违章 危险作业"
+        },
+        {
+          code: "TOS",
+          mark: "T",
+          name: "码头作业统计",
+          desc: "单机作业量、船舶预报与调度。进入产品原型总入口后选择版本。",
+          version: "v2.0.0",
+          href: "TOS/prototype/index.html",
+          keywords: "tos 码头 船舶 调度 作业量"
+        },
+        {
+          code: "CRM",
+          mark: "C",
+          name: "铁水联运码头 CRM",
+          desc: "客户、商机、合同与跟进。进入产品原型总入口后选择版本。",
+          version: "v1.0.0",
+          href: "CRM/prototype/index.html",
+          keywords: "crm 客户 商机 合同"
+        },
+        {
+          code: "M-PMS",
+          mark: "P",
+          name: "智慧码头生产管理",
+          desc: "生产、堆场、调度、闸口计量与商务结算。进入产品原型总入口后选择版本。",
+          version: "v1.0.0",
+          href: "M-PMS/prototype/index.html",
+          keywords: "mpms m-pms 码头 生产 调度 堆场"
+        },
+        {
+          code: "Display_Wall",
+          mark: "D",
+          name: "指挥运营中心大屏",
+          desc: "多式联运指挥运营中心 PC 大屏。进入产品原型总入口后选择版本。",
+          version: "v1.1.0",
+          href: "Display_Wall/prototype/index.html",
+          keywords: "display wall 大屏 指挥 运营"
+        }
+      ];
+
+      var grid = document.getElementById("grid");
+      var empty = document.getElementById("empty");
+      var count = document.getElementById("count");
+      var search = document.getElementById("search");
+      var loadError = document.getElementById("load-error");
+
+      function matchProduct(item, q) {
+        if (!q) return true;
+        var hay = (item.code + " " + item.name + " " + item.desc + " " + item.keywords).toLowerCase();
+        return hay.indexOf(q) !== -1;
+      }
+
+      function render(list) {
+        grid.innerHTML = "";
+        list.forEach(function (item) {
+          var a = document.createElement("a");
+          a.className = "card";
+          a.href = item.href;
+          a.setAttribute("aria-label", "进入" + item.name + "原型总入口");
+          a.innerHTML =
+            '<div class="card-top">' +
+              '<div class="mark">' + item.mark + "</div>" +
+              '<span class="ver">' + item.version + "</span>" +
+            "</div>" +
+            '<div class="code">' + item.code + "</div>" +
+            '<div class="name">' + item.name + "</div>" +
+            '<p class="desc">' + item.desc + "</p>" +
+            '<div class="cta">进入原型总入口 →</div>';
+          grid.appendChild(a);
+        });
+        empty.classList.toggle("show", list.length === 0);
+        count.textContent = list.length === products.length
+          ? "共 " + products.length + " 个产品"
+          : "匹配到 " + list.length + " 个产品";
+      }
+
+      try {
+        if (!grid || !products.length) throw new Error("empty catalog");
+        render(products);
+        search.addEventListener("input", function () {
+          var q = (search.value || "").trim().toLowerCase();
+          render(products.filter(function (item) { return matchProduct(item, q); }));
+        });
+      } catch (err) {
+        loadError.classList.add("show");
+      }
+    })();
+  </script>
+</body>
+</html>

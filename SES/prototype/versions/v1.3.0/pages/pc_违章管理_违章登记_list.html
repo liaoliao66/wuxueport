@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>违章登记 · PC · v1.3.0</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="pc-biz-shell.css">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px; color: var(--pc-text); background: var(--pc-bg);
+    }
+    .pc-app { min-height: 100vh; display: flex; flex-direction: column; }
+    .pc-topnav {
+      height: 48px; background: var(--pc-top); color: #fff; display: flex; align-items: center;
+      padding: 0 16px; gap: 12px; flex-shrink: 0;
+    }
+    .pc-body { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+    .pc-main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .pc-tabs {
+      display: flex; align-items: center; background: #fff; border-bottom: 1px solid var(--pc-border);
+      height: 36px; padding: 0 8px; flex-shrink: 0;
+    }
+    .pc-tab {
+      padding: 0 14px; height: 36px; display: flex; align-items: center; font-size: 13px;
+      color: var(--pc-text-secondary); border-bottom: 2px solid transparent;
+    }
+    .pc-tab.active { color: var(--pc-primary); border-bottom-color: var(--pc-primary); font-weight: 500; }
+    .pc-content { flex: 1; overflow: auto; padding: 12px 16px 32px; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .btn {
+      height: 34px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--pc-border); background: #fff;
+      cursor: pointer; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; font-family: inherit;
+      box-shadow: 0 4px 12px rgba(0,0,0,.05);
+    }
+    .btn:active { transform: scale(.97); }
+    .btn-primary { background: var(--pc-primary); border-color: var(--pc-primary); color: #fff; }
+    .card {
+      background: #fff; border: 1px solid var(--pc-border); border-radius: 14px;
+      box-shadow: 0 4px 12px rgba(0,0,0,.05); overflow: hidden;
+    }
+    .filter-bar {
+      display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; padding: 12px 14px;
+      border-bottom: 1px solid var(--pc-border); background: #f8fafc;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 12px; color: #64748b; }
+    .ctrl {
+      height: 32px; border: 1px solid var(--pc-border); border-radius: 8px; padding: 0 10px;
+      font-size: 13px; background: #fff; font-family: inherit; min-width: 140px;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px 10px; border-bottom: 1px solid var(--pc-border); text-align: left; font-size: 12px; vertical-align: middle; }
+    th { background: #f8fafc; color: #64748b; font-weight: 600; white-space: nowrap; }
+    tr:hover td { background: #fafcff; }
+    tr.selected-row td { background: #eff6ff; }
+    .thumb {
+      width: 56px; height: 42px; object-fit: cover; border-radius: 6px; border: 1px solid var(--pc-border);
+      cursor: zoom-in; background: #f1f5f9; display: block;
+    }
+    .thumb-empty {
+      width: 72px; height: 42px; border-radius: 6px; border: 1px dashed #cbd5e1; color: #94a3b8;
+      font-size: 11px; display: inline-flex; align-items: center; justify-content: center; background: #f8fafc;
+    }
+    .thumb-group {
+      display: inline-flex; align-items: center; gap: 4px; max-width: 220px;
+    }
+    .thumb-more {
+      position: relative; flex: 0 0 auto; width: 56px; height: 42px; padding: 0; border: 0;
+      border-radius: 6px; overflow: hidden; cursor: zoom-in; background: #f1f5f9;
+    }
+    .thumb-more img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb-more-badge {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      background: rgba(15, 23, 42, .55); color: #fff; font-size: 12px; font-weight: 600;
+    }
+    .ops button {
+      color: var(--pc-primary); background: none; border: 0; cursor: pointer; font-size: 12px;
+      margin-right: 6px; font-family: inherit; padding: 0;
+    }
+    .ops button.danger { color: #ef4444; }
+    .muted { color: #94a3b8; }
+    .empty { text-align: center; padding: 40px 16px; color: #94a3b8; font-size: 13px; }
+    .pager {
+      display: flex; justify-content: flex-end; align-items: center; gap: 8px;
+      padding: 10px 14px; font-size: 12px; color: #64748b;
+    }
+    .status-tabs { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .control-top-row { display: flex; align-items: center; justify-content: space-between; min-height: 34px; margin-bottom: 8px; }
+    .toolbar .status-tabs { margin: 0; }
+    .status-tab { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid var(--pc-border); border-radius: 10px; background: #fff; color: var(--pc-text-secondary); cursor: pointer; font: inherit; font-size: 13px; }
+    .status-tab.active { color: var(--pc-primary); border-color: var(--pc-primary); background: #eff6ff; font-weight: 600; }
+    .status-count { min-width: 20px; padding: 1px 6px; border-radius: 999px; background: #f1f5f9; color: #64748b; font-size: 11px; text-align: center; }
+    .status-tab.active .status-count { background: #dbeafe; color: var(--pc-primary); }
+    .view-toolbar { display: flex; justify-content: flex-end; margin: -2px 0 10px; }
+    .mode-toggle { display: inline-flex; padding: 3px; border: 1px solid var(--pc-border); background: #fff; border-radius: 10px; }
+    .mode-btn { height: 28px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: #64748b; cursor: pointer; font: inherit; font-size: 12px; }
+    .mode-btn.active { color: #fff; background: var(--pc-primary); }
+    .view-layout { display: grid; grid-template-columns: minmax(340px, 43%) minmax(0, 57%); gap: 14px; padding: 14px; }
+    .view-footer { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 8px 2px; border-top: 1px solid #e2e8f0; background: #fff; }
+    .view-footer-group { display: flex; align-items: center; gap: 8px; }
+    .view-footer .btn-danger { color: #dc2626; border-color: #fecaca; }
+    .view-footer .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .view-panel { min-width: 0; border: 1px solid var(--pc-border); border-radius: 12px; background: #fff; overflow: hidden; }
+    .view-panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 16px; border-bottom: 1px solid var(--pc-border); }
+    .view-title { margin: 0; font-size: 16px; color: #0f172a; }
+    .view-subtitle { margin-top: 5px; color: #64748b; font-size: 12px; }
+    .view-status { flex-shrink: 0; padding: 4px 9px; border-radius: 999px; background: #fff7ed; color: #c2410c; font-size: 12px; }
+    .view-status.processing { background: #eff6ff; color: #1d4ed8; }
+    .view-status.processed { background: #ecfdf5; color: #047857; }
+    .view-info { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 16px; }
+    .detail-section { padding: 14px 16px; border-bottom: 1px solid #eef2f7; }
+    .detail-section:last-child { border-bottom: 0; }
+    .detail-section-title { margin: 0 0 12px; color: #0f172a; font-size: 13px; font-weight: 700; }
+    .confirm-select { width: 100%; height: 34px; border: 1px solid #dbe3ec; border-radius: 8px; padding: 0 9px; font: inherit; font-size: 12px; background: #fff; }
+    .factual-radios { display: flex; align-items: center; gap: 16px; min-height: 34px; }
+    .factual-radios label { display: inline-flex; align-items: center; gap: 6px; color: #334155; font-size: 13px; cursor: pointer; }
+    .factual-radios input { width: 14px; height: 14px; margin: 0; accent-color: var(--pc-primary); }
+    .info-item { min-width: 0; }
+    .info-label { display: block; margin-bottom: 5px; color: #94a3b8; font-size: 11px; }
+    .info-value { color: #334155; font-size: 13px; overflow-wrap: anywhere; }
+    .process-box { margin: 0 16px 16px; padding: 14px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; }
+    .process-box h3 { margin: 0 0 12px; font-size: 13px; }
+    .process-box label { display: block; margin: 10px 0 5px; color: #64748b; font-size: 12px; }
+    .process-box input, .process-box textarea { width: 100%; border: 1px solid #dbe3ec; border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 12px; background: #fff; }
+    .process-box textarea { min-height: 58px; resize: vertical; }
+    .process-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+    .process-actions .btn-danger { color: #dc2626; border-color: #fecaca; }
+    .gallery-main { position: relative; display: flex; align-items: center; justify-content: center; min-height: 390px; padding: 16px; background: #0f172a; }
+    .gallery-main img { display: block; max-width: 100%; max-height: 62vh; object-fit: contain; border-radius: 8px; cursor: zoom-in; }
+    .gallery-empty { color: #cbd5e1; text-align: center; }
+    .gallery-strip { display: flex; gap: 8px; overflow-x: auto; padding: 12px; border-top: 1px solid var(--pc-border); }
+    .gallery-thumb { flex: 0 0 auto; width: 76px; height: 56px; padding: 0; overflow: hidden; border: 2px solid transparent; border-radius: 7px; background: #f1f5f9; cursor: pointer; }
+    .gallery-thumb.active { border-color: var(--pc-primary); }
+    .gallery-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .view-empty { grid-column: 1 / -1; padding: 56px 16px; color: #94a3b8; text-align: center; }
+    [hidden] { display: none !important; }
+    @media (max-width: 1100px) { .view-layout { grid-template-columns: 1fr; } .gallery-main { min-height: 280px; } }
+    body.view-mode-active { height: 100vh; overflow: hidden; }
+    .view-mode-active .pc-app { height: 100vh; min-height: 0; }
+    .view-mode-active .pc-body, .view-mode-active .pc-main { min-height: 0; }
+    .view-mode-active .pc-content { display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 8px 12px 10px; }
+    .view-mode-active .status-tabs { flex: 0 0 auto; margin-bottom: 6px; }
+    .view-mode-active .status-tab { padding: 6px 11px; }
+    .view-mode-active .view-toolbar { flex: 0 0 auto; margin: 0 0 6px; }
+    .view-mode-active .hint { display: none !important; }
+    .view-mode-active .toolbar { display: flex !important; flex: 0 0 auto; margin-bottom: 5px; }
+    .view-mode-active .toolbar .status-tabs { margin: 0; }
+    .view-mode-active #btnAdd, .view-mode-active #btnBatchDel { display: none !important; }
+    .view-mode-active .filter-bar { display: flex !important; flex-wrap: nowrap; align-items: flex-end; gap: 6px; padding: 5px 8px; overflow-x: auto; }
+    .view-mode-active .filter-bar .field { flex: 0 0 auto; gap: 2px; }
+    .view-mode-active .filter-bar .ctrl { height: 28px; min-width: 120px; padding: 0 7px; font-size: 11px; }
+    .view-mode-active .filter-bar #fStart, .view-mode-active .filter-bar #fEnd { width: 168px; }
+    .view-mode-active .filter-bar .btn { flex: 0 0 auto; height: 28px; padding: 0 10px; font-size: 11px; }
+    .view-mode-active .card { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin-top: 0 !important; }
+    .view-mode-active #listRows, .view-mode-active .pager { display: none !important; }
+    .view-mode-active #viewMode { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 8px; }
+    .view-mode-active #viewMode.view-layout { grid-template-rows: minmax(0, 1fr) auto; }
+    .view-mode-active .view-panel { display: flex; flex-direction: column; min-height: 0; }
+    .view-mode-active .view-panel:first-child { overflow: auto; }
+    .view-mode-active .view-panel-head { flex: 0 0 auto; padding: 9px 12px; }
+    .view-mode-active .detail-section { flex: 0 0 auto; padding: 8px 12px; }
+    .view-mode-active .detail-section-title { margin-bottom: 7px; font-size: 12px; }
+    .view-mode-active .view-info { gap: 7px 12px; padding: 0; }
+    .view-mode-active .info-label { margin-bottom: 2px; font-size: 10px; }
+    .view-mode-active .info-value { font-size: 12px; line-height: 1.25; }
+    .view-mode-active .confirm-select { height: 30px; font-size: 11px; }
+    .view-mode-active .process-box { flex: 0 0 auto; margin: 7px 12px 9px; padding: 8px 10px; }
+    .view-mode-active .process-box h3 { margin-bottom: 6px; font-size: 12px; }
+    .view-mode-active .process-box textarea { min-height: 38px; padding: 6px 8px; }
+    .view-mode-active .process-actions { margin-top: 6px; }
+    .view-mode-active .gallery-main { flex: 1 1 auto; min-height: 0; padding: 8px; }
+    .view-mode-active .gallery-main img { max-height: calc(100vh - 250px); }
+    .view-mode-active .gallery-strip { flex: 0 0 auto; padding: 7px; }
+    .view-mode-active .gallery-thumb { width: 64px; height: 46px; }
+    @media (max-height: 820px) {
+      .view-mode-active .view-layout { gap: 8px; padding: 6px; }
+      .view-mode-active .detail-section { padding: 6px 10px; }
+      .view-mode-active .process-box { margin: 5px 10px 6px; padding: 6px 8px; }
+      .view-mode-active .gallery-main img { max-height: calc(100vh - 220px); }
+    }
+    @media (max-width: 1100px) {
+      .view-mode-active .view-layout { grid-template-columns: minmax(280px, 42%) minmax(0, 58%); }
+    }
+    .toast {
+      position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%);
+      background: rgba(15,23,42,.9); color: #fff; padding: 10px 16px; border-radius: 10px;
+      font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 300;
+    }
+    .toast.show { opacity: 1; }
+    .lightbox {
+      position: fixed; inset: 0; background: rgba(15,23,42,.55); z-index: 250;
+      display: none; align-items: center; justify-content: center; padding: 24px;
+    }
+    .lightbox.show { display: flex; }
+    .lightbox img {
+      max-width: min(860px, 92vw); max-height: 85vh; border-radius: 12px;
+      box-shadow: 0 12px 40px rgba(0,0,0,.2);
+    }
+    .hint { font-size: 12px; color: #94a3b8; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="pc-app">
+    <header class="pc-topnav">
+      <strong style="font-size:15px;">安环监测</strong>
+      <span style="font-size:12px;opacity:.85;">v1.3.0 · 违章登记</span>
+      <span style="margin-left:auto;font-size:13px;">武大管理员</span>
+    </header>
+    <div class="pc-body">
+      <aside class="pc-sidebar" id="pcBizSidebar" aria-label="安环业务菜单"></aside>
+      <main class="pc-main">
+        <div class="pc-tabs"><div class="pc-tab active">违章登记</div></div>
+        <div class="pc-content">
+          <div class="status-tabs" role="tablist" aria-label="违章确认状态">
+            <button type="button" class="status-tab active" data-status="pending" role="tab" aria-selected="true">待确认 <span class="status-count" id="countPending">0</span></button>
+            <button type="button" class="status-tab" data-status="processed" role="tab" aria-selected="false">已确认 <span class="status-count" id="countProcessed">0</span></button>
+            <button type="button" class="status-tab" data-status="all" role="tab" aria-selected="false">全部 <span class="status-count" id="countAll">0</span></button>
+          </div>
+          <div class="view-toolbar">
+            <div class="mode-toggle" role="group" aria-label="查看模式">
+              <button type="button" class="mode-btn" data-mode="list" aria-pressed="false"><i class="fa-solid fa-list"></i> 列表模式</button>
+              <button type="button" class="mode-btn active" data-mode="view" aria-pressed="true"><i class="fa-regular fa-images"></i> 视图模式</button>
+            </div>
+          </div>
+          <div class="toolbar">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <select class="ctrl" id="projectSel" style="min-width:160px;">
+                <option>武穴项目部</option>
+                <option>生产事业部</option>
+              </select>
+              <button type="button" class="btn btn-primary" id="btnAdd"><i class="fa-solid fa-plus"></i>新增</button>
+              <button type="button" class="btn" id="btnBatchDel">批量删除</button>
+            </div>
+            <input class="ctrl" id="kw" placeholder="关键词搜索编号/地点/人员" style="min-width:220px;" />
+          </div>
+          <div class="hint">AI 识别仅含：车辆超速、夜间未穿反光衣、未带安全帽、吸烟；夜间未穿反光衣仅 19:00～次日 07:00。</div>
+
+          <div class="card" style="margin-top:10px;">
+            <div class="filter-bar">
+              <div class="field">
+                <label>违章来源</label>
+                <select class="ctrl" id="fSource">
+                  <option value="">全部</option>
+                  <option value="AI识别">AI识别</option>
+                  <option value="人工登记">人工登记</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>违章类型</label>
+                <select class="ctrl" id="fType"><option value="">全部</option></select>
+              </div>
+              <div class="field">
+                <label>违章时间起</label>
+                <input class="ctrl" type="datetime-local" id="fStart" />
+              </div>
+              <div class="field">
+                <label>违章时间止</label>
+                <input class="ctrl" type="datetime-local" id="fEnd" />
+              </div>
+              <button type="button" class="btn btn-primary" id="btnQuery">查询</button>
+              <button type="button" class="btn" id="btnReset">重置</button>
+            </div>
+            <div id="viewMode" class="view-layout">
+              <div class="view-empty">请选择一条违章记录查看详情</div>
+            </div>
+            <div id="listRows" style="overflow:auto;" hidden>
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:40px;"><input type="checkbox" id="checkAll" /></th>
+                    <th style="width:48px;">序号</th>
+                    <th>违章编号</th>
+                    <th>违章类型</th>
+                    <th>来源</th>
+                    <th>是否属实</th>
+                    <th>违章人员</th>
+                    <th>违章处理责任人</th>
+                    <th>违章地点</th>
+                    <th>违章时间</th>
+                    <th>违章照片</th>
+                    <th>登记人</th>
+                    <th>登记部门</th>
+                    <th style="width:180px;">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody"></tbody>
+              </table>
+            </div>
+            <div class="pager">共 <span id="total">0</span> 条 · 20条/页</div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="lightbox" id="lightbox"><img id="lightboxImg" alt="违章照片放大" /></div>
+  <div class="toast" id="toast"></div>
+
+  <script src="violation-data.js"></script>
+  <script src="pc-biz-shell.js"></script>
+  <script>
+    PcBizShell.mountSidebar(document.getElementById('pcBizSidebar'), 'violation-reg');
+
+    (function arrangeControls() {
+      var statusTabs = document.querySelector('.status-tabs');
+      var department = document.getElementById('projectSel');
+      var keyword = document.getElementById('kw');
+      var filterBar = document.querySelector('.filter-bar');
+      var modeToggle = document.querySelector('.mode-toggle');
+      if (!statusTabs || !department || !keyword || !filterBar || !modeToggle) return;
+
+      var actions = department.parentElement;
+      var searchWrap = keyword.parentElement;
+      var topRow = document.createElement('div');
+      topRow.className = 'control-top-row';
+      statusTabs.parentElement.insertBefore(topRow, statusTabs);
+      topRow.appendChild(department);
+
+      statusTabs.remove();
+      actions.insertBefore(statusTabs, actions.firstChild);
+
+      keyword.style.width = '190px';
+      keyword.style.minWidth = '160px';
+      keyword.style.flex = '0 0 190px';
+      keyword.placeholder = '搜索违章编号/地点/人员';
+      filterBar.insertBefore(keyword, document.getElementById('btnQuery'));
+      if (!searchWrap.children.length) searchWrap.remove();
+
+      document.getElementById('fStart').previousElementSibling.textContent = '违章时间起';
+      document.getElementById('fEnd').previousElementSibling.textContent = '违章时间止';
+
+      modeToggle.style.marginLeft = 'auto';
+      filterBar.appendChild(modeToggle);
+      var modeToolbar = document.querySelector('.view-toolbar');
+      if (modeToolbar) modeToolbar.remove();
+    })();
+
+    var rows = VIOLATION_DATA.slice();
+    var filtered = rows.slice();
+
+    function toast(m) {
+      var el = document.getElementById('toast');
+      el.textContent = m;
+      el.classList.add('show');
+      setTimeout(function () { el.classList.remove('show'); }, 1600);
+    }
+
+    function dash(v) { return v && String(v).trim() ? v : '<span class="muted">—</span>'; }
+
+    function syncTypeOptions() {
+      var source = document.getElementById('fSource').value;
+      var sel = document.getElementById('fType');
+      var cur = sel.value;
+      var opts = typesBySource(source);
+      sel.innerHTML = '<option value="">全部</option>' +
+        opts.map(function (t) { return '<option value="' + t + '">' + t + '</option>'; }).join('');
+      if (opts.indexOf(cur) >= 0) sel.value = cur;
+    }
+
+    function parseLocal(v) {
+      if (!v) return null;
+      return new Date(v.replace(' ', 'T'));
+    }
+
+    var activeStatus = 'pending';
+    var currentMode = 'view';
+    var selectedId = null;
+      var currentPhotoIndex = 0;
+
+    function recordStatus(record) {
+      return record.workflowStatus || (record.status === '已处理' ? 'processed' : (record.status === '处理中' ? 'processing' : 'pending'));
+    }
+
+    function recordPhotos(record) {
+      if (Array.isArray(record.photos) && record.photos.length) return record.photos;
+      return record.photo ? [record.photo] : [];
+    }
+
+    function updateStatusCounts() {
+      // 待确认：含原「处理中」单据（页签已移除）
+      var pending = rows.filter(function (r) {
+        var status = recordStatus(r);
+        return status === 'pending' || status === 'processing';
+      }).length;
+      var processed = rows.filter(function (r) { return recordStatus(r) === 'processed'; }).length;
+      document.getElementById('countAll').textContent = String(rows.length);
+      document.getElementById('countPending').textContent = String(pending);
+      document.getElementById('countProcessed').textContent = String(processed);
+    }
+
+    function query() {
+      var source = document.getElementById('fSource').value;
+      var type = document.getElementById('fType').value;
+      var start = document.getElementById('fStart').value;
+      var end = document.getElementById('fEnd').value;
+      var keyword = document.getElementById('kw').value.trim().toLowerCase();
+      var startTime = start ? new Date(start) : null;
+      var endTime = end ? new Date(end) : null;
+
+      filtered = rows.filter(function (r) {
+        if (activeStatus === 'pending') {
+          var st = recordStatus(r);
+          if (st !== 'pending' && st !== 'processing') return false;
+        } else if (activeStatus !== 'all' && recordStatus(r) !== activeStatus) {
+          return false;
+        }
+        if (source && r.source !== source) return false;
+        if (type && r.type !== type) return false;
+        var recordTime = parseLocal(r.time);
+        if (startTime && recordTime && recordTime < startTime) return false;
+        if (endTime && recordTime && recordTime > endTime) return false;
+        if (keyword) {
+          var text = [r.no, r.place, r.person, r.handler, r.type, r.source].join(' ').toLowerCase();
+          if (text.indexOf(keyword) < 0) return false;
+        }
+        return true;
+      });
+      if (!filtered.some(function (r) { return r.id === selectedId; })) {
+        selectedId = filtered.length ? filtered[0].id : null;
+        currentPhotoIndex = 0;
+      }
+      render();
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.querySelector('.pc-app').classList.toggle('view-mode-active', mode === 'view');
+      document.body.classList.toggle('view-mode-active', mode === 'view');
+      document.querySelectorAll('.mode-btn').forEach(function (button) {
+        var active = button.getAttribute('data-mode') === mode;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      document.getElementById('listRows').hidden = mode !== 'list';
+      document.getElementById('viewMode').hidden = mode !== 'view';
+      document.querySelector('.pager').hidden = mode !== 'list';
+      render();
+    }
+
+    function isFactualValue(record) {
+      if (typeof record.confirmationDraftFactual === 'boolean') return record.confirmationDraftFactual;
+      if (typeof record.isFactual === 'boolean') return record.isFactual;
+      return true;
+    }
+
+    function factualLabel(record) {
+      return isFactualValue(record) ? '属实' : '不属实';
+    }
+
+    function renderView() {
+      var host = document.getElementById('viewMode');
+      var record = filtered.find(function (item) { return item.id === selectedId; });
+      if (!record) {
+        host.innerHTML = '<div class="view-empty">当前条件下没有可查看的违章记录</div>';
+        return;
+      }
+      var photos = recordPhotos(record);
+      if (currentPhotoIndex >= photos.length) currentPhotoIndex = 0;
+      var image = photos[currentPhotoIndex];
+      var workflow = recordStatus(record);
+      var processed = workflow === 'processed';
+      var processing = workflow === 'processing';
+      var factual = isFactualValue(record);
+      var people = Array.from(new Set(rows.map(function (item) { return item.person; }).filter(Boolean)));
+      var handlers = Array.from(new Set(rows.map(function (item) { return item.handler; }).filter(Boolean)));
+      var personValue = processed || processing ? (record.person || '') : (record.confirmationDraftPerson || record.person || '');
+      var handlerValue = processed || processing ? (record.handler || '') : (record.confirmationDraftHandler || record.handler || '');
+
+      function options(values, selected, placeholder) {
+        if (selected && values.indexOf(selected) < 0) values = values.concat([selected]);
+        return '<option value="">'+ placeholder +'</option>' + values.map(function (value) {
+          return '<option value="' + value + '" ' + (value === selected ? 'selected' : '') + '>' + value + '</option>';
+        }).join('');
+      }
+
+      var thumbnails = photos.length ? photos.map(function (src, index) {
+        return '<button type="button" class="gallery-thumb ' + (index === currentPhotoIndex ? 'active' : '') + '" data-photo-index="' + index + '" aria-label="查看第 ' + (index + 1) + ' 张图片"><img src="' + src + '" alt="违章照片缩略图 ' + (index + 1) + '" /></button>';
+      }).join('') : '<span class="muted">暂无图片</span>';
+      var mainImage = image
+        ? '<img src="' + image + '" alt="违章现场图片" data-photo="' + image + '" />'
+        : '<div class="gallery-empty">暂无现场图片</div>';
+      var statusClass = processed ? 'processed' : (processing ? 'processing' : '');
+      var statusLabel = processed ? '已确认' : (processing ? '确认中' : '待确认');
+      var otherInfo = record.source === 'AI识别' ? '' :
+        '<section class="detail-section"><h3 class="detail-section-title">其他信息</h3><div class="view-info">' +
+          '<div class="info-item"><span class="info-label">登记人</span><span class="info-value">' + (record.registrar || '-') + '</span></div>' +
+          '<div class="info-item"><span class="info-label">登记部门</span><span class="info-value">' + (record.dept || '-') + '</span></div>' +
+          '<div class="info-item"><span class="info-label">登记时间</span><span class="info-value">' + (record.registeredAt || '-') + '</span></div>' +
+        '</div></section>';
+      var personFields = factual
+        ? '<div class="info-item" id="confirmPersonWrap"><label class="info-label" for="confirmPerson">违章人员</label><select class="confirm-select" id="confirmPerson" ' + (processed ? 'disabled' : 'required') + '>' + options(people, personValue, '请选择违章人员') + '</select></div>' +
+          '<div class="info-item" id="confirmHandlerWrap"><label class="info-label" for="confirmHandler">违章处理责任人</label><select class="confirm-select" id="confirmHandler" ' + (processed ? 'disabled' : 'required') + '>' + options(handlers, handlerValue, '请选择处理责任人') + '</select></div>'
+        : '';
+
+      host.innerHTML =
+        '<section class="view-panel">' +
+          '<div class="view-panel-head"><div><h2 class="view-title">违章详情</h2><div class="view-subtitle">违章编号：' + record.no + '</div></div>' +
+            '<span class="view-status ' + statusClass + '">' + statusLabel + '</span></div>' +
+          '<section class="detail-section"><h3 class="detail-section-title">安全日志</h3><div class="view-info">' +
+            '<div class="info-item"><span class="info-label">违章编号</span><span class="info-value">' + record.no + '</span></div>' +
+            '<div class="info-item"><span class="info-label">违章类型</span><span class="info-value">' + record.type + '</span></div>' +
+            '<div class="info-item"><span class="info-label">来源</span><span class="info-value">' + record.source + '</span></div>' +
+            '<div class="info-item"><span class="info-label">是否属实</span><span class="info-value">' + factualLabel(record) + '</span></div>' +
+          '</div></section>' +
+          '<section class="detail-section"><h3 class="detail-section-title">违章信息</h3><div class="view-info">' +
+            '<div class="info-item"><span class="info-label">违章时间</span><span class="info-value">' + record.time + '</span></div>' +
+            '<div class="info-item"><span class="info-label">违章地点</span><span class="info-value">' + record.place + '</span></div>' +
+          '</div></section>' +
+          otherInfo +
+          '<section class="detail-section"><h3 class="detail-section-title">违章确认</h3><div class="view-info">' +
+            '<div class="info-item"><span class="info-label">是否属实</span><div class="factual-radios" role="radiogroup" aria-label="是否属实">' +
+              '<label><input type="radio" name="isFactual" value="yes" ' + (factual ? 'checked' : '') + (processed ? ' disabled' : '') + ' />是</label>' +
+              '<label><input type="radio" name="isFactual" value="no" ' + (!factual ? 'checked' : '') + (processed ? ' disabled' : '') + ' />否</label>' +
+            '</div></div>' +
+            personFields +
+          '</div></section>' +
+          '<div class="process-box"><h3>违章记录</h3><textarea id="processResult" placeholder="填写违章记录" ' + (processed ? 'readonly' : '') + '>' + (record.processResult || '') + '</textarea></div>' +
+        '</section>' +
+         '<section class="view-panel"><div class="gallery-main">' + mainImage + '</div><div class="gallery-strip" aria-label="违章照片缩略图列表">' + thumbnails + '</div></section>' +
+        '<div class="view-footer"><div class="view-footer-group">' +
+          '<button type="button" class="btn" data-action="previous" ' + (filtered.findIndex(function (item) { return item.id === record.id; }) <= 0 ? 'disabled' : '') + '>上一个</button>' +
+          '<button type="button" class="btn" data-action="next" ' + (filtered.findIndex(function (item) { return item.id === record.id; }) >= filtered.length - 1 ? 'disabled' : '') + '>下一个</button>' +
+        '</div><div class="view-footer-group">' +
+          '<button type="button" class="btn btn-primary" data-action="audit" ' + (processed ? 'disabled' : '') + '>确认</button>' +
+          '<button type="button" class="btn btn-danger" data-action="delete">删除</button>' +
+        '</div></div>';
+    }
+
+    function render() {
+      updateStatusCounts();
+      document.getElementById('total').textContent = String(filtered.length);
+      document.querySelectorAll('.status-tab').forEach(function (button) {
+        var active = button.getAttribute('data-status') === activeStatus;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      var tbody = document.getElementById('tbody');
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="14"><div class="empty">当前条件下没有违章记录</div></td></tr>';
+        renderView();
+        return;
+      }
+      tbody.innerHTML = filtered.map(function (r, index) {
+        var photos = recordPhotos(r);
+        var photoHtml;
+        if (!photos.length) {
+          photoHtml = '<span class="thumb-empty">暂无</span>';
+        } else {
+          var visible = photos.slice(0, 3);
+          var extra = photos.length - 3;
+          photoHtml = '<div class="thumb-group">' + visible.map(function (src, photoIndex) {
+            var isLast = photoIndex === visible.length - 1;
+            if (isLast && extra > 0) {
+              return '<button type="button" class="thumb-more" data-photo="' + src + '" aria-label="还有 ' + extra + ' 张照片">' +
+                '<img src="' + src + '" alt="违章照片缩略图" />' +
+                '<span class="thumb-more-badge">+' + extra + '</span></button>';
+            }
+            return '<img class="thumb" src="' + src + '" alt="违章照片缩略图" data-photo="' + src + '" />';
+          }).join('') + '</div>';
+        }
+        var showPeople = isFactualValue(r);
+        return '<tr class="' + (r.id === selectedId ? 'selected-row' : '') + '">' +
+          '<td><input type="checkbox" class="row-check" data-id="' + r.id + '" /></td>' +
+          '<td>' + (index + 1) + '</td><td>' + r.no + '</td><td>' + r.type + '</td>' +
+          '<td>' + r.source + '</td><td>' + factualLabel(r) + '</td>' +
+          '<td>' + (showPeople ? dash(r.person) : '-') + '</td><td>' + (showPeople ? dash(r.handler) : '-') + '</td>' +
+          '<td>' + r.place + '</td><td>' + r.time + '</td><td>' + photoHtml + '</td>' +
+          '<td>' + dash(r.registrar) + '</td><td>' + dash(r.dept) + '</td>' +
+          '<td class="ops"><button type="button" data-act="view" data-id="' + r.id + '">查看</button>' +
+          '<button type="button" class="danger" data-act="del" data-id="' + r.id + '">删除</button>' +
+          '<button type="button" data-act="audit" data-id="' + r.id + '">确认</button></td></tr>';
+      }).join('');
+      renderView();
+    }
+
+    function openLightbox(src) {
+      if (!src) return;
+      document.getElementById('lightboxImg').src = src;
+      document.getElementById('lightbox').classList.add('show');
+    }
+
+    document.getElementById('fSource').addEventListener('change', syncTypeOptions);
+    document.getElementById('btnQuery').addEventListener('click', query);
+    document.getElementById('kw').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') query();
+    });
+    document.getElementById('btnReset').addEventListener('click', function () {
+      document.getElementById('fSource').value = '';
+      document.getElementById('fStart').value = '';
+      document.getElementById('fEnd').value = '';
+      document.getElementById('kw').value = '';
+      syncTypeOptions();
+      document.getElementById('fType').value = '';
+      query();
+    });
+    document.getElementById('btnAdd').addEventListener('click', function () {
+      toast('原型演示：打开新增违章登记（来源-类型级联）');
+    });
+    document.getElementById('btnBatchDel').addEventListener('click', function () {
+      var ids = Array.prototype.map.call(document.querySelectorAll('.row-check:checked'), function (el) {
+        return Number(el.getAttribute('data-id'));
+      });
+      if (!ids.length) { toast('请先勾选要删除的记录'); return; }
+      if (!confirm('确认批量删除选中的 ' + ids.length + ' 条记录？')) return;
+      rows = rows.filter(function (r) { return ids.indexOf(r.id) < 0; });
+      toast('已批量删除');
+      query();
+    });
+    document.getElementById('checkAll').addEventListener('change', function (e) {
+      Array.prototype.forEach.call(document.querySelectorAll('.row-check'), function (el) {
+        el.checked = e.target.checked;
+      });
+    });
+    document.getElementById('tbody').addEventListener('click', function (e) {
+      var photoEl = e.target.closest('[data-photo]');
+      if (photoEl) {
+        openLightbox(photoEl.getAttribute('data-photo'));
+        return;
+      }
+      var actBtn = e.target.closest('[data-act]');
+      var act = actBtn ? actBtn.getAttribute('data-act') : null;
+      var id = actBtn ? Number(actBtn.getAttribute('data-id') || 0) : 0;
+      if (!act) return;
+      if (act === 'view' || act === 'audit') {
+        selectedId = id;
+        currentPhotoIndex = 0;
+        setMode('view');
+        return;
+      }
+      if (act === 'del') {
+        if (!confirm('确认删除该违章记录？')) return;
+        rows = rows.filter(function (r) { return r.id !== id; });
+        toast('已删除');
+        query();
+      }
+    });
+    document.getElementById('lightbox').addEventListener('click', function () {
+      document.getElementById('lightbox').classList.remove('show');
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') document.getElementById('lightbox').classList.remove('show');
+    });
+
+    document.querySelectorAll('.mode-btn').forEach(function (button) {
+      button.addEventListener('click', function () { setMode(button.getAttribute('data-mode')); });
+    });
+    document.querySelectorAll('.status-tab').forEach(function (button) {
+      button.addEventListener('click', function () {
+        activeStatus = button.getAttribute('data-status');
+        query();
+      });
+    });
+    document.getElementById('tbody').addEventListener('click', function (event) {
+      var button = event.target.closest('[data-act="view"]');
+      if (!button) return;
+      selectedId = Number(button.getAttribute('data-id'));
+      currentPhotoIndex = 0;
+      setMode('view');
+      event.stopImmediatePropagation();
+    }, true);
+    document.getElementById('viewMode').addEventListener('click', function (event) {
+      var thumb = event.target.closest('[data-photo-index]');
+      if (thumb) {
+        currentPhotoIndex = Number(thumb.getAttribute('data-photo-index'));
+        renderView();
+        return;
+      }
+      var image = event.target.closest('[data-photo]');
+      if (image) { openLightbox(image.getAttribute('data-photo')); return; }
+      var action = event.target.closest('[data-action]');
+      if (!action) return;
+      var record = rows.find(function (r) { return r.id === selectedId; });
+      if (!record) return;
+      var actionType = action.getAttribute('data-action');
+      if (actionType === 'previous' || actionType === 'next') {
+        var currentIndex = filtered.findIndex(function (item) { return item.id === selectedId; });
+        var targetIndex = currentIndex + (actionType === 'previous' ? -1 : 1);
+        if (targetIndex >= 0 && targetIndex < filtered.length) {
+          selectedId = filtered[targetIndex].id;
+          currentPhotoIndex = 0;
+          renderView();
+        }
+        return;
+      }
+      if (actionType === 'audit') {
+        var factual = isFactualValue(record);
+        var factualRadio = document.querySelector('input[name="isFactual"]:checked');
+        if (factualRadio) factual = factualRadio.value === 'yes';
+        if (factual) {
+          var personEl = document.getElementById('confirmPerson');
+          var handlerEl = document.getElementById('confirmHandler');
+          var person = personEl ? personEl.value : '';
+          var handler = handlerEl ? handlerEl.value : '';
+          if (!person || !handler) { toast('属实时请选择违章人员和处理责任人'); return; }
+          record.person = person;
+          record.handler = handler;
+          record.confirmationDraftPerson = person;
+          record.confirmationDraftHandler = handler;
+        } else {
+          record.person = '';
+          record.handler = '';
+          record.confirmationDraftPerson = '';
+          record.confirmationDraftHandler = '';
+        }
+        record.isFactual = factual;
+        record.confirmationDraftFactual = factual;
+        record.processResult = document.getElementById('processResult').value.trim();
+        record.workflowStatus = 'processed';
+        activeStatus = 'processed';
+        toast('已确认');
+      } else if (actionType === 'delete') {
+        if (!confirm('确定删除这条违章记录吗？')) return;
+        rows = rows.filter(function (item) { return item.id !== record.id; });
+        if (selectedId === record.id) selectedId = null;
+        toast('违章记录已删除');
+      }
+      query();
+    });
+    document.getElementById('viewMode').addEventListener('change', function (event) {
+      var record = rows.find(function (r) { return r.id === selectedId; });
+      if (!record) return;
+      if (event.target.name === 'isFactual') {
+        record.confirmationDraftFactual = event.target.value === 'yes';
+        if (!record.confirmationDraftFactual) {
+          record.confirmationDraftPerson = '';
+          record.confirmationDraftHandler = '';
+        }
+        renderView();
+        return;
+      }
+      if (event.target.id === 'confirmPerson') record.confirmationDraftPerson = event.target.value;
+      if (event.target.id === 'confirmHandler') record.confirmationDraftHandler = event.target.value;
+    });
+    syncTypeOptions();
+    query();
+    setMode('view');
+  </script>
+</body>
+</html>

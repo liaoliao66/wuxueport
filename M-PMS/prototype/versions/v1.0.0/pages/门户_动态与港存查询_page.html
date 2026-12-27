@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+
+<title>动态与港存查询 · PC v1.0.0</title>
+
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.sidebar-link:hover,.sidebar-link.active{background:rgba(255,255,255,.1)}
+.card-hover{transition:transform .2s,box-shadow .2s;box-shadow:0 4px 12px rgba(0,0,0,.05)}
+.card-hover:hover{transform:translateY(-4px);box-shadow:0 8px 24px rgba(0,0,0,.08)}
+.btn-cta{background:#334155}.btn-cta:hover{background:#1e293b}.btn-cta:active{transform:scale(.95)}
+.row-hover:hover{background:#f8fafc}
+.phone{width:390px;height:844px;border-radius:48px;border:10px solid #e5e7eb;box-shadow:0 20px 50px rgba(15,23,42,.12);background:#fff;position:relative;overflow:hidden}
+.island{width:120px;height:32px;border-radius:20px;background:#0f172a;margin:10px auto 0}
+.screen{height:calc(844px - 20px - 32px - 64px);overflow-y:auto;padding:0 16px 16px}
+.screen.wecom{height:calc(844px - 20px - 32px - 12px)}
+.screen::-webkit-scrollbar{display:none}
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:64px;backdrop-filter:blur(20px);background:rgba(255,255,255,.85);border-top:1px solid #e2e8f0;display:flex}
+.tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;color:#64748b;text-decoration:none;gap:2px}
+.tabbar a.active{color:#0f172a;font-weight:600}
+.btn:active{transform:scale(.95)}
+
+.menu-group-btn{width:100%;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;font-size:13px;color:#e2e8f0;transition:background .15s}
+.menu-group-btn:hover{background:rgba(255,255,255,.06)}
+.menu-group-btn .chev{transition:transform .2s;font-size:10px;color:#64748b;margin-left:auto}
+.menu-group.collapsed .menu-group-body{display:none}
+.menu-group.collapsed .chev{transform:rotate(-90deg)}
+.menu-group-body{padding:2px 0 6px 4px}
+.sidebar-link{display:flex;align-items:center;gap:8px;padding:7px 10px 7px 14px;border-radius:12px;font-size:13px;color:#cbd5e1;transition:all .15s;border-left:2px solid transparent}
+.sidebar-link:hover{background:rgba(255,255,255,.08);color:#fff}
+.sidebar-link.active{background:rgba(255,255,255,.12);color:#fff;border-left-color:rgba(255,255,255,.55)}
+.sidebar-link .dot{width:4px;height:4px;border-radius:9999px;background:#64748b;flex-shrink:0}
+.sidebar-link.active .dot{background:#f8fafc}
+.menu-pinned .sidebar-link{padding-left:10px;border-left-width:2px}
+.menu-search{width:100%;padding:8px 10px 8px 32px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(15,23,42,.35);color:#e2e8f0;font-size:12px}
+.menu-search::placeholder{color:#64748b}
+.menu-search:focus{outline:none;border-color:rgba(255,255,255,.2)}
+</style>
+
+</head>
+<body class="bg-slate-50 text-slate-800">
+<div class="flex min-h-screen">
+  <aside id="appSidebar" class="w-[272px] shrink-0 bg-slate-800 text-white flex flex-col fixed inset-y-0 left-0 z-30 border-r border-white/5">
+    <div class="px-4 py-5 border-b border-white/10">
+      <div class="text-[11px] text-slate-400 tracking-wide">武穴港铁水联运智慧码头</div>
+      <div class="font-semibold text-[15px] tracking-tight mt-0.5">生产管理平台</div>
+      <div class="text-[11px] text-slate-500 mt-1">模拟系统 · v1.0.0</div>
+    </div>
+    <div class="px-3 py-3 border-b border-white/5">
+      <div class="relative">
+        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+        <input id="menuSearch" class="menu-search" type="search" placeholder="搜索菜单功能" autocomplete="off" />
+      </div>
+    </div>
+    <nav class="flex-1 overflow-y-auto py-2 px-2">
+      <div class="menu-pinned space-y-0.5 mb-2 pb-2 border-b border-white/5"><a href="驾驶舱_总览_page.html" class="sidebar-link " title="管理驾驶舱"><i class="fa-solid fa-gauge-high w-4 text-center text-slate-400 text-xs"></i><span>管理驾驶舱</span></a><a href="门户_办单中心_page.html" class="sidebar-link " title="客户门户办单"><i class="fa-solid fa-globe w-4 text-center text-slate-400 text-xs"></i><span>客户门户办单</span></a></div>
+      <div class="menu-groups space-y-1"><div class="menu-group " data-group="1"><button type="button" class="menu-group-btn" aria-expanded="True"><i class="fa-solid fa-globe w-4 text-center text-slate-400 text-xs"></i><span class="truncate font-medium">客户办单门户</span><i class="fa-solid fa-chevron-down chev"></i></button><div class="menu-group-body"><a href="门户_企业注册与备案_page.html" class="sidebar-link " title="企业注册与备案" data-keywords="客户办单门户 企业注册与备案 1.1"><span class="dot"></span><span class="truncate">企业注册与备案</span></a><a href="门户_装卸船办单_page.html" class="sidebar-link " title="装卸船办单" data-keywords="客户办单门户 装卸船办单 1.2"><span class="dot"></span><span class="truncate">装卸船办单</span></a><a href="门户_集疏港办单_page.html" class="sidebar-link " title="集疏港办单" data-keywords="客户办单门户 集疏港办单 1.3"><span class="dot"></span><span class="truncate">集疏港办单</span></a><a href="门户_水铁联运办单_page.html" class="sidebar-link " title="水铁联运办单" data-keywords="客户办单门户 水铁联运办单 1.4"><span class="dot"></span><span class="truncate">水铁联运办单</span></a><a href="门户_铁水联运办单_page.html" class="sidebar-link " title="铁水联运办单" data-keywords="客户办单门户 铁水联运办单 1.5"><span class="dot"></span><span class="truncate">铁水联运办单</span></a><a href="门户_预约进港_page.html" class="sidebar-link " title="预约进港" data-keywords="客户办单门户 预约进港 1.6"><span class="dot"></span><span class="truncate">预约进港</span></a><a href="门户_动态与港存查询_page.html" class="sidebar-link active" title="动态与港存查询" data-keywords="客户办单门户 动态与港存查询 1.7"><span class="dot"></span><span class="truncate">动态与港存查询</span></a><a href="门户_门户合同与账户只读_page.html" class="sidebar-link " title="合同与账户查询" data-keywords="客户办单门户 合同与账户查询 1.8"><span class="dot"></span><span class="truncate">合同与账户查询</span></a></div></div><div class="menu-group collapsed" data-group="2"><button type="button" class="menu-group-btn" aria-expanded="False"><i class="fa-solid fa-file-signature w-4 text-center text-slate-400 text-xs"></i><span class="truncate font-medium">港内商务与委托</span><i class="fa-solid fa-chevron-down chev"></i></button><div class="menu-group-body"><a href="商务_客户档案_page.html" class="sidebar-link " title="客户档案" data-keywords="港内商务与委托 客户档案 2.1"><span class="dot"></span><span class="truncate">客户档案</span></a><a href="商务_合同管理_page.html" class="sidebar-link " title="合同管理" data-keywords="港内商务与委托 合同管理 2.2"><span class="dot"></span><span class="truncate">合同管理</span></a><a href="商务_费率与杂费规则_page.html" class="sidebar-link " title="费率与杂费规则" data-keywords="港内商务与委托 费率与杂费规则 2.3"><span class="dot"></span><span class="truncate">费率与杂费规则</span></a><a href="商务_委托管理_page.html" class="sidebar-link " title="委托受理与审核" data-keywords="港内商务与委托 委托受理与审核 2.4"><span class="dot"></span><span class="truncate">委托受理与审核</span></a><a href="商务_账户门禁校验(G1)_page.html" class="sidebar-link " title="账户门禁校验" data-keywords="港内商务与委托 账户门禁校验 2.5"><span class="dot"></span><span class="truncate">账户门禁校验</span></a><a href="商务_提权申请(业务侧)_page.html" class="sidebar-link " title="提权申请" data-keywords="港内商务与委托 提权申请 2.6"><span class="dot"></span><span class="truncate">提权申请</span></a><a href="商务_单证中心_page.html" class="sidebar-link " title="单证中心" data-keywords="港内商务与委托 单证中心 2.7"><span class="dot"></span><span class="truncate">单证中心</span></a></div></div><div class="menu-group collapsed" data-group="3"><button type="button" class="menu-group-btn" aria-expanded="False"><i class="fa-solid fa-wallet w-4 text-center text-slate-400 text-xs"></i><span class="truncate font-medium">账户与结算基础</span><i class="fa-solid fa-chevron-down chev"></i></button><div class="menu-group-body"><a href="财务_客户账户_page.html" class="sidebar-link " title="客户结算账户" data-keywords="账户与结算基础 客户结算账户 3.1"><span class="dot"></span><span class="truncate">客户结算账户</span></a><a href="财务_客户账户_page.html" class="sidebar-link " title="预存与模拟充值" data-keywords="账户与结算基础 预存与模拟充值 3.2"><span class="dot"></span><span class="truncate">预存与模拟充值</span></a><a href="账户_信用额度_page.html" class="sidebar-link " title="信用额度" data-keywords="账户与结算基础 信用额度 3.3"><span class="dot"></span><span class="truncate">信用额度</span></a><a href="账户_账户流水_page.html" class="sidebar-link " title="账户流水" data-keywords="账户与结算基础 账户流水 3.4"><span class="dot"></span><span class="truncate">账户流水</span></a></div></div><div class="menu-group collapsed" data-group="4"><button type="button" class="menu-group-btn" aria-expanded="False"><i class="fa-solid fa-ship w-4 text-center text-slate-400 text-xs"></i><span class="truncate font-medium">船舶与排泊</span><i class="fa-solid fa-chevron-down chev"></i></button><div class="menu-group-body"><a href="船舶_船舶档案与预报_page.html" class="sidebar-link " title="船舶档案与预报" data-keywords="船舶与排泊 船舶档案与预报 4.1"><span class="dot"></span><span class="truncate">船舶档案与预报</span></a><a href="船舶_确报与靠离泊(G2)_page.html" class="sidebar-link " title="靠离泊管理" data-keywords="船舶与排泊 靠离泊管理 4.2"><span class="dot"></span><span class="truncate">靠离泊管理</span></a><a href="生产_船舶排泊_page.html" class="sidebar-link " title="智能排泊" data-keywords="船舶与排泊 智能排泊 4.3"><span class="dot"></span><span class="truncate">智能排泊</span></a><a href="船舶_在港监控_page.html" class="sidebar-link " title="在港监控" data-keywords="船舶与排泊 在港监控 4.4"><span class="dot"></span><span class="truncate">在港监控</span></a></div></div><div class="menu-group collapsed" data-group="5"><button type="button" class="menu-group-btn" aria-expanded="False"><i class="fa-solid fa-calendar-days w-4 text-center text-slate-400 text-xs"></i><span class="truncate font-medium">计划与工班</span><i class="fa-solid fa-chevron-down chev"></i></button><div class="menu-group-body"><a href="计划_昼夜工班计划_page.html" class="sidebar-link " title="昼夜工班计划" data-keywords="计划与工班 昼夜工班计划 5.1"><span class="dot"></span><span class="truncate">昼夜工班计划</span></a><a href="计划_作业计划_page.html" class="sidebar-link " title="作业计划" data-keywords="计划与工班 作业计划 5.2"><span class="dot"></span><span class="truncate">作业计划</span></a><a href="计划_铁路作业计划_page.html" class="sidebar-link " title="铁路作业计划" data-keywords="计划与工班 铁路作业计划 5.3"><span class="dot"></span><span class="truncate">铁路作业计划</span></a></div></div><div class="menu-group collapsed" data-group="6"><button type="button" class="menu-group-btn" aria-expanded="False"><i class="fa-solid fa-map w-4 text-center text-slate-400 text-xs"></i><span class="truncate font-medium">堆场与库场</span><i class="fa-solid fa-chevron-down chev"></i></button><div class="menu-group-body"><a href="堆场_三场区堆场计划_page.html" class="sidebar-link " title="三场区堆场计划" data-keywords="堆场与库场 三场区堆场计划 6.1"><span class="dot"></span><span class="truncate">三场区堆场计划</span></a><a href="生产_电子库场图_page.html" class="sidebar-link " title="电子库场图" data-keywords="堆场与库场 电子库场图 6.2"><span class="dot"></span><span class="truncate">电子库场图</span></a><a href="堆场_堆场作业执行_page.html" class="sidebar-link " title="堆场作业执行" data-keywords="堆场与库场 堆场作业执行 6.3"><span class="dot"></span><span class="truncate">堆场作业执行</span></a><a href="堆场_港存与堆存_page.html" class="sidebar-link " title="港存与堆存" data-keywords="堆场与库场 港存与堆存 6.4"><span class="dot"></span><span class="truncate">港存与堆存</span></a></div></div><div class="menu-group collapsed" data-group="7"><button type="button" class="menu-group-btn" aria-expanded="False"><i class="fa-solid fa-clipboard-check w-4 text-center text-slate-400 text-xs"></i><span class="truncate font-medium">智能理货</span><i class="fa-solid fa-chevron-down chev"></i></button><div class="menu-group-body"><a href="生产_理货中心_page.html" class="sidebar-link " title="理货任务总览" data-keywords="智能理货 理货任务总览 7.1"><span class="dot"></span><span class="truncate">理货任务总览</span></a><a href="理货_船舶理货_page.html" class="sidebar-link " title="船舶理货" data-keywords="智能理货 船舶理货 7.2"><span class="dot"></span><span class="truncate">船舶理货</span></a><a href="理货_公路／铁路理货_page.html" class="sidebar-link " title="公路铁路理货" data-keywords="智能理货 公路铁路理货 7.3"><span class="dot"></span><span class="truncate">公路铁路理货</span></a><a href="理货_三量比对与超差_page.html" class="sidebar-link " title="三量比对与超差" data-keywords="智能理货 三量比对与超差 7.4"><span class="dot"></span><span class="truncate">三量比对与超差</span></a><a href="理货_AI木材理货(模拟)_page.html" class="sidebar-link " title="AI木材理货" data-keywords="智能理货 ai木材理货 7.5"><span class="dot"></span><span class="truncate">AI木材理货</span></a></div></div><div class="menu-group collapsed" data-group="8"><button type="button" class="menu-group-btn" aria-expanded="False"><i class="fa-solid fa-sitemap w-4 text-center text-slate-400 text-xs"></i><span class="truncate font-medium">智能调度与执行</span><i class="fa-solid fa-chevron-down chev"></i></button><div class="menu-group-body"><a href="生产_调度中心_page.html" class="sidebar-link " title="调度总览" data-keywords="智能调度与执行 调度总览 8.1"><span class="dot"></span><span class="truncate">调度总览</span></a><a href="调度_派工管理_page.html" class="sidebar-link " title="派工管理" data-keywords="智能调度与执行 派工管理 8.2"><span class="dot"></span><span class="truncate">派工管理</span></a><a href="调度_集卡／流机调度_page.html" class="sidebar-link " title="集卡/流机调度" data-keywords="智能调度与执行 集卡/流机调度 8.3"><span class="dot"></span><span class="truncate">集卡/流机调度</span></a><a href="调度_设备任务_page.html" class="sidebar-link " title="设备任务" data-keywords="智能调度与执行 设备任务 8.4"><span class="dot"></span><span class="truncate">设备任务</span></a><a href="调度_完工确认_page.html" class="sidebar-link " title="完工确认" data-keywords="智能调度与执行 完工确认 8.5"><span class="dot"></span><span class="truncate">完工确认</span></a></div></div><div class="menu-group collapsed" data-group="9"><button type="button" class="menu-group-btn" aria-expanded="False"><i class="fa-solid fa-weight-scale w-4 text-center text-slate-400 text-xs"></i><span class="truncate font-medium">闸口与计量</span><i class="fa-solid fa-chevron-down chev"></i></button><div class="menu-group-body"><a href="生产_闸口计量_page.html" class="sidebar-link " title="预约核验与放行" data-keywords="闸口与计量 预约核验与放行 9.1"><span class="dot"></span><span class="truncate">预约核验与放行</span></a><a href="闸口计量_车辆档案_page.html" class="sidebar-link " title="车辆档案" data-keywords="闸口与计量 车辆档案 9.2"><span class="dot"></span><span class="truncate">车辆档案</span></a><a href="闸口计量_皮带秤与地磅_page.html" class="sidebar-link " title="皮带秤与地磅" data-keywords="闸口与计量 皮带秤与地磅 9.3"><span class="dot"></span><span class="truncate">皮带秤与地磅</span></a><a href="闸口计量_计量汇总_page.html" class="sidebar-link " title="计量汇总" data-keywords="闸口与计量 计量汇总 9.4"><span class="dot"></span><span class="truncate">计量汇总</span></a></div></div><div class="menu-group collapsed" data-group="10"><button type="button" class="menu-group-btn" aria-expanded="False"><i class="fa-solid fa-train w-4 text-center text-slate-400 text-xs"></i><span class="truncate font-medium">铁路作业</span><i class="fa-solid fa-chevron-down chev"></i></button><div class="menu-group-body"><a href="生产_铁路作业_page.html" class="sidebar-link " title="铁路装卸组织" data-keywords="铁路作业 铁路装卸组织 10.1"><span class="dot"></span><span class="truncate">铁路装卸组织</span></a><a href="铁路_现车与交接_page.html" class="sidebar-link " title="现车与交接" data-keywords="铁路作业 现车与交接 10.2"><span class="dot"></span><span class="truncate">现车与交接</span></a><a href="铁路_装车完毕与衡器_page.html" class="sidebar-link " title="装车完毕与衡器" data-keywords="铁路作业 装车完毕与衡器 10.3"><span class="dot"></span><span class="truncate">装车完毕与衡器</span></a></div></div><div class="menu-group collapsed" data-group="11"><button type="button" class="menu-group-btn" aria-expanded="False"><i class="fa-solid fa-users w-4 text-center text-slate-400 text-xs"></i><span class="truncate font-medium">劳务管理</span><i class="fa-solid fa-chevron-down chev"></i></button><div class="menu-group-body"><a href="劳务_工班打卡_page.html" class="sidebar-link " title="工班打卡" data-keywords="劳务管理 工班打卡 11.1"><span class="dot"></span><span class="truncate">工班打卡</span></a><a href="劳务_作业票与计件_page.html" class="sidebar-link " title="作业票与计件" data-keywords="劳务管理 作业票与计件 11.2"><span class="dot"></span><span class="truncate">作业票与计件</span></a><a href="劳务_计件定额_page.html" class="sidebar-link " title="计件定额" data-keywords="劳务管理 计件定额 11.3"><span class="dot"></span><span class="truncate">计件定额</span></a><a href="劳务_工资二次分配_page.html" class="sidebar-link " title="工资二次分配" data-keywords="劳务管理 工资二次分配 11.4"><span class="dot"></span><span class="truncate">工资二次分配</span></a></div></div><div class="menu-group collapsed" data-group="12"><button type="button" class="menu-group-btn" aria-expanded="False"><i class="fa-solid fa-receipt w-4 text-center text-slate-400 text-xs"></i><span class="truncate font-medium">计费结算开票</span><i class="fa-solid fa-chevron-down chev"></i></button><div class="menu-group-body"><a href="结算_计费中心_page.html" class="sidebar-link " title="自动计费" data-keywords="计费结算开票 自动计费 12.1"><span class="dot"></span><span class="truncate">自动计费</span></a><a href="结算_计费审核与补录_page.html" class="sidebar-link " title="计费审核与补录" data-keywords="计费结算开票 计费审核与补录 12.2"><span class="dot"></span><span class="truncate">计费审核与补录</span></a><a href="结算_对账单_page.html" class="sidebar-link " title="对账单" data-keywords="计费结算开票 对账单 12.3"><span class="dot"></span><span class="truncate">对账单</span></a><a href="结算_结算单与开票_page.html" class="sidebar-link " title="结算单与开票" data-keywords="计费结算开票 结算单与开票 12.4"><span class="dot"></span><span class="truncate">结算单与开票</span></a><a href="结算_收付款核销_page.html" class="sidebar-link " title="收付款核销" data-keywords="计费结算开票 收付款核销 12.5"><span class="dot"></span><span class="truncate">收付款核销</span></a></div></div><div class="menu-group collapsed" data-group="13"><button type="button" class="menu-group-btn" aria-expanded="False"><i class="fa-solid fa-right-left w-4 text-center text-slate-400 text-xs"></i><span class="truncate font-medium">货种转换</span><i class="fa-solid fa-chevron-down chev"></i></button><div class="menu-group-body"><a href="转换_散改集作业_page.html" class="sidebar-link " title="散改集作业" data-keywords="货种转换 散改集作业 13.1"><span class="dot"></span><span class="truncate">散改集作业</span></a><a href="转换_集改散作业_page.html" class="sidebar-link " title="集改散作业" data-keywords="货种转换 集改散作业 13.2"><span class="dot"></span><span class="truncate">集改散作业</span></a></div></div><div class="menu-group collapsed" data-group="14"><button type="button" class="menu-group-btn" aria-expanded="False"><i class="fa-solid fa-microchip w-4 text-center text-slate-400 text-xs"></i><span class="truncate font-medium">智慧增强（模拟态）</span><i class="fa-solid fa-chevron-down chev"></i></button><div class="menu-group-body"><a href="智慧_远控与皮带联锁演示_page.html" class="sidebar-link " title="远控与联锁演示" data-keywords="智慧增强（模拟态） 远控与联锁演示 14.1"><span class="dot"></span><span class="truncate">远控与联锁演示</span></a><a href="智慧_AI告警与无人机_page.html" class="sidebar-link " title="AI告警与巡检" data-keywords="智慧增强（模拟态） ai告警与巡检 14.2"><span class="dot"></span><span class="truncate">AI告警与巡检</span></a><a href="智慧_GIS一张图_page.html" class="sidebar-link " title="GIS一张图" data-keywords="智慧增强（模拟态） gis一张图 14.3"><span class="dot"></span><span class="truncate">GIS一张图</span></a></div></div><div class="menu-group collapsed" data-group="15"><button type="button" class="menu-group-btn" aria-expanded="False"><i class="fa-solid fa-database w-4 text-center text-slate-400 text-xs"></i><span class="truncate font-medium">模拟数据台</span><i class="fa-solid fa-chevron-down chev"></i></button><div class="menu-group-body"><a href="模拟台_场景包_page.html" class="sidebar-link " title="场景包与数据预制" data-keywords="模拟数据台 场景包与数据预制 15.1"><span class="dot"></span><span class="truncate">场景包与数据预制</span></a></div></div><div class="menu-group collapsed" data-group="16"><button type="button" class="menu-group-btn" aria-expanded="False"><i class="fa-solid fa-chart-line w-4 text-center text-slate-400 text-xs"></i><span class="truncate font-medium">驾驶舱与报表</span><i class="fa-solid fa-chevron-down chev"></i></button><div class="menu-group-body"><a href="报表_生产与堆场报表_page.html" class="sidebar-link " title="生产与堆场报表" data-keywords="驾驶舱与报表 生产与堆场报表 16.2"><span class="dot"></span><span class="truncate">生产与堆场报表</span></a><a href="报表_经营报表_page.html" class="sidebar-link " title="经营报表" data-keywords="驾驶舱与报表 经营报表 16.3"><span class="dot"></span><span class="truncate">经营报表</span></a></div></div><div class="menu-group collapsed" data-group="17"><button type="button" class="menu-group-btn" aria-expanded="False"><i class="fa-solid fa-mobile-screen w-4 text-center text-slate-400 text-xs"></i><span class="truncate font-medium">移动与现场终端</span><i class="fa-solid fa-chevron-down chev"></i></button><div class="menu-group-body"><a href="终端入口_端口导航_page.html" class="sidebar-link " title="移动终端中心" data-keywords="移动与现场终端 移动终端中心 17.1"><span class="dot"></span><span class="truncate">移动终端中心</span></a></div></div></div>
+    </nav>
+    <div class="px-4 py-3 border-t border-white/10 text-[11px] text-slate-500">演示账号 · 数据已预制</div>
+  </aside>
+  <div class="flex-1 ml-[272px] min-h-screen flex flex-col">
+    <header class="h-14 bg-white border-b border-slate-200 flex items-center justify-between px-6 sticky top-0 z-20">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="text-sm font-semibold text-slate-900 truncate">动态与港存查询</span>
+        <span class="text-slate-300 hidden sm:inline">|</span>
+        <span class="text-xs text-slate-500 hidden sm:inline truncate">港内业务操作台</span>
+      </div>
+      <div class="text-xs text-slate-500 shrink-0">演示环境</div>
+    </header>
+    <main class="flex-1 p-5"><div class="max-w-7xl mx-auto">
+<div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+  <div>
+    <div class="text-xs text-slate-500 mb-1">门户 · 1.7 · P0</div>
+    <h1 class="text-lg font-semibold">动态与港存查询</h1>
+    <p class="text-sm text-slate-500 mt-1 max-w-3xl">查询船舶动态、装卸进度、本企业港存。</p>
+  </div>
+  <button class="btn-cta text-white px-4 py-2 rounded-xl text-sm" onclick="toast('已保存（模拟）')">新建 / 提交</button>
+</div>
+<div class="grid md:grid-cols-3 gap-3 mb-4 text-sm">
+  <div class="bg-white rounded-2xl border border-slate-100 p-4 card-hover"><div class="text-xs text-slate-500 mb-1">前置条件</div><div>已登录。</div></div>
+  <div class="bg-white rounded-2xl border border-slate-100 p-4 card-hover"><div class="text-xs text-slate-500 mb-1">数据权限</div><div>动态公开摘要+本企业港存明细。</div></div>
+  <div class="bg-white rounded-2xl border border-slate-100 p-4 card-hover"><div class="text-xs text-slate-500 mb-1">页面跳转</div><div>查询中心 → 船舶/港存/进度详情（只读）。</div></div>
+</div>
+<div class="bg-white rounded-2xl border border-slate-100 p-4 mb-4 flex flex-wrap gap-2 items-center">
+  <input class="rounded-xl border border-slate-200 px-3 py-2 text-sm w-48" placeholder="关键字筛选" />
+  <select class="rounded-xl border border-slate-200 px-3 py-2 text-sm"><option>全部状态</option><option>待处理</option><option>已完成</option></select>
+  <button class="px-4 py-2 rounded-xl bg-slate-100 text-sm" onclick="toast('已查询')">查询</button>
+</div>
+<div class="bg-white rounded-2xl border border-slate-100 overflow-hidden">
+  <table class="w-full text-sm">
+    <thead class="bg-slate-50 text-slate-500 text-left"><tr>
+      <th class="px-4 py-3">序号</th><th>业务对象</th><th>关联</th><th>状态</th><th>操作</th>
+    </tr></thead>
+    <tbody><tr class="row-hover border-t border-slate-100"><td class="px-4 py-3">01</td><td>示例业务对象 1</td><td class="text-slate-500">关联 1.7</td><td><span class="text-emerald-600 text-xs">正常</span></td><td><button class="text-sky-700 text-sm" onclick="toast('已处理')">操作</button></td></tr><tr class="row-hover border-t border-slate-100"><td class="px-4 py-3">02</td><td>示例业务对象 2</td><td class="text-slate-500">关联 1.7</td><td><span class="text-emerald-600 text-xs">正常</span></td><td><button class="text-sky-700 text-sm" onclick="toast('已处理')">操作</button></td></tr><tr class="row-hover border-t border-slate-100"><td class="px-4 py-3">03</td><td>示例业务对象 3</td><td class="text-slate-500">关联 1.7</td><td><span class="text-emerald-600 text-xs">正常</span></td><td><button class="text-sky-700 text-sm" onclick="toast('已处理')">操作</button></td></tr><tr class="row-hover border-t border-slate-100"><td class="px-4 py-3">04</td><td>示例业务对象 4</td><td class="text-slate-500">关联 1.7</td><td><span class="text-emerald-600 text-xs">正常</span></td><td><button class="text-sky-700 text-sm" onclick="toast('已处理')">操作</button></td></tr><tr class="row-hover border-t border-slate-100"><td class="px-4 py-3">05</td><td>示例业务对象 5</td><td class="text-slate-500">关联 1.7</td><td><span class="text-emerald-600 text-xs">正常</span></td><td><button class="text-sky-700 text-sm" onclick="toast('已处理')">操作</button></td></tr></tbody>
+  </table>
+  <div class="flex justify-between px-4 py-3 border-t text-xs text-slate-500">
+    <span>共 5 条演示数据</span>
+    <div class="flex gap-2"><button class="px-2 py-1 border rounded-lg">上一页</button><button class="px-2 py-1 border rounded-lg bg-slate-800 text-white">1</button><button class="px-2 py-1 border rounded-lg">下一页</button></div>
+  </div>
+</div>
+</div></main>
+  </div>
+</div>
+<script>
+function toast(m){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.className='fixed bottom-6 right-6 bg-slate-900 text-white text-sm px-4 py-2.5 rounded-xl z-50';document.body.appendChild(t)}t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2200)}
+</script>
+<script>
+function initSidebarMenu(){
+  const root=document.getElementById('appSidebar');
+  if(!root)return;
+  root.querySelectorAll('.menu-group-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const g=btn.closest('.menu-group');
+      if(g)g.classList.toggle('collapsed');
+    });
+  });
+  const search=document.getElementById('menuSearch');
+  if(search){
+    search.addEventListener('input',()=>{
+      const q=search.value.trim().toLowerCase();
+      root.querySelectorAll('.menu-group').forEach(g=>{
+        let any=false;
+        g.querySelectorAll('.sidebar-link').forEach(a=>{
+          const hit=!q||a.textContent.toLowerCase().includes(q)||(a.dataset.keywords||'').includes(q);
+          a.style.display=hit?'':'none';
+          if(hit)any=true;
+        });
+        g.style.display=any||!q?'':'none';
+        if(q&&any)g.classList.remove('collapsed');
+      });
+      root.querySelectorAll('.menu-pinned .sidebar-link').forEach(a=>{
+        const hit=!q||a.textContent.toLowerCase().includes(q);
+        a.style.display=hit?'':'none';
+      });
+    });
+  }
+}
+document.addEventListener('DOMContentLoaded',initSidebarMenu);
+</script></body>
+</html>

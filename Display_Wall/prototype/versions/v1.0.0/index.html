@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>v1.0.0 · 武穴多式联运指挥运营中心原型</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      background: #f8fafc;
+      color: #1e293b;
+      font-family: "Microsoft YaHei", "Source Han Sans SC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 1024px; margin: 0 auto; padding: 40px 24px; }
+    .back { display: inline-block; margin-bottom: 24px; font-size: 14px; color: #0369a1; text-underline-offset: 2px; }
+    .back:hover { color: #0c4a6e; }
+    header { margin-bottom: 32px; border-bottom: 1px solid #e2e8f0; padding-bottom: 24px; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 12px;
+      background: #1e293b;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 12px;
+      margin-bottom: 12px;
+    }
+    .badge .ver { color: #7dd3fc; }
+    h1 { font-size: 24px; font-weight: 700; color: #0f172a; }
+    .lead { margin-top: 8px; color: #475569; font-size: 14px; line-height: 1.7; }
+    .lead code { font-size: 12px; background: #f1f5f9; padding: 2px 6px; border-radius: 4px; }
+    .grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
+    @media (min-width: 768px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+    .tile {
+      display: block;
+      border-radius: 16px;
+      background: #fff;
+      border: 1px solid #f1f5f9;
+      padding: 20px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+      text-decoration: none;
+      color: inherit;
+      transition: box-shadow 0.2s, transform 0.15s;
+    }
+    .tile:hover { box-shadow: 0 8px 24px rgba(0,0,0,0.08); transform: translateY(-4px); }
+    .tile h2 { font-size: 16px; font-weight: 600; color: #0f172a; }
+    .tile:hover h2 { color: #075985; }
+    .tile .sub { margin-top: 8px; font-size: 14px; color: #64748b; line-height: 1.6; }
+    .tile .go { margin-top: 16px; font-size: 14px; color: #0369a1; }
+    .docs { margin-top: 32px; border-radius: 16px; border: 1px solid #e2e8f0; background: #fff; padding: 20px; }
+    .docs h3 { font-size: 14px; font-weight: 600; color: #1e293b; margin-bottom: 12px; }
+    .docs ul { list-style: none; }
+    .docs li { font-size: 14px; color: #475569; margin-bottom: 8px; }
+    .docs a { color: #0369a1; }
+    .docs a:hover { text-decoration: underline; }
+    footer { margin-top: 32px; font-size: 12px; color: #64748b; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="back" href="../../index.html">← 返回全局总入口</a>
+
+    <header>
+      <div class="badge">
+        <span>当前版本</span>
+        <span class="ver">v1.0.0</span>
+      </div>
+      <h1>武穴多式联运指挥运营中心</h1>
+      <p class="lead">
+        本版本为 <strong>PC 大屏</strong> 静态原型入口。迭代说明：按规则完成目录归档，三屏页面与依赖资源位于 <code>pages/</code>。
+      </p>
+    </header>
+
+    <section class="grid">
+      <a href="pages/screen1.html" class="tile">
+        <h2>Screen1 大屏</h2>
+        <p class="sub">页面文件：pages/screen1.html</p>
+        <p class="go">打开预览 →</p>
+      </a>
+      <a href="pages/screen2.html" class="tile">
+        <h2>Screen2 细节展示屏</h2>
+        <p class="sub">运营专题 / 港区细节监测</p>
+        <p class="go">打开预览 →</p>
+      </a>
+      <a href="pages/screen3.html" class="tile">
+        <h2>Screen3 全货类运营屏</h2>
+        <p class="sub">散货 / 件杂货 / 集装箱同屏</p>
+        <p class="go">打开预览 →</p>
+      </a>
+    </section>
+
+    <section class="docs">
+      <h3>配套文档</h3>
+      <ul>
+        <li><a href="../../../docs/versions/v1.0.0/prd.md">版本 PRD 索引</a></li>
+        <li><a href="../../../docs/versions/v1.0.0/screen1-数据说明.md">Screen1 数据说明</a></li>
+        <li><a href="../../../docs/versions/v1.0.0/screen2-数据说明.md">Screen2 数据说明</a></li>
+        <li><a href="../../../docs/versions/v1.0.0/screen3-数据说明.md">Screen3 数据说明</a></li>
+      </ul>
+    </section>
+
+    <footer>
+      本地预览请保持 pages 目录内 vendor、assets 与 html 同级；推荐 Chrome / Edge。
+    </footer>
+  </div>
+</body>
+</html>

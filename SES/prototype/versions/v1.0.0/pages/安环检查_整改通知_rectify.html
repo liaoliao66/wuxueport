@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>整改</title>
+  <script>
+    // 整改入口统一落到「流程审批」详情，按隐患逐条「查看 / 整改」
+    const id = new URLSearchParams(location.search).get('id') || '1';
+    location.replace('安环检查_整改通知_detail.html?id=' + encodeURIComponent(id));
+  </script>
+</head>
+<body>
+  <p style="padding:24px;font-family:sans-serif;color:#64748b;">正在进入整改通知详情…</p>
+</body>
+</html>

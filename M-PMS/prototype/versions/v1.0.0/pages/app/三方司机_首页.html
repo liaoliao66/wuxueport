@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>三方司机</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.sidebar-link:hover,.sidebar-link.active{background:rgba(255,255,255,.1)}
+.card-hover{transition:transform .2s,box-shadow .2s;box-shadow:0 4px 12px rgba(0,0,0,.05)}
+.card-hover:hover{transform:translateY(-4px);box-shadow:0 8px 24px rgba(0,0,0,.08)}
+.btn-cta{background:#334155}.btn-cta:hover{background:#1e293b}.btn-cta:active{transform:scale(.95)}
+.row-hover:hover{background:#f8fafc}
+.phone{width:390px;height:844px;border-radius:48px;border:10px solid #e5e7eb;box-shadow:0 20px 50px rgba(15,23,42,.12);background:#fff;position:relative;overflow:hidden}
+.island{width:120px;height:32px;border-radius:20px;background:#0f172a;margin:10px auto 0}
+.screen{height:calc(844px - 20px - 32px - 64px);overflow-y:auto;padding:0 16px 16px}
+.screen.wecom{height:calc(844px - 20px - 32px - 12px)}
+.screen::-webkit-scrollbar{display:none}
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:64px;backdrop-filter:blur(20px);background:rgba(255,255,255,.85);border-top:1px solid #e2e8f0;display:flex}
+.tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;color:#64748b;text-decoration:none;gap:2px}
+.tabbar a.active{color:#0f172a;font-weight:600}
+.btn:active{transform:scale(.95)}
+</style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-6 gap-3 bg-slate-100">
+  <div class="text-xs text-slate-500">独立 App · iPhone16 外壳</div>
+  <div class="phone">
+    <div class="px-4 pt-2 flex justify-between text-[11px] text-slate-700"><span>09:41</span><span>●●●</span></div>
+    <div class="island"></div>
+    <div class="px-4 py-2 flex items-center justify-between">
+      <div class="text-[15px] font-semibold">三方司机</div>
+      <span class="text-slate-400 text-sm"><i class="fa-solid fa-ellipsis"></i></span>
+    </div>
+    <div class="screen"><div class='p-4 rounded-2xl border bg-amber-50 text-xs text-amber-800 mb-3'>三方车辆权限隔离账号</div><button class='btn w-full py-3 rounded-2xl bg-slate-900 text-white text-sm' onclick="alert('预约成功')">预约进港</button></div>
+    <nav class="tabbar"><a class="active" href="三方司机_首页.html"><i class="fa-solid fa-house text-base"></i><span>首页</span></a><a class="" href="三方司机_任务.html"><i class="fa-solid fa-list text-base"></i><span>任务</span></a><a class="" href="三方司机_我的.html"><i class="fa-solid fa-user text-base"></i><span>我的</span></a></nav>
+  </div>
+  <a href="index.html" class="text-xs text-slate-500">返回端口入口</a>
+</body>
+</html>

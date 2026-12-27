@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>多式联运指挥运营中心 - 宏观展示屏</title>
+<script src="vendor/echarts.min.js"></script>
+<link rel="stylesheet" href="vendor/font-awesome/css/all.min.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;font-family:'Source Han Sans SC','Microsoft YaHei',sans-serif;background:#051838;color:#fff}
+:root{
+  --blue:#0E74F0;--blue-light:#36BFFA;--cyan:#00E4FF;--red:#F53F3F;--yellow:#FFAA00;--green:#00C48C;--gray:#B4C7E7;--border:rgba(14,116,240,0.25);--card-bg:rgba(8,28,62,0.9);
+  /* 物理大屏 15m(长) × 3.04m(高)，比例 15:3.04 */
+  --screen-aspect-w:15;
+  --screen-aspect-h:3.04;
+}
+body{display:flex;align-items:center;justify-content:center;background:linear-gradient(170deg,#051838 0%,#0a2a52 40%,#071e3d 100%)}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(14,116,240,0.015) 1px,transparent 1px),linear-gradient(90deg,rgba(14,116,240,0.015) 1px,transparent 1px);background-size:80px 80px;pointer-events:none}
+
+.wrapper{
+  aspect-ratio:15/3.04;
+  width:min(100vw, calc(100vh * var(--screen-aspect-w) / var(--screen-aspect-h)));
+  height:min(100vh, calc(100vw * var(--screen-aspect-h) / var(--screen-aspect-w)));
+  display:flex;flex-direction:column;
+  overflow:hidden;position:relative;
+  background:linear-gradient(180deg,#080c20 0%,#0d1a3a 50%,#0a1228 100%);
+  border:1px solid rgba(14,116,240,0.2);
+  box-shadow:inset 0 0 28px rgba(14,116,240,0.08);
+}
+
+/* ===== 总表头 ===== */
+.header{
+  height:10%;
+  display:flex;align-items:center;justify-content:flex-start;
+  padding:0 1.2vw;
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+  position:relative;
+}
+.hd-left{font-size:1.1vmin;color:var(--cyan);line-height:1.35;flex-shrink:0;display:flex;flex-direction:column;gap:0.1vmin}
+.hd-left .date{font-weight:700;font-size:1.15vmin}
+.hd-left .meta-line{display:flex;align-items:center;gap:0.5vmin}
+.hd-center{position:absolute;left:50%;transform:translateX(-50%);text-align:center;max-width:72%;padding:0 1vw;box-sizing:border-box}
+.hd-center .main-title{font-size:1.85vmin;font-weight:700;color:var(--cyan);letter-spacing:2px;text-shadow:0 0 10px rgba(0,228,255,0.25);line-height:1.2}
+.hd-center .sub-title{font-size:0.95vmin;color:var(--gray);margin-top:3px;letter-spacing:0.3px;line-height:1.45;white-space:normal;word-break:break-all}
+
+/* ===== 顶部核心指标区 ===== */
+.top-zone{
+  height:30%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  margin:0 1vw;padding:1.6vmin 2vw 0.8vmin;
+  position:relative;flex-shrink:0;
+  background:rgba(8,28,62,0.84);
+  border:1px solid var(--border);border-radius:8px;
+}
+
+.annual-row{display:flex;align-items:center;justify-content:center;gap:0.8vw;flex-wrap:wrap;row-gap:0.6vmin}
+.annual-label{font-size:3.5vmin;color:var(--cyan);font-weight:700}
+.flip-group{display:flex;gap:0.4vw;align-items:center}
+.flip-digit{
+  width:4.2vw;height:12vmin;
+  background:linear-gradient(180deg,#1a1a2e 0%,#0d0d1a 49.5%,#0a0a15 50.5%,#151528 100%);
+  border:1px solid rgba(255,255,255,0.12);border-radius:5px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:8vmin;font-weight:700;color:#fff;
+  box-shadow:0 4px 14px rgba(0,0,0,0.7),inset 0 1px 0 rgba(255,255,255,0.06);
+  position:relative;
+}
+.flip-digit::after{content:'';position:absolute;top:49.5%;left:4%;width:92%;height:1px;background:rgba(0,0,0,0.7)}
+.annual-unit{font-size:3vmin;color:var(--gray);font-weight:600;margin-left:0.6vw}
+.annual-meta{font-size:2vmin;color:var(--gray);margin-left:1vw;font-weight:500;white-space:nowrap}
+.annual-meta span{color:var(--cyan);font-weight:700}
+
+.project-desc{margin-top:0.6vmin;font-size:1.35vmin;color:rgba(180,199,231,0.6);letter-spacing:1px;text-align:center}
+
+/* ===== 中部运营数据区 ===== */
+.mid-zone{
+  height:24%;display:flex;align-items:center;justify-content:center;
+  margin:0 1vw;padding:1.1vmin 4vw 0.6vmin;
+  position:relative;flex-shrink:0;
+  background:rgba(8,28,62,0.78);
+  border:1px solid var(--border);border-radius:8px;
+}
+
+.mid-flips{display:flex;align-items:center;justify-content:center;gap:4vw;flex-wrap:wrap}
+.mid-flip-row{display:flex;align-items:center;gap:0.8vw}
+.mid-flip-label{font-size:3vmin;color:var(--gray);font-weight:700;text-align:right}
+.mid-flip-group{display:flex;gap:0.3vw}
+.mid-flip-digit{
+  width:3.4vw;height:8.4vmin;
+  background:linear-gradient(180deg,#1a1a2e 0%,#0d0d1a 49.5%,#0a0a15 50.5%,#151528 100%);
+  border:1px solid rgba(255,255,255,0.1);border-radius:4px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:5.5vmin;font-weight:700;color:#fff;
+  box-shadow:0 3px 10px rgba(0,0,0,0.6);
+  position:relative;
+}
+.mid-flip-digit::after{content:'';position:absolute;top:49.5%;left:5%;width:90%;height:1px;background:rgba(0,0,0,0.6)}
+.mid-flip-unit{font-size:2.4vmin;color:var(--gray);margin-left:0.5vw;font-weight:600}
+
+/* ===== 底部业务分析区 ===== */
+.bottom-zone{
+  flex:1;display:flex;padding:1.6vmin 2vw 1vmin;gap:1.5vw;
+  margin:0 1vw 0.5vmin;overflow:hidden;flex-shrink:0;min-height:0;
+  position:relative;
+  background:rgba(8,28,62,0.74);
+  border:1px solid var(--border);border-radius:8px;
+}
+.panel{flex:1;background:var(--card-bg);border:1px solid var(--border);border-radius:8px;padding:1vmin 1vw;display:flex;flex-direction:column;box-shadow:inset 0 0 12px rgba(14,116,240,0.04);min-height:0}
+.panel-ship{flex:1.55}
+.panel-title{font-size:1.3vmin;font-weight:700;margin-bottom:0.5vmin;padding-left:0.5vw;border-left:3px solid var(--blue);display:flex;align-items:center;gap:0.4vw;color:var(--blue-light)}
+.panel-title i{font-size:1.3vmin}
+
+/* 表格 */
+.tbl{width:100%;border-collapse:collapse;font-size:1.05vmin;line-height:1.35}
+.tbl th{background:rgba(14,116,240,0.18);padding:0.45vmin 0.35vw;text-align:center;color:var(--blue-light);border-bottom:1px solid var(--border);font-weight:700}
+.tbl td{padding:0.4vmin 0.35vw;border-bottom:1px solid rgba(14,116,240,0.06);text-align:center}
+.tbl tr:nth-child(even){background:rgba(14,116,240,0.04)}
+.tbl tr:hover{background:rgba(14,116,240,0.1)}
+.tbl .hl{color:var(--cyan);font-weight:600}
+.panel-ship .tbl{font-size:0.96vmin;table-layout:fixed}
+.panel-ship .tbl th,.panel-ship .tbl td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.chart-box{flex:1;min-height:0}
+.transport-rings{flex:1;min-height:0;display:flex;align-items:stretch;gap:0.6vw;padding-top:0.2vmin}
+.ring-item{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center}
+.ring-chart{width:100%;flex:1;min-height:0}
+.ring-label{font-size:1vmin;color:var(--gray);font-weight:600;text-align:center;flex-shrink:0;padding-top:0.15vmin;letter-spacing:0.5px}
+.ring-label em{font-style:normal;color:var(--cyan);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+<!-- ===== 顶部总表头 ===== -->
+<div class="header">
+  <div class="hd-left">
+    <div class="date" id="hd-date">2026年05月08日</div>
+    <div class="meta-line">
+      <span id="hd-week">星期五</span>
+      <span id="hd-time">21:52:00</span>
+    </div>
+  </div>
+  <div class="hd-center">
+    <div class="main-title">武穴多式联运指挥运营中心</div>
+    <div class="sub-title">全国首个铁水联运投资建设运营一体化项目 | 设计年吞吐能力1800万吨 | 6个5000吨级泊位</div>
+  </div>
+</div>
+
+<!-- ===== 顶部核心指标区（25%） ===== -->
+<div class="top-zone">
+  <div class="annual-row">
+    <span class="annual-label" id="year-label">2026</span>
+    <span class="annual-label">年累计吞吐量</span>
+    <div class="flip-group" id="flip-annual"></div>
+    <span class="annual-unit">吨</span>
+    <span class="annual-meta">目标 1800万吨 | 完成率 <span>84.6%</span></span>
+  </div>
+</div>
+
+<!-- ===== 中部运营数据区（20%） ===== -->
+<div class="mid-zone">
+  <div class="mid-flips">
+    <div class="mid-flip-row">
+      <div class="mid-flip-label">本月吞吐量</div>
+      <div class="mid-flip-group" id="flip-month"></div>
+      <span class="mid-flip-unit">吨</span>
+    </div>
+    <div class="mid-flip-row">
+      <div class="mid-flip-label">今日吞吐量</div>
+      <div class="mid-flip-group" id="flip-daily"></div>
+      <span class="mid-flip-unit">吨</span>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 底部业务分析区（50%） ===== -->
+<div class="bottom-zone">
+  <div class="panel panel-ship">
+    <div class="panel-title"><i class="fa-solid fa-ship"></i> 在港船舶</div>
+    <table class="tbl">
+      <thead>
+        <tr><th>船名</th><th>货名</th><th>运单数</th><th>装卸</th><th>进度(%)</th><th>单船效率</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>华航01</td><td>通用设备</td><td>15,000</td><td>装</td><td class="hl">43</td><td>201</td></tr>
+        <tr><td>江运58</td><td>铝土矿</td><td>100,000</td><td>卸</td><td class="hl">100</td><td>2,434</td></tr>
+        <tr><td>武港16</td><td>原煤</td><td>39,050</td><td>卸</td><td class="hl">83</td><td>1,423</td></tr>
+        <tr><td>汉舟09</td><td>废券</td><td>41,840</td><td>卸</td><td class="hl">48</td><td>1,879</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="panel">
+    <div class="panel-title"><i class="fa-solid fa-train-subway"></i> 公铁水作业量（月度）</div>
+    <div class="chart-box" id="c-multimodal"></div>
+  </div>
+  <div class="panel">
+    <div class="panel-title"><i class="fa-solid fa-chart-pie"></i> 堆场量占比</div>
+    <div class="chart-box" id="c-yard-share"></div>
+  </div>
+  <div class="panel">
+    <div class="panel-title"><i class="fa-solid fa-boxes-stacked"></i> 货种作业TOP</div>
+    <div class="chart-box" id="c-cargo-top"></div>
+  </div>
+  <div class="panel">
+    <div class="panel-title"><i class="fa-solid fa-truck"></i> 集疏运流量统计</div>
+    <div class="chart-box" id="c-transport"></div>
+  </div>
+  <div class="panel">
+    <div class="panel-title"><i class="fa-solid fa-chart-pie"></i> 多式联运订单量占比</div>
+    <div class="chart-box" id="c-waybill-ratio"></div>
+  </div>
+  <div class="panel">
+    <div class="panel-title"><i class="fa-solid fa-warehouse"></i> 堆场周转率（月度）</div>
+    <div class="chart-box" id="c-yard"></div>
+  </div>
+</div>
+
+</div>
+
+<script>
+const weeks=['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+function tick(){
+  const d=new Date();
+  document.getElementById('year-label').textContent=d.getFullYear();
+  document.getElementById('hd-date').textContent=d.getFullYear()+'年'+String(d.getMonth()+1).padStart(2,'0')+'月'+String(d.getDate()).padStart(2,'0')+'日';
+  document.getElementById('hd-week').textContent=weeks[d.getDay()];
+  document.getElementById('hd-time').textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0');
+}
+setInterval(tick,1000);tick();
+
+function renderFlip(id,numStr,cls){
+  const el=document.getElementById(id);el.innerHTML='';
+  for(let i=0;i<numStr.length;i++){
+    const d=document.createElement('div');
+    d.className=cls;
+    d.textContent=numStr[i];el.appendChild(d);
+  }
+}
+function pad(n,l){return String(n).padStart(l,'0')}
+
+let annual=15230000,month=1480000,daily=49000;
+function update(){
+  renderFlip('flip-annual',pad(annual,10),'flip-digit');
+  renderFlip('flip-month',pad(month,8),'mid-flip-digit');
+  renderFlip('flip-daily',pad(daily,6),'mid-flip-digit');
+}
+update();
+
+setInterval(()=>{
+  const inc=Math.floor(Math.random()*60+20);
+  daily+=inc;annual+=inc;month+=inc;
+  update();
+},5000);
+
+function fmtAxisTon(v){
+  if(v===0)return'0';
+  if(Math.abs(v)>=10000)return(v/10000)%1===0?String(v/10000)+'万':(v/10000).toFixed(1)+'万';
+  return String(v);
+}
+const axC={color:'#B4C7E7',fontSize:9,margin:6,lineHeight:12};
+const axL={lineStyle:{color:'rgba(14,116,240,0.2)'}};
+const spL={lineStyle:{color:'rgba(14,116,240,0.08)'}};
+const gridT={top:30,bottom:20,left:6,right:8,containLabel:true};
+const gridBar={top:18,bottom:18,left:6,right:10,containLabel:true};
+
+const cMM=echarts.init(document.getElementById('c-multimodal'));
+cMM.setOption({
+  tooltip:{trigger:'axis',confine:true,textStyle:{fontSize:11}},
+  legend:{data:['公路','铁路','水路'],textStyle:{color:'#B4C7E7',fontSize:8},itemGap:6,itemWidth:10,itemHeight:6,top:0,right:4},
+  grid:gridT,
+  xAxis:{type:'category',data:['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'],axisLine:{lineStyle:{color:'rgba(14,116,240,0.3)'}},axisLabel:{...axC,interval:0,rotate:0}},
+  yAxis:{type:'value',name:'万吨',nameGap:6,splitNumber:4,max:160,splitLine:{lineStyle:{color:'rgba(14,116,240,0.1)'}},nameTextStyle:{color:'#B4C7E7',fontSize:9},axisLabel:{...axC}},
+  series:[
+    {name:'公路',type:'line',smooth:true,symbol:'none',data:[96,92,104,98,101,88,95,108,102,99,105,94],itemStyle:{color:'#FFAA00'},lineStyle:{width:1.5}},
+    {name:'铁路',type:'line',smooth:true,symbol:'none',data:[54,58,56,62,59,55,61,64,60,57,63,58],itemStyle:{color:'#0E74F0'},lineStyle:{width:1.5}},
+    {name:'水路',type:'line',smooth:true,symbol:'none',data:[132,128,138,142,135,130,145,148,140,136,150,142],itemStyle:{color:'#00E4FF'},lineStyle:{width:1.5}}
+  ]
+});
+
+const cYardShare=echarts.init(document.getElementById('c-yard-share'));
+const yvPiece=42,yvBulk=35,yvBox=23;
+const yvSum=yvPiece+yvBulk+yvBox;
+const yvCenterPct=Math.round(yvPiece/yvSum*100);
+cYardShare.setOption({
+  tooltip:{trigger:'item',confine:true,textStyle:{fontSize:11},formatter:'{b}: {d}%'},
+  legend:{orient:'vertical',right:4,top:'center',textStyle:{color:'#B4C7E7',fontSize:8},itemWidth:10,itemHeight:6},
+  series:[{
+    name:'堆场量占比',
+    type:'pie',
+    radius:['48%','70%'],
+    center:['36%','52%'],
+    avoidLabelOverlap:true,
+    label:{show:true,position:'center',formatter:yvCenterPct+'%',color:'#00E4FF',fontSize:13,fontWeight:'700',lineHeight:1},
+    labelLine:{show:false},
+    data:[
+      {value:yvPiece,name:'件杂货',itemStyle:{color:'#00E4FF'}},
+      {value:yvBulk,name:'散货',itemStyle:{color:'#0E74F0'}},
+      {value:yvBox,name:'集装箱',itemStyle:{color:'#00C48C'}}
+    ]
+  }]
+});
+
+const cYard=echarts.init(document.getElementById('c-yard'));
+cYard.setOption({
+  tooltip:{trigger:'axis',confine:true,textStyle:{fontSize:11}},
+  legend:{data:['散货','件杂','集装箱'],textStyle:{color:'#B4C7E7',fontSize:8},itemGap:6,itemWidth:10,itemHeight:6,top:0,right:4},
+  grid:gridT,
+  xAxis:{type:'category',data:['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'],axisLine:{lineStyle:{color:'rgba(14,116,240,0.3)'}},axisLabel:{...axC,interval:0}},
+  yAxis:{type:'value',max:100,splitNumber:5,splitLine:{lineStyle:{color:'rgba(14,116,240,0.1)'}},axisLabel:{...axC}},
+  series:[
+    {name:'散货',type:'line',smooth:true,symbol:'none',areaStyle:{color:'rgba(14,116,240,0.15)'},data:[58,60,62,64,66,68,70,72,68,74,73,71],itemStyle:{color:'#0E74F0'},lineStyle:{width:1.5}},
+    {name:'件杂',type:'line',smooth:true,symbol:'none',areaStyle:{color:'rgba(0,228,255,0.12)'},data:[42,44,46,45,48,50,49,51,48,52,50,49],itemStyle:{color:'#00E4FF'},lineStyle:{width:1.5}},
+    {name:'集装箱',type:'line',smooth:true,symbol:'none',areaStyle:{color:'rgba(0,196,140,0.12)'},data:[28,30,32,34,33,36,38,35,37,39,38,36],itemStyle:{color:'#00C48C'},lineStyle:{width:1.5}}
+  ]
+});
+
+const cCargo=echarts.init(document.getElementById('c-cargo-top'));
+cCargo.setOption({
+  tooltip:{trigger:'axis',confine:true,textStyle:{fontSize:11}},
+  grid:gridBar,
+  xAxis:{type:'category',data:['木材','件杂','钢材','铝矿','矿石','原煤'],axisLine:{lineStyle:{color:'rgba(14,116,240,0.3)'}},axisLabel:{...axC,interval:0}},
+  yAxis:{type:'value',max:20,splitNumber:5,splitLine:{lineStyle:{color:'rgba(14,116,240,0.1)'}},axisLabel:{...axC}},
+  series:[{type:'bar',barWidth:'42%',data:[11.2,5.2,0.84,0.18,0.16,17.9],label:{show:true,position:'top',fontSize:9,color:'#B4C7E7'},itemStyle:{color:{type:'linear',x:0,y:1,x2:0,y2:0,colorStops:[{offset:0,color:'#0E74F0'},{offset:1,color:'#00E4FF'}]}}}]
+});
+
+const gridTransport={top:22,bottom:22,left:8,right:16,containLabel:true};
+const cR=echarts.init(document.getElementById('c-transport'));
+cR.setOption({
+  tooltip:{
+    trigger:'axis',confine:true,textStyle:{fontSize:11},
+    formatter(ps){
+      const p=ps[0];
+      return p.name+'<br/>'+fmtAxisTon(p.value)+' 吨';
+    }
+  },
+  legend:{show:false},
+  grid:gridTransport,
+  xAxis:{
+    type:'value',
+    name:'吨',
+    nameGap:6,
+    max:360000,
+    splitNumber:5,
+    splitLine:{lineStyle:{color:'rgba(14,116,240,0.1)'}},
+    axisLabel:{...axC,formatter:fmtAxisTon},
+    nameTextStyle:{color:'#B4C7E7',fontSize:9}
+  },
+  yAxis:{type:'category',data:['集港','疏港'],axisLine:{lineStyle:{color:'rgba(14,116,240,0.3)'}},axisLabel:{...axC}},
+  series:[{
+    name:'流量',
+    type:'bar',
+    barWidth:'46%',
+    data:[
+      {value:320000,itemStyle:{color:{type:'linear',x:0,y:0,x2:1,y2:0,colorStops:[{offset:0,color:'#36BFFA'},{offset:1,color:'#0E74F0'}]}}},
+      {value:288000,itemStyle:{color:{type:'linear',x:0,y:0,x2:1,y2:0,colorStops:[{offset:0,color:'#00E4FF'},{offset:1,color:'#00C48C'}]}}}
+    ],
+    label:{show:true,position:'right',fontSize:9,color:'#B4C7E7',formatter(p){return fmtAxisTon(p.value)+' 吨';}}
+  }]
+});
+
+const cWaybillRatio=echarts.init(document.getElementById('c-waybill-ratio'));
+const wxWayMain=10965600,wxWayOther=4264400;
+const wxWayPct=Math.round(wxWayMain/(wxWayMain+wxWayOther)*100);
+cWaybillRatio.setOption({
+  tooltip:{trigger:'item',confine:true,textStyle:{fontSize:11},formatter:'{b}: {c} 吨 ({d}%)'},
+  legend:{orient:'vertical',right:4,top:'center',textStyle:{color:'#B4C7E7',fontSize:8},itemWidth:10,itemHeight:6},
+  series:[{
+    name:'多式联运订单量占比',
+    type:'pie',
+    radius:['48%','70%'],
+    center:['36%','52%'],
+    avoidLabelOverlap:true,
+    label:{show:true,position:'center',formatter:wxWayPct+'%',color:'#00E4FF',fontSize:13,fontWeight:'700',lineHeight:1},
+    labelLine:{show:false},
+    data:[
+      {value:wxWayMain,name:'多式联运订单量',itemStyle:{color:'#00E4FF'}},
+      {value:wxWayOther,name:'其他订单量',itemStyle:{color:'rgba(14,116,240,0.35)'}}
+    ]
+  }]
+});
+
+function resizeCharts(){cMM.resize();cYardShare.resize();cYard.resize();cCargo.resize();cR.resize();cWaybillRatio.resize()}
+window.addEventListener('resize',resizeCharts);
+requestAnimationFrame(()=>{requestAnimationFrame(resizeCharts)});
+</script>
+</body>
+</html>

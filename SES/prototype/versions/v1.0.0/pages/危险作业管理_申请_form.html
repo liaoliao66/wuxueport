@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>新增危险作业申请</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="mobile-layout.css">
+  <style>
+/* App 端通用布局 — 避免 fixed 顶栏遮挡内容 */
+.mobile-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  padding-top: 3rem;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.mobile-content {
+  padding-top: var(--mobile-header-h, 11.5rem);
+  padding-bottom: 1.5rem;
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
+}
+
+.hide-scrollbar::-webkit-scrollbar { display: none; }
+.hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+</style>
+  
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    .glass { background: rgba(255,255,255,0.78); backdrop-filter: blur(18px); }
+    .btn { transition: transform 0.2s ease; }
+    .btn:active { transform: scale(0.95); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased">
+  <header class="mobile-header px-5 pb-4">
+    <div class="flex items-center justify-between">
+      <button class="btn w-10 h-10 rounded-2xl bg-white/90 border border-slate-200 shadow-[0_4px_12px_rgba(0,0,0,0.05)]"
+              onclick="navBack('危险作业管理_申请_list.html')">
+        <i class="fa-solid fa-angle-left text-slate-700"></i>
+      </button>
+      <div class="text-sm font-semibold text-slate-900">新增危险作业申请</div>
+      <button class="btn w-10 h-10 rounded-2xl bg-white/90 border border-slate-200"
+              onclick="toast('草稿已保存')">
+        <i class="fa-regular fa-bookmark text-slate-700"></i>
+      </button>
+    </div>
+    <div id="typeHint" class="mt-3 text-xs text-slate-500 leading-relaxed"></div>
+  </header>
+
+  <form class="mobile-content space-y-4" onsubmit="event.preventDefault(); submitForm();">
+    <div class="rounded-3xl bg-white border border-slate-200 shadow-[0_4px_12px_rgba(0,0,0,0.05)] p-4 space-y-3">
+      <div class="text-sm font-semibold text-slate-800">申请信息</div>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="block col-span-2">
+          <div class="text-xs text-slate-500 mb-1"><span class="text-rose-500">*</span>作业类型</div>
+          <select class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm" id="permitType" onchange="renderForm()"></select>
+        </label>
+        <label class="block col-span-2">
+          <div class="text-xs text-slate-500 mb-1"><span class="text-rose-500">*</span>申请名称</div>
+          <input class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm" id="applyName" placeholder="请输入申请名称">
+        </label>
+      </div>
+    </div>
+
+    <div id="dynamicForm" class="space-y-4"></div>
+  </form>
+
+
+  <div id="pickerRoot"></div>
+
+  <script>// Shared helpers for mobile prototype pages (vanilla JS, no build).
+function qs(sel, root) { return (root || document).querySelector(sel); }
+function qsa(sel, root) { return Array.from((root || document).querySelectorAll(sel)); }
+
+function toast(message) {
+  const el = document.createElement('div');
+  el.className = 'fixed left-1/2 -translate-x-1/2 bottom-24 z-[999] px-4 py-2 rounded-2xl text-sm font-medium text-white bg-slate-900/90 shadow-[0_8px_24px_rgba(0,0,0,0.18)]';
+  el.textContent = message;
+  document.body.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 250ms ease'; }, 1200);
+  setTimeout(() => el.remove(), 1700);
+}
+
+function navTo(page) {
+  window.location.href = page;
+}
+
+function navBack(fallback) {
+  if (history.length > 1) history.back();
+  else if (fallback) navTo(fallback);
+}
+
+/** 同步 fixed 顶栏高度，避免内容被遮挡 */
+function syncMobileLayout() {
+  const header = document.querySelector('.mobile-header');
+  if (header) {
+    document.documentElement.style.setProperty('--mobile-header-h', header.offsetHeight + 'px');
+  }
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('DOMContentLoaded', syncMobileLayout);
+  window.addEventListener('resize', syncMobileLayout);
+}
+
+function setActiveTab(tabId) {
+  const items = qsa('[data-tab]');
+  items.forEach(i => {
+    const active = i.dataset.tab === tabId;
+    i.classList.toggle('text-slate-900', active);
+    i.classList.toggle('text-slate-500', !active);
+    const dot = i.querySelector('[data-dot]');
+    if (dot) dot.classList.toggle('opacity-100', active);
+    if (dot) dot.classList.toggle('opacity-0', !active);
+  });
+}
+
+</script>
+  <script>/**
+ * 危险作业票类型配置 — 来源：《危险作业票.docx》
+ * 6 种作业类型，各类型字段/风险辨识/安全措施/审批节点不同
+ */
+const PERMIT_TYPES = {
+  hot_work: {
+    name: '动火作业',
+    licenseTitle: '动火作业许可证',
+    contentLabel: '作业内容',
+    locationLabel: '作业地点',
+    levelLabel: '动火级别',
+    levels: [
+      { value: '2', label: '二级（72 小时）' },
+      { value: '1', label: '一级（48 小时）' },
+      { value: '0', label: '特级（12 小时）' }
+    ],
+    planTimeLabel: '计划动火时间',
+    workersLabel: '动火作业人员及证书编号',
+    risks: ['火灾（爆炸）', '灼烫', '触电', '高处坠落'],
+    measures: [
+      '动火作业点周围 5m、高空作业动火点下方 10m 范围内无易燃易爆物品。作业完毕应清理现场，确认无残留火种方可离开。',
+      '氧气瓶与乙炔瓶保持 5m 以上距离，二者与动火点保持 10 米以上距离，夏季室外露天作业时采取防晒措施。',
+      '乙炔瓶直立放置，氧乙炔瓶落实防倾倒措施。氧乙炔瓶压力表等安全装置完好。现场配备消防器材。',
+      '现场用电接线规范，电器设备、线路无漏电、触电、短路等风险隐患。',
+      '作业人员熟悉安全作业措施、掌握应急管理要求，正确佩戴个体劳动防护用品。'
+    ],
+    approvals: [
+      { node: '项目实施部门领导审批意见', level: '二级' },
+      { node: '安全监督部领导审批意见', level: '一级' },
+      { node: '公司分管安全生产领导审批意见', level: '特级' }
+    ],
+    confirmLabel: '现场确认[安全监督部（一级、特级）]',
+    actualTimeLabel: '实际动火时间',
+    notes: ['火警电话 119', '此许可证由项目实施部门保存', '关联危险作业许可证号']
+  },
+  high_altitude: {
+    name: '高处作业',
+    licenseTitle: '高处作业许可证',
+    contentLabel: '作业内容',
+    locationLabel: '作业地点',
+    levelLabel: '高处作业级别',
+    levels: [
+      { value: '1', label: '一级（72 小时）' },
+      { value: '2', label: '二级（48 小时）' },
+      { value: '3', label: '三级（12 小时）' },
+      { value: '4', label: '四级（12 小时）' }
+    ],
+    planTimeLabel: '计划作业时间',
+    workersLabel: '高处作业人员及证书编号',
+    risks: ['高处坠落', '物体打击', '坍塌', '起重伤害'],
+    measures: [
+      '作业人员正确佩戴符合要求的安全带及安全绳、防坠落器具。',
+      '现场配备的作业平台、吊笼、梯子、挡脚板、跳板等符合安全要求。',
+      '作业现场四周已设警戒区并有专人看护。',
+      '露天作业，风力满足作业安全要求。四级高处作业，通信器材配置到位。',
+      '作业人员携带有工具袋，不应投掷工具、材料及其他物品。',
+      '使用梯子进行高处作业时有专人扶梯、看护，梯子保证完好。'
+    ],
+    approvals: [
+      { node: '项目实施部门领导审批意见', level: '一级' },
+      { node: '安全监督部领导审批意见', level: '二级' },
+      { node: '公司分管安全生产领导审批意见', level: '三级、四级' }
+    ],
+    confirmLabel: '安全职能部门人员现场确认（二级、三级、四级）',
+    actualTimeLabel: '实际作业时间',
+    notes: [
+      '一级高处作业：2m≤h≤5m；二级：5m＜h≤15m；三级：15m＜h≤30m；四级：h＞30m',
+      '此许可证由项目实施部门保存',
+      '关联危险作业许可证号'
+    ]
+  },
+  lifting: {
+    name: '吊装作业',
+    licenseTitle: '吊装作业许可证',
+    contentLabel: '吊装内容',
+    locationLabel: '吊装地点',
+    levelLabel: '作业级别',
+    levels: [
+      { value: '3', label: '三级（m＜10t）' },
+      { value: '2', label: '二级（10t≤m≤30t）' },
+      { value: '1', label: '一级（m＞30t）' }
+    ],
+    planTimeLabel: '计划吊装时间',
+    extraFields: [
+      { key: 'liftMachine', label: '吊装机械', required: true },
+      { key: 'liftDriver', label: '吊装司机', required: true },
+      { key: 'commander', label: '指挥人员', required: true },
+      { key: 'certNo', label: '证书编号', required: true }
+    ],
+    workersLabel: '作业人员',
+    risks: ['起重伤害', '物体打击', '坍塌'],
+    measures: [
+      '编制吊装作业方案，现场设置安全警戒区，并设专人监护。',
+      '按规定负荷选择吊具、索具；作业前，对起重设备、吊具、安全装置进行检查。',
+      '吊物捆扎牢固，吊点准确，绳索无缠绕，棱角处采取衬垫措施。',
+      '参与作业人员分工明确，指挥人员按规定的指挥联络信号进行指挥并佩戴明显的标志。',
+      '吊装司机遵守起重机械操作规程，按照指挥人员发出的指挥信号进行操作。',
+      '起吊物的质量已确认，在吊装机械的称重范围内。起吊前应进行试吊，确认正常后方可正式吊装。'
+    ],
+    approvals: [
+      { node: '项目实施部门领导审批意见', level: '三级' },
+      { node: '设备技术部领导审批意见', level: '二级' },
+      { node: '公司分管技术领导审批意见', level: '一级' }
+    ],
+    confirmLabel: '现场技术职能部门人员确认（二级、一级）',
+    actualTimeLabel: '实际吊装时间',
+    notes: ['此许可证一事一单审批，由项目实施部门保存', '关联危险作业许可证号']
+  },
+  confined_space: {
+    name: '有限空间作业',
+    licenseTitle: '有限空间作业许可证',
+    contentLabel: '作业内容',
+    locationLabel: '作业地点',
+    levelLabel: null,
+    planTimeLabel: '计划作业时间',
+    workersLabel: '作业人员',
+    risks: ['中毒窒息', '淹溺', '触电'],
+    measures: [
+      '有限空间外设置警戒区，保持出入口畅通，作业人员与外部有可靠的通信联络。',
+      '作业前采取通风措施，保持有限空间内空气流通良好。',
+      '对有限空间进行气体检测，并按要求做好相关记录。',
+      '作业人员已佩戴必要的个体防护装备，清楚有限空间内存在的危险因素。',
+      '现场配备空气呼吸器和灭火器等应急装备。'
+    ],
+    hasGasDetection: true,
+    approvals: [
+      { node: '项目实施部门领导审批意见', level: '' },
+      { node: '安全监督部审批意见', level: '' },
+      { node: '公司分管安全生产领导审批意见', level: '' }
+    ],
+    confirmLabel: '安全监督部管理人员现场确认',
+    actualTimeLabel: '实际作业时间',
+    notes: [
+      '检测分析数据见《有毒有害气体检测记录表》（反面）',
+      '此许可证有效期 24 小时，由项目实施部门保存',
+      '关联危险作业许可证号'
+    ]
+  },
+  earthwork: {
+    name: '动土作业',
+    licenseTitle: '动土作业许可证',
+    contentLabel: null,
+    locationLabel: null,
+    levelLabel: null,
+    planTimeLabel: '计划作业时间',
+    extraFields: [
+      { key: 'machine', label: '施工机械', required: true },
+      { key: 'scope', label: '作业范围、内容、方式（含地点、深度、面积，附简图）', required: true, full: true, textarea: true },
+      { key: 'adjacent', label: '相邻建筑设施和管线设施', required: true, full: true, textarea: true }
+    ],
+    risks: ['坍塌', '物体打击', '触电', '机械伤害'],
+    measures: [
+      '施工现场的作业告知牌、护栏、盖板和警示标志以及夜间红灯示警已根据实际需要设置到位。',
+      '电力电缆、地下给排水管线、工艺管线已确认，必要的保护措施已落实。',
+      '夜间施工作业保证充足的照明。',
+      '设置的安全边坡和固壁支架安全可靠。'
+    ],
+    approvals: [
+      { node: '区域管线管理员审批意见', level: '' },
+      { node: '设备技术部领导审批意见', level: '' }
+    ],
+    confirmLabel: '设备技术部管理人员现场确认',
+    actualTimeLabel: '实际作业时间',
+    notes: ['此许可证一事一单审批，由项目实施部门保存', '关联危险作业许可证号']
+  },
+  temp_electricity: {
+    name: '临时用电作业',
+    licenseTitle: '临时用电作业许可证',
+    contentLabel: '作业内容',
+    locationLabel: '作业地点',
+    levelLabel: null,
+    planTimeLabel: '计划作业时间',
+    extraFields: [
+      { key: 'powerPoint', label: '电源接入点及许可用电功率', required: true },
+      { key: 'voltage', label: '工作电压', required: true },
+      { key: 'equipment', label: '用电设备名称及额定功率', required: true, full: true },
+      { key: 'workerCert', label: '作业人员电工证号', required: true },
+      { key: 'leaderCert', label: '作业负责人电工证号', required: true }
+    ],
+    workersLabel: '作业人员',
+    risks: ['触电', '坍塌', '高处坠落', '机械伤害'],
+    measures: [
+      '电工作业时正确佩戴个人防护用品。',
+      '临时用电设备和线路符合国家相关产品标准及相关要求。',
+      '架空线路其最大弧垂与地面距离，在施工现场不低于 2.5m，穿越机动车道不低于 5m。',
+      '穿越道路或其他易受机械损伤的区域，采取防机械损伤的措施。',
+      '室外临时用电配电箱有防雨措施。',
+      '临时用电设施有漏电保护器，移动工具、手持式电动工具逐个配置漏电保护器和电源开关。'
+    ],
+    approvals: [
+      { node: '项目实施部门领导审批意见', level: '' },
+      { node: '设备技术部领导审批意见（现场接线）', level: '' },
+      { node: '公司分管技术领导审批意见（变电所接线）', level: '' }
+    ],
+    confirmLabel: '设备技术部管理人员现场确认',
+    actualTimeLabel: '实际作业时间',
+    notes: [
+      '此许可证有效期为 15 天，特殊情况不应超过 30 天，由项目实施部门保存',
+      '关联危险作业许可证号'
+    ]
+  }
+};
+
+/** 公共字段（所有类型共有） */
+const COMMON_FIELDS = [
+  { key: 'applyUser', label: '申请人员', auto: true },
+  { key: 'applyDept', label: '所属部门', auto: true },
+  { key: 'leader', label: '作业负责人', required: true },
+  { key: 'guardian', label: '作业监护人', required: true },
+  { key: 'contractor', label: '施工单位', required: true }
+];
+
+/** 气体检测记录表字段（有限空间专用） */
+const GAS_DETECTION_COLUMNS = ['硫化氢（4ppm以下）', '一氧化碳（100ppm以下）', '氧气（19.5%-23.5%）', '可燃气（20% LEL以下）'];
+</script>
+  <script>/** 危险作业 App 端 — 动态表单与多选人员 */
+const PERSON_OPTIONS = [
+  { value: 'wangqiang', label: '王强' },
+  { value: 'qianshifu', label: '钱师傅' },
+  { value: 'zhaogong', label: '赵工' },
+  { value: 'liming', label: '李明' },
+  { value: 'sunwei', label: '孙伟' },
+  { value: 'zhoujie', label: '周杰' }
+];
+
+const MOBILE_PICKER_STATE = { field: null, selected: new Set() };
+
+function mobileField(label, required, inner, full) {
+  return `<label class="block${full ? ' col-span-2' : ''}">
+    <div class="text-xs text-slate-500 mb-1">${required ? '<span class="text-rose-500">*</span>' : ''}${label}</div>
+    ${inner}
+  </label>`;
+}
+
+function mobileMultiSelectField(id, label, required, placeholder, defaultValues = []) {
+  const selected = defaultValues.map(v => PERSON_OPTIONS.find(p => p.value === v)).filter(Boolean);
+  const tags = selected.map(p =>
+    `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs" data-value="${p.value}">${p.label}</span>`
+  ).join('');
+  const text = selected.length ? tags : `<span class="text-slate-400">${placeholder}</span>`;
+  return mobileField(label, required, `
+    <button type="button" class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-left flex flex-wrap gap-1.5 items-center justify-between min-h-[42px]"
+            data-multiselect="${id}" onclick="openMobileMultiSelect('${id}', '${label}')">
+      <span class="flex flex-wrap gap-1.5 flex-1">${text}</span>
+      <i class="fa-solid fa-chevron-down text-slate-400 text-xs shrink-0"></i>
+    </button>`, false);
+}
+
+function openMobileMultiSelect(id, title) {
+  const btn = document.querySelector(`[data-multiselect="${id}"]`);
+  const current = btn ? Array.from(btn.querySelectorAll('[data-value]')).map(el => el.dataset.value) : [];
+  MOBILE_PICKER_STATE.field = id;
+  MOBILE_PICKER_STATE.selected = new Set(current);
+
+  const sheet = qs('#mobilePickerSheet');
+  qs('#mobilePickerTitle').textContent = `选择${title}`;
+  const list = qs('#mobilePickerList');
+  list.innerHTML = PERSON_OPTIONS.map(p => {
+    const checked = MOBILE_PICKER_STATE.selected.has(p.value) ? ' checked' : '';
+    return `<label class="flex items-center gap-3 px-5 py-3.5 border-b border-slate-100 active:bg-slate-50">
+      <input type="checkbox" class="w-4 h-4 rounded border-slate-300" value="${p.value}" data-label="${p.label}"${checked}
+             onchange="toggleMobilePicker('${p.value}', this.checked)">
+      <span class="text-sm text-slate-800">${p.label}</span>
+    </label>`;
+  }).join('');
+
+  sheet.classList.remove('translate-y-full');
+  sheet.classList.add('translate-y-0');
+  qs('#mobilePickerMask').classList.remove('hidden');
+}
+
+function toggleMobilePicker(value, checked) {
+  if (checked) MOBILE_PICKER_STATE.selected.add(value);
+  else MOBILE_PICKER_STATE.selected.delete(value);
+}
+
+function closeMobilePicker() {
+  qs('#mobilePickerSheet').classList.add('translate-y-full');
+  qs('#mobilePickerSheet').classList.remove('translate-y-0');
+  qs('#mobilePickerMask').classList.add('hidden');
+}
+
+function confirmMobilePicker() {
+  const id = MOBILE_PICKER_STATE.field;
+  const btn = document.querySelector(`[data-multiselect="${id}"]`);
+  if (!btn) return closeMobilePicker();
+
+  const selected = PERSON_OPTIONS.filter(p => MOBILE_PICKER_STATE.selected.has(p.value));
+  if (!selected.length) {
+    btn.innerHTML = `<span class="flex flex-wrap gap-1.5 flex-1"><span class="text-slate-400">请选择（可多选）</span></span><i class="fa-solid fa-chevron-down text-slate-400 text-xs shrink-0"></i>`;
+  } else {
+    const tags = selected.map(p =>
+      `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs" data-value="${p.value}">${p.label}</span>`
+    ).join('');
+    btn.innerHTML = `<span class="flex flex-wrap gap-1.5 flex-1">${tags}</span><i class="fa-solid fa-chevron-down text-slate-400 text-xs shrink-0"></i>`;
+  }
+  closeMobilePicker();
+}
+
+function mobilePickerHtml() {
+  return `
+    <div id="mobilePickerMask" class="hidden fixed inset-0 z-[200] bg-black/40" onclick="closeMobilePicker()"></div>
+    <div id="mobilePickerSheet" class="fixed left-0 right-0 bottom-0 z-[201] translate-y-full transition-transform duration-300 bg-white rounded-t-3xl shadow-[0_-8px_32px_rgba(0,0,0,0.12)] max-h-[70vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <button type="button" class="text-sm text-slate-500" onclick="closeMobilePicker()">取消</button>
+        <div id="mobilePickerTitle" class="text-sm font-semibold text-slate-900">选择人员</div>
+        <button type="button" class="text-sm font-semibold text-blue-600" onclick="confirmMobilePicker()">确定</button>
+      </div>
+      <div id="mobilePickerList" class="overflow-y-auto flex-1"></div>
+    </div>`;
+}
+
+function renderMobilePermitForm(typeSelect, dynamicForm, typeHint, applyName) {
+  const type = typeSelect.value;
+  const cfg = PERMIT_TYPES[type];
+  typeHint.textContent = `当前填写：${cfg.licenseTitle}，切换作业类型将展示不同字段。`;
+  if (!applyName.value || applyName.dataset.auto === '1') {
+    applyName.value = `${cfg.name}申请`;
+    applyName.dataset.auto = '1';
+  }
+
+  let html = '';
+
+  html += `<div class="rounded-3xl bg-white border border-slate-200 shadow-[0_4px_12px_rgba(0,0,0,0.05)] p-4 space-y-3">
+    <div class="text-sm font-semibold text-slate-800">基本信息</div>
+    <div class="grid grid-cols-2 gap-3">`;
+  html += mobileField('申请人员', false, `<input class="w-full rounded-2xl border border-slate-200 bg-slate-100 px-3 py-2 text-sm" value="张敏" readonly>`);
+  html += mobileField('所属部门', false, `<input class="w-full rounded-2xl border border-slate-200 bg-slate-100 px-3 py-2 text-sm" value="安全环保部" readonly>`);
+  if (cfg.contentLabel) {
+    html += mobileField(cfg.contentLabel, true, `<input class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm" placeholder="请输入">`);
+  }
+  if (cfg.locationLabel) {
+    html += mobileField(cfg.locationLabel, true, `<input class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm" placeholder="请输入">`);
+  }
+  html += mobileMultiSelectField('leader', '作业负责人', true, '请选择（可多选）', ['wangqiang']);
+  html += mobileMultiSelectField('guardian', '作业监护人', true, '请选择（可多选）', ['qianshifu', 'liming']);
+  html += mobileField('施工单位', true, `<input class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm" placeholder="请输入">`, true);
+  html += `</div></div>`;
+
+  if (cfg.extraFields || cfg.levelLabel || cfg.workersLabel) {
+    html += `<div class="rounded-3xl bg-white border border-slate-200 shadow-[0_4px_12px_rgba(0,0,0,0.05)] p-4 space-y-3">
+      <div class="text-sm font-semibold text-slate-800">${cfg.name}特有信息</div><div class="grid grid-cols-2 gap-3">`;
+    if (cfg.extraFields) {
+      cfg.extraFields.forEach(f => {
+        const inp = f.textarea
+          ? `<textarea class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm" rows="3" placeholder="请输入"></textarea>`
+          : `<input class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm" placeholder="请输入">`;
+        html += mobileField(f.label, f.required, inp, f.full);
+      });
+    }
+    if (cfg.levelLabel) {
+      const radios = cfg.levels.map((lv, i) =>
+        `<label class="flex items-center gap-2 py-1.5 text-sm"><input type="radio" name="level" value="${lv.value}"${i === 0 ? ' checked' : ''}> ${lv.label}</label>`
+      ).join('');
+      html += mobileField(cfg.levelLabel, true, `<div class="space-y-1">${radios}</div>`, true);
+    }
+    if (cfg.workersLabel) {
+      html += mobileField(cfg.workersLabel, true,
+        `<textarea class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm" rows="3" placeholder="填写人员姓名及证书编号"></textarea>`, true);
+    }
+    html += `</div></div>`;
+  }
+
+  html += `<div class="rounded-3xl bg-white border border-slate-200 shadow-[0_4px_12px_rgba(0,0,0,0.05)] p-4 space-y-3">
+    <div class="text-sm font-semibold text-slate-800">${cfg.planTimeLabel}</div>
+    <div class="grid grid-cols-2 gap-3">
+      ${mobileField('开始', true, `<input type="datetime-local" class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm" value="2026-07-08T09:00">`)}
+      ${mobileField('结束', true, `<input type="datetime-local" class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm" value="2026-07-08T17:00">`)}
+    </div></div>`;
+
+  html += `<div class="rounded-3xl bg-white border border-slate-200 shadow-[0_4px_12px_rgba(0,0,0,0.05)] p-4 space-y-3">
+    <div class="text-sm font-semibold text-slate-800">风险辨识结果</div>
+    <div class="flex flex-wrap gap-2">`;
+  cfg.risks.forEach(r => {
+    html += `<label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs"><input type="checkbox" checked> ${r}</label>`;
+  });
+  html += `<label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs"><input type="checkbox"> 其他</label>`;
+  html += `</div></div>`;
+
+  html += `<div class="rounded-3xl bg-white border border-slate-200 shadow-[0_4px_12px_rgba(0,0,0,0.05)] p-4 space-y-3">
+    <div class="text-sm font-semibold text-slate-800">安全措施确认</div>
+    <div class="space-y-3">`;
+  cfg.measures.forEach((m, i) => {
+    html += `<div class="rounded-2xl bg-slate-50 border border-slate-200 p-3">
+      <div class="text-xs text-slate-500 mb-1">第 ${i + 1} 条</div>
+      <div class="text-xs text-slate-700 leading-relaxed">${m}</div>
+      <div class="mt-2 flex gap-3 text-xs">
+        <label class="flex items-center gap-1"><input type="radio" name="m${i}" checked> 涉及</label>
+        <label class="flex items-center gap-1"><input type="radio" name="m${i}b"> 不涉及</label>
+      </div></div>`;
+  });
+  html += `</div></div>`;
+
+  if (cfg.hasGasDetection) {
+    html += `<div class="rounded-3xl bg-white border border-slate-200 shadow-[0_4px_12px_rgba(0,0,0,0.05)] p-4 space-y-3">
+      <div class="text-sm font-semibold text-slate-800">有毒有害气体检测记录</div>
+      <div class="text-xs text-slate-500">有限空间作业需填写检测记录（原型简化展示）</div>
+      <button type="button" class="btn w-full py-2.5 rounded-2xl bg-white border border-slate-200 text-sm text-slate-700" onclick="toast('原型演示：展开气体检测表')">
+        <i class="fa-solid fa-table mr-1"></i>填写检测记录表
+      </button></div>`;
+  }
+
+  html += `<div class="rounded-3xl bg-white border border-slate-200 shadow-[0_4px_12px_rgba(0,0,0,0.05)] p-4">
+    <div class="text-sm font-semibold text-slate-800 mb-3">附件</div>
+    <button type="button" class="btn w-full py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-700" onclick="toast('原型演示：上传附件')">
+      <i class="fa-solid fa-upload mr-1"></i>上传现场照片 / 简图
+    </button></div>`;
+
+  dynamicForm.innerHTML = html;
+}
+
+function statusBadge(status) {
+  const map = {
+    draft: 'bg-slate-100 text-slate-600 border-slate-200',
+    pending: 'bg-amber-50 text-amber-700 border-amber-200',
+    pass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    reject: 'bg-rose-50 text-rose-700 border-rose-200'
+  };
+  const labels = { draft: '草稿', pending: '待审批', pass: '已通过', reject: '已驳回' };
+  return `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold border ${map[status] || map.draft}">${labels[status] || status}</span>`;
+}
+
+const MOBILE_LIST_DATA = [
+  { id: 'WP-001', type: 'hot_work', name: '动火作业申请（焊接检修）', date: '2026-07-08', area: '生产一车间', status: 'pending' },
+  { id: 'WP-002', type: 'high_altitude', name: '高处作业申请（设备检修）', date: '2026-07-09', area: '仓储区', status: 'pass' },
+  { id: 'WP-003', type: 'lifting', name: '吊装作业申请（设备移位）', date: '2026-07-10', area: '码头区', status: 'draft' },
+  { id: 'WP-004', type: 'confined_space', name: '有限空间作业申请', date: '2026-07-11', area: '污水处理站', status: 'pending' },
+  { id: 'WP-005', type: 'earthwork', name: '动土作业申请（管道敷设）', date: '2026-07-12', area: '厂区东侧', status: 'pass' },
+  { id: 'WP-006', type: 'temp_electricity', name: '临时用电作业申请', date: '2026-07-13', area: '维修车间', status: 'pending' }
+];
+</script>
+  <script>
+    const typeSelect = qs('#permitType');
+    const dynamicForm = qs('#dynamicForm');
+    const typeHint = qs('#typeHint');
+    const applyName = qs('#applyName');
+
+    Object.entries(PERMIT_TYPES).forEach(([key, cfg]) => {
+      const opt = document.createElement('option');
+      opt.value = key;
+      opt.textContent = cfg.name;
+      typeSelect.appendChild(opt);
+    });
+
+    const urlType = new URLSearchParams(location.search).get('type');
+    if (urlType && PERMIT_TYPES[urlType]) typeSelect.value = urlType;
+
+    applyName.addEventListener('input', () => { applyName.dataset.auto = '0'; });
+
+    function renderForm() {
+      renderMobilePermitForm(typeSelect, dynamicForm, typeHint, applyName);
+    }
+
+    function submitForm() {
+      navTo(`危险作业管理_申请_detail.html?type=${typeSelect.value}`);
+    }
+
+    qs('#pickerRoot').innerHTML = mobilePickerHtml();
+    renderForm();
+  </script>
+</body>
+</html>

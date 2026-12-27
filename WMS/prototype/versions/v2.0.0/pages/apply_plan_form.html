@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>新增物资计划 · 物资管理系统</title>
+  <link rel="stylesheet" href="../css/tailwind.css" />
+  <link rel="stylesheet" href="../css/custom.css" />
+  <link rel="stylesheet" href="../vendor/fontawesome/css/all.min.css" />
+</head>
+<body data-page="apply_plan_list" data-title="新增物资计划" data-breadcrumb="物资申请 / 新增计划">
+  <div id="main-content">
+    <div data-wms-modal data-modal-back="apply_plan_list.html" data-modal-size="xl">
+      <div class="wms-modal-form">
+        <div><label class="mb-1.5 block text-sm font-medium text-slate-700"><span class="text-rose-500">*</span> 计划名称</label><input type="text" value="六月办公物资计划" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-200" /></div>
+        <div><label class="mb-1.5 block text-sm font-medium text-slate-700">计划单号</label><input type="text" value="JH202606090001（系统自动）" readonly class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-500" /></div>
+        <div><label class="mb-1.5 block text-sm font-medium text-slate-700"><span class="text-rose-500">*</span> 计划类型</label><select class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-200"><option>一般计划</option><option>急件计划</option></select></div>
+        <div class="md:col-span-2"><label class="mb-1.5 block text-sm font-medium text-slate-700">需求说明</label><textarea rows="3" placeholder="请输入需求说明" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-200"></textarea></div>
+        <div class="md:col-span-2 rounded-xl bg-slate-50 p-4" data-wms-apply-plan-lines>
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-sm font-medium text-slate-900">计划明细</span>
+              <p class="mt-0.5 text-xs text-slate-500">按「物资编码 + 规格」落行；规格单独成列，固定单价取自物资清单对应规格。</p>
+            </div>
+            <a href="apply_plan_select_material.html" class="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"><i class="fa-solid fa-plus"></i> 选择物资清单</a>
+          </div>
+          <div class="overflow-x-auto wms-modal-table-wrap rounded-xl border border-slate-200 bg-white">
+            <table class="min-w-[980px] w-full text-sm wms-data-table">
+              <thead class="bg-slate-50/90">
+                <tr>
+                  <th class="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 whitespace-nowrap">物资编码</th>
+                  <th class="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 whitespace-nowrap">物资名称</th>
+                  <th class="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 whitespace-nowrap">规格</th>
+                  <th class="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 whitespace-nowrap">物资大类</th>
+                  <th class="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 whitespace-nowrap">物资子类</th>
+                  <th class="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 whitespace-nowrap">固定单价（元）</th>
+                  <th class="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 whitespace-nowrap">在库数量</th>
+                  <th class="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 whitespace-nowrap"><span class="text-rose-500">*</span> 计划需求数量</th>
+                  <th class="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 whitespace-nowrap"><span class="text-rose-500">*</span> 计划需要日期</th>
+                  <th class="px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-slate-500 whitespace-nowrap">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="border-t border-slate-100 hover:bg-slate-50/60" data-apply-plan-row data-material-code="HC-00089" data-spec="70g/500张">
+                  <td class="px-3 py-2.5 font-mono text-xs text-slate-700 whitespace-nowrap">HC-00089</td>
+                  <td class="px-3 py-2.5 text-sm text-slate-700 whitespace-nowrap">打印纸 A4</td>
+                  <td class="px-3 py-2.5 text-sm text-slate-700 whitespace-nowrap">70g/500张</td>
+                  <td class="px-3 py-2.5 text-sm text-slate-700 whitespace-nowrap">耗材-办公耗材</td>
+                  <td class="px-3 py-2.5 text-sm text-slate-700 whitespace-nowrap">办公用纸</td>
+                  <td class="px-3 py-2.5 text-sm text-slate-700 whitespace-nowrap">120.00</td>
+                  <td class="px-3 py-2.5 text-sm text-slate-700 whitespace-nowrap">170</td>
+                  <td class="px-3 py-2.5 text-sm text-slate-700 whitespace-nowrap"><input type="number" min="1" value="20" class="w-20 rounded-lg border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-200" data-apply-plan-qty /></td>
+                  <td class="px-3 py-2.5 text-sm text-slate-700 whitespace-nowrap"><input type="date" value="2026-06-29" class="w-[132px] rounded-lg border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-200" data-apply-plan-need-date /></td>
+                  <td class="px-3 py-2.5 text-right text-sm whitespace-nowrap"><button type="button" class="text-sm text-rose-600 hover:underline">删除</button></td>
+                </tr>
+                <tr class="border-t border-slate-100 hover:bg-slate-50/60" data-apply-plan-row data-material-code="LA-00456" data-spec="工业级">
+                  <td class="px-3 py-2.5 font-mono text-xs text-slate-700 whitespace-nowrap">LA-00456</td>
+                  <td class="px-3 py-2.5 text-sm text-slate-700 whitespace-nowrap">电钻</td>
+                  <td class="px-3 py-2.5 text-sm text-slate-700 whitespace-nowrap">工业级</td>
+                  <td class="px-3 py-2.5 text-sm text-slate-700 whitespace-nowrap">资产-类资产</td>
+                  <td class="px-3 py-2.5 text-sm text-slate-700 whitespace-nowrap">电动工具</td>
+                  <td class="px-3 py-2.5 text-sm text-slate-700 whitespace-nowrap">680.00</td>
+                  <td class="px-3 py-2.5 text-sm text-slate-700 whitespace-nowrap">6</td>
+                  <td class="px-3 py-2.5 text-sm text-slate-700 whitespace-nowrap"><input type="number" min="1" value="2" class="w-20 rounded-lg border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-200" data-apply-plan-qty /></td>
+                  <td class="px-3 py-2.5 text-sm text-slate-700 whitespace-nowrap"><input type="date" value="2026-06-20" class="w-[132px] rounded-lg border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-200" data-apply-plan-need-date /></td>
+                  <td class="px-3 py-2.5 text-right text-sm whitespace-nowrap"><button type="button" class="text-sm text-rose-600 hover:underline">删除</button></td>
+                </tr>
+                <tr class="border-t border-slate-100 hover:bg-slate-50/60" data-apply-plan-row data-material-code="GD001001-006" data-spec="CD 15W-40">
+                  <td class="px-3 py-2.5 font-mono text-xs text-slate-700 whitespace-nowrap">GD001001-006</td>
+                  <td class="px-3 py-2.5 text-sm text-slate-700 whitespace-nowrap">润滑油</td>
+                  <td class="px-3 py-2.5 text-sm text-slate-700 whitespace-nowrap">CD 15W-40</td>
+                  <td class="px-3 py-2.5 text-sm text-slate-700 whitespace-nowrap">耗材-生产耗材</td>
+                  <td class="px-3 py-2.5 text-sm text-slate-700 whitespace-nowrap">设备-配件</td>
+                  <td class="px-3 py-2.5 text-sm text-slate-700 whitespace-nowrap">280.00</td>
+                  <td class="px-3 py-2.5 text-sm text-slate-700 whitespace-nowrap">15</td>
+                  <td class="px-3 py-2.5 text-sm text-slate-700 whitespace-nowrap"><input type="number" min="1" value="5" class="w-20 rounded-lg border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-200" data-apply-plan-qty /></td>
+                  <td class="px-3 py-2.5 text-sm text-slate-700 whitespace-nowrap"><input type="date" value="2026-06-25" class="w-[132px] rounded-lg border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-200" data-apply-plan-need-date /></td>
+                  <td class="px-3 py-2.5 text-right text-sm whitespace-nowrap"><button type="button" class="text-sm text-rose-600 hover:underline">删除</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="mt-2 text-xs text-slate-500"><i class="fa-solid fa-circle-info mr-1 text-sky-500"></i>同一物资编码下不同规格分多行计划；编码不追加规格后缀。</p>
+        </div>
+      </div>
+      <div class="wms-modal-footer">
+        <a href="apply_plan_list.html" class="wms-btn wms-btn-secondary">取消</a>
+        <button type="button" class="wms-btn wms-btn-secondary">保存</button>
+        <a href="apply_plan_list.html" class="wms-btn wms-btn-primary">确定</a>
+      </div>
+    </div>
+  </div>
+  <script src="../js/layout.js?v=20251129a" charset="UTF-8"></script>
+</body>
+</html>

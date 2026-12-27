@@ -1,0 +1,24 @@
+{
+  "name": "prototype",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "build:css": "tailwindcss -i ./css/tailwind.input.css -o ./css/tailwind.css --minify",
+    "copy:docs": "node scripts/copy-docs.mjs",
+    "build": "npm run build:css && npm run copy:docs",
+    "prepare:pages": "node scripts/prepare-pages.mjs",
+    "vendor:fa": "node scripts/copy-vendor.mjs",
+    "postinstall": "npm run vendor:fa && npm run copy:docs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  },
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^6.4.0"
+  }
+}

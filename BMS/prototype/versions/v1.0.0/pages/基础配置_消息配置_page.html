@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>消息配置 · v1.0.0</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    .btn-cta { background:#0f766e; } .btn-cta:hover { background:#0d9488; }
+    .sw { position:relative; width:40px; height:22px; flex-shrink:0; display:inline-block; }
+    .sw input { opacity:0; width:0; height:0; }
+    .sw span { position:absolute; inset:0; background:#cbd5e1; border-radius:9999px; cursor:pointer; transition:.15s; }
+    .sw span:before { content:""; position:absolute; width:16px; height:16px; left:3px; top:3px; background:#fff; border-radius:9999px; transition:.15s; }
+    .sw input:checked + span { background:#0f766e; }
+    .sw input:checked + span:before { transform:translateX(18px); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800" data-page="cfg-msg" data-title="消息配置">
+  <div id="app-root"></div>
+  <div id="page-main">
+    <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-sm font-medium text-slate-900">消息配置</span>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">v1.0.0</span>
+        </div>
+        <p class="text-xs text-slate-400 mt-1">配置任务未填催办、计划按紧急程度临期提醒；触达模拟企微个人消息。规则即时生效于「催办提醒」。目标/计划另支持业务页手动催办。</p>
+      </div>
+      <button type="button" onclick="saveAll()" class="btn-cta text-white text-sm px-4 py-2 rounded-xl inline-flex items-center gap-2">
+        <i class="fa-solid fa-floppy-disk"></i>保存配置
+      </button>
+    </div>
+
+    <!-- 组织责任人 -->
+    <section class="bg-white rounded-2xl border border-slate-100 shadow-[0_4px_12px_rgba(0,0,0,0.04)] overflow-hidden mb-5">
+      <div class="px-5 py-4 border-b">
+        <h2 class="text-sm font-semibold text-slate-800">组织 · 催办触达对象</h2>
+        <p class="text-xs text-slate-400 mt-0.5">沿用上版「部门 → 部门负责人」映射；催办发给对应负责人（仅已启用部门参与扫描）</p>
+      </div>
+      <div class="p-5 overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="text-slate-500 bg-slate-50">
+            <tr>
+              <th class="text-left px-3 py-2">部门</th>
+              <th class="text-left px-3 py-2">负责人</th>
+              <th class="text-left px-3 py-2">岗位</th>
+              <th class="text-left px-3 py-2">使用范围</th>
+            </tr>
+          </thead>
+          <tbody id="orgBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 周任务未填 -->
+    <section class="bg-white rounded-2xl border border-slate-100 shadow-[0_4px_12px_rgba(0,0,0,0.04)] overflow-hidden mb-5">
+      <div class="px-5 py-4 border-b flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-800">任务管理 · 未填催办</h2>
+          <p class="text-xs text-slate-400 mt-0.5">按<strong class="text-slate-600">自然周</strong>扫描：该部门本周无任何任务记录 → 催办部门负责人</p>
+        </div>
+        <label class="sw" title="开关">
+          <input type="checkbox" id="weekOn" checked />
+          <span></span>
+        </label>
+      </div>
+      <div class="p-5 space-y-4" id="weekBody">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">自动扫描提醒日</label>
+            <select id="weekDay" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
+              <option value="5">周五</option>
+              <option value="4">周四</option>
+              <option value="6">周六</option>
+              <option value="0">周日</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">提醒时间</label>
+            <input id="weekTime" type="time" value="18:00" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm text-slate-600 mb-1">催办文案模板</label>
+          <textarea id="tplWeek" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm h-24" maxlength="400"></textarea>
+          <p class="text-xs text-slate-400 mt-1">占位符：{姓名} {部门} {周次}</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 月计划临期 -->
+    <section class="bg-white rounded-2xl border border-slate-100 shadow-[0_4px_12px_rgba(0,0,0,0.04)] overflow-hidden mb-5">
+      <div class="px-5 py-4 border-b flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-800">计划管理 · 临期催办</h2>
+          <p class="text-xs text-slate-400 mt-0.5">按紧急程度配置「距结束日剩余天数」；命中则提醒计划所属部门负责人（完成%≥100 或已过期不催）</p>
+        </div>
+        <label class="sw" title="开关">
+          <input type="checkbox" id="planOn" checked />
+          <span></span>
+        </label>
+      </div>
+      <div class="p-5 space-y-4" id="planBody">
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">每日扫描时间（原型说明）</label>
+          <input id="planScanTime" type="time" value="09:00" class="w-full max-w-xs border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">紧急「高」· 临期天数</label>
+            <input id="daysHigh" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" placeholder="如 7,3,1" />
+            <p class="text-[11px] text-slate-400 mt-1">逗号分隔，剩余天数命中即提醒</p>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">紧急「中」· 临期天数</label>
+            <input id="daysMid" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" placeholder="如 3,1" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">紧急「低」· 临期天数</label>
+            <input id="daysLow" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" placeholder="如 1" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm text-slate-600 mb-1">催办文案模板</label>
+          <textarea id="tplPlan" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm h-24" maxlength="400"></textarea>
+          <p class="text-xs text-slate-400 mt-1">占位符：{姓名} {计划} {紧急程度} {结束日期} {剩余天数}</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-2xl border border-slate-100 shadow-[0_4px_12px_rgba(0,0,0,0.04)] overflow-hidden mb-5">
+      <div class="px-5 py-4 border-b">
+        <h2 class="text-sm font-semibold text-slate-800">频控</h2>
+      </div>
+      <div class="p-5">
+        <label class="inline-flex items-center gap-2 text-sm">
+          <input type="checkbox" id="freqOncePerDay" checked class="rounded border-slate-300" />
+          同一对象同一日最多催办 1 次
+        </label>
+        <p class="text-xs text-slate-400 mt-2">保存后可在「催办提醒」页模拟扫描与发送。</p>
+      </div>
+    </section>
+  </div>
+
+  <script src="../assets/ledger-store.js"></script>
+  <script src="../assets/common.js"></script>
+  <script>
+    function loadForm() {
+      const cfg = Ledger.getMsgConfig();
+      document.getElementById('weekOn').checked = !!cfg.weekOn;
+      document.getElementById('weekDay').value = cfg.weekDay || '5';
+      document.getElementById('weekTime').value = cfg.weekTime || '18:00';
+      document.getElementById('tplWeek').value = cfg.tplWeek || '';
+      document.getElementById('planOn').checked = !!cfg.planOn;
+      document.getElementById('planScanTime').value = cfg.planScanTime || '09:00';
+      document.getElementById('daysHigh').value = (cfg.urgencyDays && cfg.urgencyDays['高']) || '7,3,1';
+      document.getElementById('daysMid').value = (cfg.urgencyDays && cfg.urgencyDays['中']) || '3,1';
+      document.getElementById('daysLow').value = (cfg.urgencyDays && cfg.urgencyDays['低']) || '1';
+      document.getElementById('tplPlan').value = cfg.tplPlan || '';
+      document.getElementById('freqOncePerDay').checked = cfg.freqOncePerDay !== false;
+      document.getElementById('orgBody').innerHTML = Ledger.getOrgDepts().map(d => {
+        const h = Ledger.headByDept(d.name);
+        const st = d.enabled
+          ? '<span class="text-xs px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700">已启用</span>'
+          : '<span class="text-xs px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500">未启用</span>';
+        return `<tr class="border-t"><td class="px-3 py-2.5">${d.name}</td><td class="px-3 py-2.5 font-medium">${h ? h.name : '—'}</td><td class="px-3 py-2.5 text-slate-500">${h ? h.title : '—'}</td><td class="px-3 py-2.5">${st}</td></tr>`;
+      }).join('');
+    }
+
+    function saveAll() {
+      const daysH = document.getElementById('daysHigh').value.trim();
+      const daysM = document.getElementById('daysMid').value.trim();
+      const daysL = document.getElementById('daysLow').value.trim();
+      if (document.getElementById('planOn').checked) {
+        if (!daysH && !daysM && !daysL) {
+          BMS.toast('请至少配置一个紧急程度的临期天数', 'error');
+          return;
+        }
+        const bad = [daysH, daysM, daysL].some(s => s && !Ledger.parseDayList(s).length);
+        if (bad) { BMS.toast('临期天数格式不正确，请用逗号分隔非负整数', 'error'); return; }
+      }
+      Ledger.saveMsgConfig({
+        weekOn: document.getElementById('weekOn').checked,
+        weekDay: document.getElementById('weekDay').value,
+        weekTime: document.getElementById('weekTime').value,
+        tplWeek: document.getElementById('tplWeek').value.trim(),
+        planOn: document.getElementById('planOn').checked,
+        planScanTime: document.getElementById('planScanTime').value,
+        urgencyDays: { 高: daysH || '7,3,1', 中: daysM || '3,1', 低: daysL || '1' },
+        tplPlan: document.getElementById('tplPlan').value.trim(),
+        freqOncePerDay: document.getElementById('freqOncePerDay').checked
+      });
+      BMS.toast('消息配置已保存');
+    }
+
+    document.addEventListener('DOMContentLoaded', loadForm);
+  </script>
+</body>
+</html>

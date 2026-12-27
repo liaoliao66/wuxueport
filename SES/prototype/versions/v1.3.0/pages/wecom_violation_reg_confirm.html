@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>违章确认 · 企微H5 · v1.3.0</title>
+  <style>
+    html, body {
+      margin: 0; width: 100%; max-width: 100%; height: 100%; overflow-x: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: #f5f7fa; color: #0f172a; font-size: 14px;
+    }
+    .page { min-height: 100%; display: -webkit-box; display: flex; -webkit-box-orient: vertical; flex-direction: column; }
+    .wecom-header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(255,255,255,0.96); border-bottom: 1px solid #e2e8f0;
+      -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+      padding: 12px 16px; box-sizing: border-box; flex-shrink: 0;
+    }
+    .wecom-content {
+      padding: 12px 16px 24px; max-width: 480px; margin: 0 auto; box-sizing: border-box;
+      width: 100%; flex: 1;
+    }
+    .card {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 14px;
+      box-shadow: 0 2px 8px rgba(15,23,42,.04); padding: 14px; margin-bottom: 12px;
+    }
+    .sec-title { margin: 0 0 12px; font-size: 14px; font-weight: 700; color: #0f172a; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+    .item label, .field-label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
+    .item .val { font-size: 13px; color: #334155; word-break: break-all; }
+    .ctrl {
+      width: 100%; box-sizing: border-box; min-height: 36px; border: 1px solid #e2e8f0;
+      border-radius: 10px; padding: 8px 10px; font-size: 13px; background: #f8fafc;
+      -webkit-appearance: none; appearance: none; font-family: inherit;
+    }
+    textarea.ctrl { min-height: 88px; resize: vertical; }
+    .factual-radios { display: -webkit-box; display: flex; gap: 18px; min-height: 36px; -webkit-box-align: center; align-items: center; }
+    .factual-radios label { display: -webkit-inline-box; display: inline-flex; -webkit-box-align: center; align-items: center; gap: 6px; font-size: 13px; color: #334155; }
+    .factual-radios input { width: 16px; height: 16px; margin: 0; accent-color: #1890ff; }
+    .gallery { display: -webkit-box; display: flex; gap: 8px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .gallery img {
+      width: 88px; height: 66px; object-fit: cover; border-radius: 8px; border: 1px solid #e2e8f0;
+      cursor: zoom-in; background: #f1f5f9; -webkit-flex-shrink: 0; flex-shrink: 0;
+    }
+    .status-pill {
+      display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 12px;
+      background: #fff7ed; color: #c2410c;
+    }
+    .status-pill.done { background: #ecfdf5; color: #047857; }
+    .footer-bar {
+      position: sticky; bottom: 0; z-index: 40;
+      background: rgba(255,255,255,.98); border-top: 1px solid #e2e8f0;
+      padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+      box-sizing: border-box; flex-shrink: 0; display: -webkit-box; display: flex; gap: 8px;
+    }
+    .footer-bar .btn {
+      flex: 1; height: 42px; border-radius: 12px; font-size: 14px; font-weight: 600;
+      -webkit-transition: transform .15s; transition: transform .15s;
+    }
+    .footer-bar .btn:active { -webkit-transform: scale(.97); transform: scale(.97); }
+    .btn-danger { border: 1px solid #fecaca; background: #fff; color: #dc2626; }
+    .btn-primary { border: 0; background: #1890ff; color: #fff; }
+    .btn-primary:disabled { opacity: .45; }
+    .lightbox {
+      position: fixed; inset: 0; background: rgba(15,23,42,.55); z-index: 80;
+      display: none; -webkit-box-align: center; align-items: center;
+      -webkit-box-pack: center; justify-content: center; padding: 20px;
+    }
+    .lightbox.show { display: -webkit-box; display: flex; }
+    .lightbox img { max-width: 100%; max-height: 80vh; border-radius: 12px; }
+    .toast {
+      position: fixed; left: 50%; bottom: 88px; -webkit-transform: translateX(-50%); transform: translateX(-50%);
+      background: rgba(15,23,42,.9); color: #fff; padding: 10px 14px; border-radius: 12px;
+      font-size: 13px; opacity: 0; pointer-events: none; -webkit-transition: opacity .2s; transition: opacity .2s; z-index: 90;
+    }
+    .toast.show { opacity: 1; }
+    .empty { text-align: center; padding: 48px 12px; color: #94a3b8; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+<div class="page">
+  <header class="wecom-header">
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <button type="button" style="width:36px;height:36px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;font-size:18px;line-height:1;" onclick="location.href='wecom_violation_reg_list.html'">‹</button>
+      <div style="font-size:15px;font-weight:600;">违章确认</div>
+      <div style="width:36px;"></div>
+    </div>
+  </header>
+  <div class="wecom-content" id="main"></div>
+  <div class="footer-bar" id="footer" hidden></div>
+</div>
+<div class="lightbox" id="lightbox"><img id="lightboxImg" alt="违章照片" /></div>
+<div class="toast" id="toast"></div>
+<script src="violation-data.js"></script>
+<script>
+  function qs(name) {
+    var m = location.search.match(new RegExp('[?&]' + name + '=([^&]*)'));
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+
+  function toast(m) {
+    var el = document.getElementById('toast');
+    el.textContent = m;
+    el.classList.add('show');
+    setTimeout(function () { el.classList.remove('show'); }, 1600);
+  }
+
+  function recordStatus(record) {
+    return record.workflowStatus || 'pending';
+  }
+
+  function recordPhotos(record) {
+    if (Array.isArray(record.photos) && record.photos.length) return record.photos;
+    return record.photo ? [record.photo] : [];
+  }
+
+  var id = Number(qs('id') || 0);
+  var viewOnly = qs('mode') === 'view';
+  var record = VIOLATION_DATA.find(function (r) { return r.id === id; });
+  var draftFactual = record && typeof record.isFactual === 'boolean' ? record.isFactual : true;
+
+  function peopleOptions(selected) {
+    var values = Array.from(new Set(VIOLATION_DATA.map(function (r) { return r.person; }).filter(Boolean)));
+    if (selected && values.indexOf(selected) < 0) values = values.concat([selected]);
+    return '<option value="">请选择</option>' + values.map(function (v) {
+      return '<option value="' + v + '" ' + (v === selected ? 'selected' : '') + '>' + v + '</option>';
+    }).join('');
+  }
+
+  function handlerOptions(selected) {
+    var values = Array.from(new Set(VIOLATION_DATA.map(function (r) { return r.handler; }).filter(Boolean)));
+    if (selected && values.indexOf(selected) < 0) values = values.concat([selected]);
+    return '<option value="">请选择</option>' + values.map(function (v) {
+      return '<option value="' + v + '" ' + (v === selected ? 'selected' : '') + '>' + v + '</option>';
+    }).join('');
+  }
+
+  function render() {
+    var host = document.getElementById('main');
+    var footer = document.getElementById('footer');
+    if (!record) {
+      host.innerHTML = '<div class="empty">未找到该违章记录</div>';
+      footer.hidden = true;
+      return;
+    }
+    var processed = recordStatus(record) === 'processed';
+    var readonly = viewOnly || processed;
+    var factual = draftFactual;
+    var photos = recordPhotos(record);
+    var gallery = photos.length
+      ? '<div class="gallery">' + photos.map(function (src) {
+          return '<img src="' + src + '" alt="" data-photo="' + src + '" />';
+        }).join('') + '</div>'
+      : '<div class="val">暂无照片</div>';
+    var personBlock = factual
+      ? '<div style="margin-top:12px;">' +
+          '<div class="field-label">违章人员</div>' +
+          (readonly
+            ? '<div class="val">' + (record.person || '—') + '</div>'
+            : '<select class="ctrl" id="confirmPerson">' + peopleOptions(record.person || '') + '</select>') +
+        '</div>' +
+        '<div style="margin-top:12px;">' +
+          '<div class="field-label">违章处理责任人</div>' +
+          (readonly
+            ? '<div class="val">' + (record.handler || '—') + '</div>'
+            : '<select class="ctrl" id="confirmHandler">' + handlerOptions(record.handler || '') + '</select>') +
+        '</div>'
+      : '';
+
+    host.innerHTML =
+      '<div class="card">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">' +
+          '<div class="sec-title" style="margin:0;">安全日志</div>' +
+          '<span class="status-pill ' + (processed ? 'done' : '') + '">' + (processed ? '已确认' : '待确认') + '</span>' +
+        '</div>' +
+        '<div class="row">' +
+          '<div class="item"><label>违章编号</label><div class="val">' + record.no + '</div></div>' +
+          '<div class="item"><label>违章类型</label><div class="val">' + record.type + '</div></div>' +
+          '<div class="item"><label>来源</label><div class="val">' + record.source + '</div></div>' +
+          '<div class="item"><label>是否属实</label><div class="val">' + (factual ? '属实' : '不属实') + '</div></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="card">' +
+        '<h3 class="sec-title">违章信息</h3>' +
+        '<div class="row">' +
+          '<div class="item"><label>违章时间</label><div class="val">' + record.time + '</div></div>' +
+          '<div class="item"><label>违章地点</label><div class="val">' + record.place + '</div></div>' +
+        '</div>' +
+        '<div style="margin-top:12px;"><div class="field-label">违章照片</div>' + gallery + '</div>' +
+      '</div>' +
+      '<div class="card">' +
+        '<h3 class="sec-title">违章确认</h3>' +
+        '<div class="field-label">是否属实</div>' +
+        (readonly
+          ? '<div class="val">' + (factual ? '是（属实）' : '否（不属实）') + '</div>'
+          : '<div class="factual-radios" role="radiogroup">' +
+              '<label><input type="radio" name="isFactual" value="yes" ' + (factual ? 'checked' : '') + ' />是</label>' +
+              '<label><input type="radio" name="isFactual" value="no" ' + (!factual ? 'checked' : '') + ' />否</label>' +
+            '</div>') +
+        personBlock +
+        '<div style="margin-top:12px;">' +
+          '<div class="field-label">违章记录</div>' +
+          (readonly
+            ? '<div class="val">' + (record.processResult || '—') + '</div>'
+            : '<textarea class="ctrl" id="processResult" placeholder="填写违章记录">' + (record.processResult || '') + '</textarea>') +
+        '</div>' +
+      '</div>';
+
+    if (readonly) {
+      footer.innerHTML = '<button type="button" class="btn btn-danger" id="btnDel">删除</button>';
+      footer.hidden = false;
+    } else {
+      footer.innerHTML =
+        '<button type="button" class="btn btn-danger" id="btnDel">删除</button>' +
+        '<button type="button" class="btn btn-primary" id="btnConfirm">确认</button>';
+      footer.hidden = false;
+    }
+  }
+
+  document.getElementById('main').addEventListener('change', function (e) {
+    if (e.target.name === 'isFactual') {
+      draftFactual = e.target.value === 'yes';
+      render();
+    }
+  });
+  document.getElementById('main').addEventListener('click', function (e) {
+    var photo = e.target.getAttribute('data-photo');
+    if (photo) {
+      document.getElementById('lightboxImg').src = photo;
+      document.getElementById('lightbox').classList.add('show');
+    }
+  });
+  document.getElementById('footer').addEventListener('click', function (e) {
+    if (e.target.id === 'btnDel') {
+      if (!confirm('确定删除这条违章记录吗？')) return;
+      toast('已删除（原型演示）');
+      setTimeout(function () { location.href = 'wecom_violation_reg_list.html'; }, 500);
+      return;
+    }
+    if (e.target.id === 'btnConfirm') {
+      if (draftFactual) {
+        var person = document.getElementById('confirmPerson');
+        var handler = document.getElementById('confirmHandler');
+        if (!person || !person.value || !handler || !handler.value) {
+          toast('属实时请选择违章人员和处理责任人');
+          return;
+        }
+        record.person = person.value;
+        record.handler = handler.value;
+      } else {
+        record.person = '';
+        record.handler = '';
+      }
+      record.isFactual = draftFactual;
+      record.processResult = (document.getElementById('processResult') || {}).value || '';
+      record.workflowStatus = 'processed';
+      toast('已确认');
+      setTimeout(function () { location.href = 'wecom_violation_reg_list.html'; }, 600);
+    }
+  });
+  document.getElementById('lightbox').addEventListener('click', function () {
+    document.getElementById('lightbox').classList.remove('show');
+  });
+
+  render();
+</script>
+</body>
+</html>

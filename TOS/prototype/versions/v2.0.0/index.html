@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>v2.0.0 · 船舶预报 + 船舶调度 PC 原型</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    .card { background:#fff; border-radius:24px; box-shadow:0 4px 12px rgba(0,0,0,0.05); }
+    .card-hover { transition: transform .2s ease, box-shadow .2s ease; }
+    .card-hover:hover { transform: translateY(-4px); box-shadow:0 8px 24px rgba(0,0,0,0.08); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <main class="max-w-4xl mx-auto px-6 py-10">
+    <div class="mb-2 text-xs text-slate-500">版本 v2.0.0 · 船舶预报 PC + 企微 H5 · 船舶调度仅 PC</div>
+    <h1 class="text-2xl font-semibold">船舶预报 + 船舶调度</h1>
+    <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+      船舶预报负责到港前收齐客户、合同、港口与计划货量；确报后自动进入调度未入港。船舶调度按靠泊、开工、完工、离泊闭环作业。预报列表不提供去调度。本版不做停工，也不提供调度 H5。
+    </p>
+    <div class="mt-4">
+      <a class="inline-flex items-center gap-2 text-sm text-teal-700 font-medium" href="index-wecom.html">
+        <i class="fa-solid fa-mobile-screen"></i>进入本版企微 H5 原型
+      </a>
+    </div>
+    <div class="mt-6 grid md:grid-cols-2 gap-4">
+      <a class="card card-hover p-5 block border border-teal-100" href="pages/ship-forecast-pc.html">
+        <div class="text-teal-800 font-medium"><i class="fa-solid fa-calendar-days mr-2"></i>船舶预报</div>
+        <p class="text-sm text-slate-500 mt-2">列表筛选 · 新增编辑 · 文字填充 · 确报作废 · 与企微共用数据</p>
+      </a>
+      <a class="card card-hover p-5 block border border-teal-100" href="pages/ship-dispatch-pc.html">
+        <div class="text-teal-800 font-medium"><i class="fa-solid fa-ship mr-2"></i>船舶调度</div>
+        <p class="text-sm text-slate-500 mt-2">未入港 · 靠泊开工完工离泊 · 查看预报快照 · 可作废</p>
+      </a>
+    </div>
+    <div class="mt-8 text-sm text-slate-500 space-y-2">
+      <div>对应 PRD：<a class="text-teal-700 hover:underline" href="../../../docs/versions/v2.0.0/prd.html">阅读页 prd.html</a>
+        · <a class="text-teal-700 hover:underline" href="../../../docs/versions/v2.0.0/prd.md">源码 prd.md</a></div>
+      <div><a class="text-teal-700 hover:underline" href="../../index.html">返回原型总入口</a></div>
+    </div>
+  </main>
+</body>
+</html>

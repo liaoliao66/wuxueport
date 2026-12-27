@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SES v1.3.0 原型入口</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", "Microsoft YaHei", Arial, sans-serif;
+      color: #0f172a;
+      background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+      min-height: 100vh;
+    }
+    a { color: #0369a1; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 40px 24px 64px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      border-radius: 16px; padding: 8px 16px; background: #fff;
+      box-shadow: 0 1px 3px rgba(15,23,42,.08); font-size: 14px; font-weight: 600;
+    }
+    h1 { margin: 16px 0 8px; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+    .lead { margin: 0; font-size: 14px; color: #475569; line-height: 1.6; max-width: 42rem; }
+    .meta { margin: 8px 0 0; font-size: 12px; color: #64748b; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 32px;
+      margin-top: 32px;
+    }
+    @media (min-width: 960px) {
+      .grid { grid-template-columns: 5fr 7fr; align-items: start; }
+    }
+    h2 { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: #1e293b; }
+    .card {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 16px;
+      box-shadow: 0 1px 2px rgba(15,23,42,.04); overflow: hidden;
+    }
+    .card-link {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 16px; text-decoration: none; color: #0f172a;
+    }
+    .card-link:hover { background: #f8fafc; }
+    .card-link .t { font-size: 14px; font-weight: 600; }
+    .card-link .d { font-size: 12px; color: #64748b; margin-top: 4px; }
+    .sec-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 8px; gap: 8px;
+    }
+    .sec-head a { font-size: 12px; }
+    .btn-grid {
+      display: grid; grid-template-columns: 1fr; gap: 8px; padding: 12px;
+    }
+    @media (min-width: 520px) {
+      .btn-grid { grid-template-columns: 1fr 1fr; }
+    }
+    .mobileLink {
+      text-align: left; border-radius: 12px; padding: 10px 12px;
+      border: 1px solid #e2e8f0; background: #fff; cursor: pointer;
+      font: inherit; transition: background .15s;
+    }
+    .mobileLink:hover { background: #f8fafc; }
+    .mobileLink.active {
+      outline: 2px solid #94a3b8; outline-offset: 0; background: #f8fafc;
+    }
+    .mobileLink .t { font-size: 14px; font-weight: 600; color: #0f172a; }
+    .mobileLink .d { font-size: 12px; color: #64748b; margin-top: 2px; }
+    .preview-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px; gap: 8px;
+    }
+    .ghost-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: 12px; padding: 8px 12px; background: #fff;
+      border: 1px solid #e2e8f0; font-size: 12px; font-weight: 500;
+      color: #334155; cursor: pointer; text-decoration: none;
+    }
+    .ghost-btn:hover { background: #f8fafc; }
+    .phone {
+      width: 390px; height: 844px; max-width: 100%;
+      border: 1px solid #e5e7eb; border-radius: 48px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.10);
+      background: #0b1220;
+      position: relative; overflow: hidden;
+      margin: 0 auto;
+    }
+    .island {
+      position: absolute; top: 14px; left: 50%;
+      transform: translateX(-50%);
+      width: 120px; height: 32px; border-radius: 999px;
+      background: rgba(0,0,0,0.65);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
+      z-index: 20; pointer-events: none;
+    }
+    .phone iframe {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      border: 0; background: #fff; border-radius: 48px;
+    }
+    .hint { margin: 12px 0 0; text-align: center; font-size: 12px; color: #94a3b8; }
+    .file-tip {
+      margin-top: 12px; padding: 10px 12px; border-radius: 12px;
+      background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412;
+      font-size: 12px; line-height: 1.5; display: none;
+    }
+    .file-tip.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="badge">SES 安环监测 · v1.3.0</div>
+    <h1>原型预览入口</h1>
+    <p class="lead">
+      <strong>PC端</strong>：使用监督、重要通知、应急联系人、违章登记；
+      <strong>企微H5端</strong>在右侧手机壳内预览违章页（列表已同步照片/筛选/级联）。
+    </p>
+    <p class="meta">
+      PRD：<a href="../../../docs/versions/v1.3.0/prd.html">docs/versions/v1.3.0/prd.html</a>
+      · <a href="../../../index.html">全局总入口</a>
+    </p>
+
+    <div class="file-tip" id="fileTip">
+      当前为本地 <code>file://</code> 打开。若手机壳内空白，请点「全屏手机壳」或「新窗口打开当前页」；推荐在项目根目录执行
+      <code>python -m http.server 8080</code> 后用 http 访问，效果与 GitHub 一致。
+    </div>
+
+    <div class="grid">
+      <div>
+        <section style="margin-bottom:24px;">
+          <h2>PC端</h2>
+          <div class="card">
+            <a class="card-link" href="pages/pc_安环门户_home.html" target="_blank" rel="noreferrer">
+              <div>
+                <div class="t">安环门户（统一入口）</div>
+                <div class="d">侧栏含：安环门户 · 使用监督 · 公告信息 · 应急管理 · 违章管理→违章登记</div>
+              </div>
+              <span style="color:#94a3b8;font-size:12px;">↗</span>
+            </a>
+          </div>
+        </section>
+
+        <section>
+          <div class="sec-head">
+            <h2>企微H5端（手机壳）</h2>
+            <a id="btnOpenShell" href="mobile-viewer.html" target="_blank" rel="noreferrer">全屏手机壳</a>
+          </div>
+          <div class="card">
+            <div class="btn-grid">
+              <button type="button" class="mobileLink" data-page="wecom_violation_reg_list.html">
+                <div class="t">违章登记 · 列表</div>
+                <div class="d">待确认/已确认 · 是否属实 · 确认</div>
+              </button>
+              <button type="button" class="mobileLink" data-page="wecom_violation_reg_confirm.html?id=1">
+                <div class="t">违章确认 · 详情</div>
+                <div class="d">是否属实联动人员/责任人</div>
+              </button>
+              <button type="button" class="mobileLink" data-page="wecom_violation_reg_form.html">
+                <div class="t">新增违章登记</div>
+                <div class="d">分组字段表单</div>
+              </button>
+              <button type="button" class="mobileLink" data-page="wecom_violation_handle_list.html">
+                <div class="t">违章处理 · 列表</div>
+                <div class="d">处理跳转表单</div>
+              </button>
+              <button type="button" class="mobileLink" data-page="wecom_violation_handle_form.html">
+                <div class="t">违章处理 · 表单</div>
+                <div class="d">考核扣除与说明</div>
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div>
+        <div class="preview-head">
+          <h2>企微 H5 预览</h2>
+          <button type="button" id="btnOpenMobile" class="ghost-btn">新窗口打开当前页</button>
+        </div>
+        <div class="phone">
+          <div class="island"></div>
+          <iframe id="mobileFrame" title="wecom-h5" src="pages/wecom_violation_reg_list.html"></iframe>
+        </div>
+        <p class="hint">点左侧企微页面即可在壳内切换；页面内跳转（新增/处理）也在壳内完成</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var mobileFrame = document.getElementById('mobileFrame');
+    var links = Array.from(document.querySelectorAll('.mobileLink'));
+    var btnOpenMobile = document.getElementById('btnOpenMobile');
+    var btnOpenShell = document.getElementById('btnOpenShell');
+    var fileTip = document.getElementById('fileTip');
+
+    if (location.protocol === 'file:') {
+      fileTip.classList.add('show');
+    }
+
+    function pageSrc(page) {
+      return 'pages/' + encodeURI(page);
+    }
+
+    function setMobilePage(page) {
+      mobileFrame.src = pageSrc(page);
+      btnOpenMobile.onclick = function () {
+        window.open(pageSrc(page), '_blank', 'noreferrer');
+      };
+      btnOpenShell.href = 'mobile-viewer.html?page=' + encodeURIComponent(page);
+      links.forEach(function (l) {
+        l.classList.toggle('active', l.dataset.page === page);
+      });
+    }
+
+    links.forEach(function (btn) {
+      btn.addEventListener('click', function () { setMobilePage(btn.dataset.page); });
+    });
+    setMobilePage('wecom_violation_reg_list.html');
+  </script>
+</body>
+</html>

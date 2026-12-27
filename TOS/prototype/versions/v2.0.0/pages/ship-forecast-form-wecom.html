@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>预报填报 · 企微H5 · v2.0.0</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <script src="../assets/ship-forecast-demo.js"></script>
+  <script src="../assets/ship-forecast-fill.js"></script>
+  <style>
+    :root { --brand: #0f766e; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif; line-height: 1.6; font-size: 14px; -webkit-tap-highlight-color: transparent; }
+    .btn { border-radius: 20px; -webkit-transition: all .15s ease; transition: all .15s ease; }
+    .btn:active { -webkit-transform: scale(0.95); transform: scale(0.95); }
+    .btn-brand { background: var(--brand); color: #fff; }
+    .page-bg { background: #e2e8f0; min-height: 100vh; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; padding: 24px 12px; box-sizing: border-box; }
+    .phone-frame { width: 390px; height: 844px; border-radius: 48px; border: 3px solid #e5e7eb; background: #0f172a; box-shadow: 0 12px 40px rgba(15,23,42,0.18); padding: 12px; box-sizing: border-box; }
+    .phone-screen { width: 100%; height: 100%; border-radius: 36px; background: #f1f5f9; overflow: hidden; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column; position: relative; }
+    .phone-status { height: 28px; background: #fff; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; -webkit-box-pack: justify; -webkit-justify-content: space-between; justify-content: space-between; padding: 0 16px; font-size: 12px; color: #334155; -webkit-flex-shrink: 0; flex-shrink: 0; }
+    .phone-scroll { -webkit-box-flex: 1; -webkit-flex: 1; flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; min-height: 0; }
+    .wecom-tag { font-size: 12px; color: #0f766e; background: #ccfbf1; border-radius: 999px; padding: 1px 8px; }
+    .nav-back { display: inline-flex; align-items: center; gap: 2px; color: #0f766e; font-size: 15px; text-decoration: none; min-width: 56px; min-height: 44px; }
+    .bottom-bar { position: relative; z-index: 80; -webkit-flex-shrink: 0; flex-shrink: 0; background: #fff; border-top: 1px solid #e2e8f0; padding: 10px 12px 16px; display: -webkit-box; display: -webkit-flex; display: flex; gap: 8px; }
+    .btn-save, .btn-text, .btn-voice { -webkit-box-flex: 1; -webkit-flex: 1; flex: 1; min-width: 0; min-height: 52px; font-size: 14px; padding: 0 4px; white-space: nowrap; }
+    .btn-text { border: 1px solid #99f6e4; background: #f0fdfa; color: #0f766e; font-weight: 600; }
+    .btn-voice { border: 0; background: #0f766e; color: #fff; font-weight: 600; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+    .btn-voice:active { -webkit-transform: none; transform: none; }
+    .btn-voice.holding { background: #115e59; }
+    .btn-voice.ready { background: #0f766e; }
+    .btn-voice.disabled { background: #94a3b8; }
+    .field { background: #fff; border-radius: 12px; padding: 10px 12px; }
+    .field.hit, .line-card.hit { box-shadow: 0 0 0 2px #99f6e4; background: #f0fdfa; }
+    .field.pending, .line-card.pending { box-shadow: 0 0 0 2px #fecaca; background: #fff1f2; }
+    .field label { display: block; font-size: 12px; color: #64748b; margin-bottom: 4px; white-space: nowrap; }
+    .nav-title { white-space: nowrap; }
+    .field input, .field select, .field textarea { width: 100%; border: 0; background: transparent; font-size: 15px; outline: none; min-height: 28px; }
+    .req::after { content: '*'; color: #e11d48; margin-left: 2px; }
+    .toast { position: absolute; top: 96px; left: 50%; -webkit-transform: translateX(-50%); transform: translateX(-50%); z-index: 90; min-width: 200px; max-width: 90%; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); }
+    .sec { font-size: 12px; color: #64748b; padding: 4px 2px; }
+    .line-card { background: #fff; border-radius: 12px; padding: 12px; }
+    .line-card .mini { border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 10px; }
+    .line-card .mini label { display: block; font-size: 12px; color: #64748b; margin-bottom: 2px; white-space: nowrap; }
+    .line-card .mini input, .line-card .mini select { width: 100%; border: 0; background: transparent; font-size: 15px; outline: none; min-height: 28px; }
+    .line-add { width: 100%; border: 1px dashed #99f6e4; background: #f0fdfa; color: #0f766e; border-radius: 12px; padding: 10px; font-size: 14px; }
+    .fill-mask, .voice-mask { position: absolute; inset: 0; background: rgba(15,23,42,0.5); z-index: 70; display: none; align-items: center; justify-content: center; padding: 16px 12px; }
+    .fill-mask.open, .voice-mask.open { display: -webkit-box; display: -webkit-flex; display: flex; }
+    .voice-mask { align-items: flex-end; padding: 12px 12px 86px; }
+    .fill-panel, .voice-panel { width: 100%; max-width: 334px; max-height: 92%; overflow-y: auto; background: #fff; border-radius: 20px; padding: 16px 14px 14px; }
+    .voice-panel { text-align: center; max-height: 78%; }
+    .mic-orb { width: 64px; height: 64px; margin: 6px auto 8px; border-radius: 999px; background: #0f766e; color: #fff; display: -webkit-box; display: -webkit-flex; display: flex; align-items: center; justify-content: center; font-size: 24px; position: relative; }
+    .mic-orb.paused { background: #64748b; }
+    .mic-orb.busy { background: #334155; }
+    .mic-orb.recording:before, .mic-orb.recording:after { content: ''; position: absolute; inset: -8px; border-radius: 999px; border: 2px solid rgba(15,118,110,0.35); -webkit-animation: pulse 1.2s ease-out infinite; animation: pulse 1.2s ease-out infinite; }
+    .mic-orb.recording:after { inset: -16px; -webkit-animation-delay: .35s; animation-delay: .35s; }
+    @-webkit-keyframes pulse { from { opacity: .8; -webkit-transform: scale(.92); } to { opacity: 0; -webkit-transform: scale(1.18); } }
+    @keyframes pulse { from { opacity: .8; transform: scale(.92); } to { opacity: 0; transform: scale(1.18); } }
+    .wave { display: none; align-items: flex-end; justify-content: center; gap: 4px; height: 22px; margin: 4px 0 8px; }
+    .wave.on { display: -webkit-box; display: -webkit-flex; display: flex; }
+    .wave span { width: 4px; background: #14b8a6; border-radius: 99px; height: 8px; }
+    .wave.on span { -webkit-animation: wave 0.9s ease-in-out infinite; animation: wave 0.9s ease-in-out infinite; }
+    @-webkit-keyframes wave { 0%,100% { height: 8px; } 50% { height: 20px; } }
+    @keyframes wave { 0%,100% { height: 8px; } 50% { height: 20px; } }
+    .live-text { width: 100%; min-height: 148px; text-align: left; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; font-size: 13px; color: #334155; resize: none; outline: none; box-sizing: border-box; }
+    .live-text:not([readonly]) { background: #fff; border-color: #99f6e4; }
+    .voice-actions { display: -webkit-box; display: -webkit-flex; display: flex; gap: 8px; margin-top: 12px; }
+    .voice-actions .btn { -webkit-box-flex: 1; -webkit-flex: 1; flex: 1; min-height: 40px; font-size: 13px; padding: 8px 4px; }
+    .voice-visual.compact { display: none; }
+  </style>
+</head>
+<body class="page-bg text-slate-800">
+  <div class="phone-frame" aria-label="手机预览框">
+    <div class="phone-screen">
+      <div class="phone-status">
+        <span>9:41</span>
+        <span class="wecom-tag">企微 H5</span>
+        <span><i class="fa-solid fa-signal"></i> <i class="fa-solid fa-wifi"></i> <i class="fa-solid fa-battery-full"></i></span>
+      </div>
+      <header class="bg-white border-b border-slate-100 px-3 h-11 flex items-center shrink-0">
+        <a href="#" id="btnBack" class="nav-back"><i class="fa-solid fa-chevron-left"></i>返回</a>
+        <div id="pageTitle" class="font-semibold text-[17px] flex-1 text-center nav-title">新建预报</div>
+        <span class="min-w-[56px]"></span>
+      </header>
+      <div class="phone-scroll px-4 py-3 space-y-3 pb-6">
+        <p class="text-[12px] text-slate-500">可手填，也可点底部「文字填充」。语音请按住「语音输入」说话，松开后可改字；本轮累计不超过 1 分钟。确认回填后请核对，再保存。</p>
+        <div class="sec">船舶与合同</div>
+        <div class="field" data-field="customer"><label class="req">客户</label><select id="fCustomer" onchange="fillContract()"></select></div>
+        <div class="field" data-field="contract"><label class="req">合同名称</label><select id="fContract"></select></div>
+        <div class="field" data-field="ship"><label class="req">船名</label><select id="fShip"></select></div>
+        <div class="sec">港口与航次</div>
+        <div class="field" data-field="eta"><label class="req">预抵时间</label><input id="fEta" type="datetime-local" /></div>
+        <div class="field" data-field="etd"><label>预计离港</label><input id="fEtd" type="datetime-local" /></div>
+        <div class="field" data-field="origin"><label class="req">起运港（装货港口）</label><select id="fOrigin"></select></div>
+        <div class="field" data-field="dest"><label class="req">到达港</label><select id="fDest"></select></div>
+        <div class="sec">联系与备注</div>
+        <div class="field" data-field="captain"><label>船长</label><input id="fCaptain" placeholder="选填" /></div>
+        <div class="field" data-field="captainPhone"><label>船长联系方式</label><input id="fCaptainPhone" placeholder="选填" /></div>
+        <div class="field" data-field="remark"><label>备注</label><textarea id="fRemark" rows="2" placeholder="选填"></textarea></div>
+        <div class="flex items-center justify-between">
+          <div class="sec">货物明细 · 一船可多行</div>
+          <div id="lineTotal" class="text-[12px] text-teal-700">合计 0.00 吨</div>
+        </div>
+        <div class="field" data-field="loadType"><label>船舶装卸</label><select id="fLoad"><option value="">请选择</option><option>装船</option><option>卸船</option><option>装卸</option></select></div>
+        <div id="lineBox" class="space-y-3"></div>
+        <button type="button" class="line-add" onclick="addLine()"><i class="fa-solid fa-plus mr-1"></i>添加一行</button>
+      </div>
+      <div class="bottom-bar">
+        <button type="button" class="btn btn-brand btn-save" onclick="save()">保存</button>
+        <button type="button" class="btn btn-text text-fill-btn" id="btnTextFill" onclick="openTextFill()"><i class="fa-solid fa-paste mr-1"></i>文字填充</button>
+        <button type="button" class="btn btn-voice" id="btnVoice">
+          <i class="fa-solid fa-microphone mr-1"></i><span id="btnVoiceText">语音输入</span>
+        </button>
+      </div>
+
+      <div id="fillMask" class="fill-mask">
+        <div class="fill-panel">
+          <div class="font-semibold text-[16px] text-center">文字填充</div>
+          <div class="text-[12px] text-slate-500 mt-1 text-center">粘贴或输入一段话，确认后拆到各字段</div>
+          <textarea id="fillText" class="live-text mt-3" rows="8" placeholder="例如：客户武钢物流，船舶远航168，预抵…"></textarea>
+          <div class="voice-actions">
+            <button type="button" class="btn border border-slate-200 bg-white" onclick="closeTextFill()">取消</button>
+            <button type="button" class="btn btn-brand" onclick="confirmTextFill()">确认回填</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="voiceMask" class="voice-mask">
+        <div class="voice-panel">
+          <div class="font-semibold text-[16px]" id="voiceTitle">准备说话</div>
+          <div class="text-[12px] text-slate-500 mt-1" id="voiceSub">按住底栏按钮开始，松开后可改字</div>
+          <div class="voice-visual" id="voiceVisual">
+            <div class="mic-orb recording" id="micOrb"><i class="fa-solid fa-microphone"></i></div>
+            <div class="wave on" id="waveBox"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            <div class="text-[13px] text-teal-700 mb-2" id="voiceTimer">00:00 / 01:00</div>
+          </div>
+          <textarea id="liveText" class="live-text" rows="7" readonly placeholder="正在识别语音…"></textarea>
+          <div id="voiceHint" class="text-[12px] text-amber-700 mt-2 text-left hidden"></div>
+          <div class="voice-actions" id="voiceActions"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    var D = ShipForecastDemo;
+    var editId = '';
+    var fromView = false;
+    var formLines = [];
+    var snapshot = null;
+    var voiceState = 'idle';
+    var recTimer = null;
+    var liveTimer = null;
+    var recSeconds = 0;
+    var MAX_REC = 60;
+    var voiceRound = 0;
+    var captionTarget = '';
+    var captionPos = 0;
+    var captionPrefix = '';
+    var userEdited = false;
+    var holdTimer = null;
+    var holdArmed = false;
+    function qs(name) {
+      var m = location.search.match(new RegExp('[?&]' + name + '=([^&]*)'));
+      return m ? decodeURIComponent(m[1]) : '';
+    }
+    function showToast(msg, type) {
+      var old = document.querySelectorAll('.phone-screen .toast');
+      for (var i = 0; i < old.length; i++) old[i].remove();
+      var el = document.createElement('div');
+      el.className = 'toast px-4 py-3 text-[13px] text-white ' + (type === 'err' ? 'bg-red-500' : 'bg-emerald-500');
+      el.textContent = msg;
+      document.querySelector('.phone-screen').appendChild(el);
+      setTimeout(function () { el.remove(); }, 2400);
+    }
+    function fillContract(keep) {
+      var customer = document.getElementById('fCustomer').value;
+      var sel = document.getElementById('fContract');
+      if (!customer) {
+        sel.innerHTML = '<option value="">请先选择客户</option>';
+        sel.disabled = true;
+        return;
+      }
+      sel.disabled = false;
+      sel.innerHTML = '<option value="">请选择合同名称</option>' + D.contractsOf(customer).map(function (n) {
+        return '<option' + (n === keep ? ' selected' : '') + '>' + n + '</option>';
+      }).join('');
+    }
+    function fillPortSelects() {
+      var html = '<option value="">请选择港口</option>' + D.ports().map(function (n) { return '<option>' + n + '</option>'; }).join('');
+      document.getElementById('fOrigin').innerHTML = html;
+      document.getElementById('fDest').innerHTML = html;
+    }
+    function setPortValue(id, val) {
+      var sel = document.getElementById(id);
+      var v = val || '';
+      if (v && D.ports().indexOf(v) < 0) sel.innerHTML += '<option>' + v + '</option>';
+      sel.value = v;
+    }
+    function emptyLine() { return { process: '', cargoClass: '', cargoName: '', tonnage: '' }; }
+    function cargoOpts(cls, keep) {
+      if (!cls) return '<option value="">请先选择货类</option>';
+      return '<option value="">请选择货种</option>' + D.cargoNames(cls).map(function (n) {
+        return '<option' + (n === keep ? ' selected' : '') + '>' + n + '</option>';
+      }).join('');
+    }
+    function renderLines() {
+      document.getElementById('lineBox').innerHTML = formLines.map(function (line, i) {
+        return '<div class="line-card space-y-2" data-i="' + i + '" data-field="lines">' +
+          '<div class="flex items-center justify-between"><div class="text-[13px] font-medium">第' + (i + 1) + '行</div>' +
+          '<button type="button" class="text-rose-600 text-[13px]" onclick="removeLine(' + i + ')">移除</button></div>' +
+          '<div class="mini"><label class="req">作业过程</label><select class="line-process" onchange="syncLine(' + i + ')">' +
+          '<option value="">请选择</option>' + D.workModes().map(function (n) { return '<option' + (n === line.process ? ' selected' : '') + '>' + n + '</option>'; }).join('') +
+          '</select></div>' +
+          '<div class="mini"><label class="req">货类</label><select class="line-class" onchange="onLineClass(' + i + ')">' +
+          '<option value="">请选择</option>' + D.cargoClasses().map(function (n) { return '<option' + (n === line.cargoClass ? ' selected' : '') + '>' + n + '</option>'; }).join('') +
+          '</select></div>' +
+          '<div class="mini"><label class="req">货种</label><select class="line-cargo"' + (line.cargoClass ? '' : ' disabled') + ' onchange="syncLine(' + i + ')">' + cargoOpts(line.cargoClass, line.cargoName) + '</select></div>' +
+          '<div class="mini"><label class="req">吨数</label><input class="line-ton" type="number" step="0.01" min="0.01" value="' + (line.tonnage === '' || line.tonnage == null ? '' : line.tonnage) + '" oninput="syncLine(' + i + '); updateLineTotal()" /></div>' +
+          '</div>';
+      }).join('');
+      updateLineTotal();
+    }
+    function updateLineTotal() {
+      var sum = formLines.reduce(function (s, line) { return s + (Number(line.tonnage) || 0); }, 0);
+      var el = document.getElementById('lineTotal');
+      if (el) el.textContent = '合计 ' + sum.toFixed(2) + ' 吨';
+    }
+    function lineEl(i) { return document.querySelector('.line-card[data-i="' + i + '"]'); }
+    function syncLine(i) {
+      var box = lineEl(i);
+      if (!box) return;
+      formLines[i] = {
+        process: box.querySelector('.line-process').value,
+        cargoClass: box.querySelector('.line-class').value,
+        cargoName: box.querySelector('.line-cargo').value,
+        tonnage: box.querySelector('.line-ton').value
+      };
+      updateLineTotal();
+    }
+    function syncAllLines() { for (var i = 0; i < formLines.length; i++) syncLine(i); }
+    function onLineClass(i) { syncLine(i); formLines[i].cargoName = ''; renderLines(); }
+    function addLine() { syncAllLines(); formLines.push(emptyLine()); renderLines(); }
+    function removeLine(i) {
+      syncAllLines();
+      if (formLines.length <= 1) { showToast('至少保留 1 行装卸明细', 'err'); return; }
+      formLines.splice(i, 1);
+      renderLines();
+    }
+    function backHref() {
+      if (fromView && editId) return 'ship-forecast-view-wecom.html?id=' + encodeURIComponent(editId);
+      return 'ship-forecast-list-wecom.html';
+    }
+    function payload() {
+      syncAllLines();
+      return {
+        customer: document.getElementById('fCustomer').value,
+        contractName: document.getElementById('fContract').value,
+        shipName: document.getElementById('fShip').value,
+        etaAt: document.getElementById('fEta').value,
+        originPort: document.getElementById('fOrigin').value,
+        destPort: document.getElementById('fDest').value,
+        lines: formLines,
+        etd: document.getElementById('fEtd').value,
+        loadType: document.getElementById('fLoad').value,
+        captain: document.getElementById('fCaptain').value,
+        captainPhone: document.getElementById('fCaptainPhone').value,
+        remark: document.getElementById('fRemark').value
+      };
+    }
+    function save() {
+      if (voiceState !== 'idle' || document.getElementById('fillMask').classList.contains('open')) {
+        showToast('请先结束填充', 'err');
+        return;
+      }
+      var res = editId ? D.update(editId, payload()) : D.create(payload());
+      if (!res.ok) { showToast(res.msg, 'err'); return; }
+      showToast(editId ? '已保存' : '预报已新增');
+      setTimeout(function () { location.href = backHref(); }, 400);
+    }
+    function clearMarks() {
+      document.querySelectorAll('.field, .line-card').forEach(function (el) {
+        el.classList.remove('hit');
+        el.classList.remove('pending');
+      });
+    }
+    function mark(field, cls) {
+      document.querySelectorAll('[data-field="' + field + '"]').forEach(function (el) { el.classList.add(cls); });
+    }
+    function applyParsed(parsed) {
+      var f = parsed.fields || {};
+      if (f.customer) {
+        document.getElementById('fCustomer').value = f.customer;
+        fillContract(f.contractName || '');
+      }
+      if (f.contractName) document.getElementById('fContract').value = f.contractName;
+      if (f.shipName && !editId) document.getElementById('fShip').value = f.shipName;
+      if (f.etaAt) document.getElementById('fEta').value = f.etaAt;
+      if (f.etd) document.getElementById('fEtd').value = f.etd;
+      if (f.originPort) setPortValue('fOrigin', f.originPort);
+      if (f.destPort) setPortValue('fDest', f.destPort);
+      if (f.loadType) document.getElementById('fLoad').value = f.loadType;
+      if (f.captain) document.getElementById('fCaptain').value = f.captain;
+      if (f.captainPhone) document.getElementById('fCaptainPhone').value = f.captainPhone;
+      if (f.remark) document.getElementById('fRemark').value = f.remark;
+      if (parsed.lines && parsed.lines.length) {
+        formLines = parsed.lines.map(function (line) {
+          return {
+            process: line.process || '',
+            cargoClass: line.cargoClass || '',
+            cargoName: line.cargoName || '',
+            tonnage: line.tonnage === '' || line.tonnage == null ? '' : line.tonnage
+          };
+        });
+        renderLines();
+      }
+      clearMarks();
+      (parsed.highlights || []).forEach(function (k) { mark(k, 'hit'); });
+      (parsed.pending || []).forEach(function (k) { mark(k, 'pending'); });
+    }
+    function demoFillText() {
+      return editId || voiceRound > 0 ? ShipForecastFill.DEMO_EDIT : ShipForecastFill.DEMO_CREATE;
+    }
+    function openTextFill() {
+      if (voiceState !== 'idle') return showToast('请先结束语音填报', 'err');
+      document.getElementById('fillText').value = '';
+      document.getElementById('fillMask').classList.add('open');
+    }
+    function closeTextFill() { document.getElementById('fillMask').classList.remove('open'); }
+    function confirmTextFill() {
+      var text = (document.getElementById('fillText').value || '').trim();
+      if (!text) return showToast('请先输入或粘贴文字', 'err');
+      var parsed = ShipForecastFill.parseUtterance(text);
+      applyParsed(parsed);
+      closeTextFill();
+      if ((parsed.pending || []).length) showToast('已回填，标红字段请手工补全后再保存');
+      else showToast('已回填，请核对后保存');
+    }
+    function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+    function transcriptBox() { return document.getElementById('liveText'); }
+    function currentTranscript() { return (transcriptBox().value || '').trim(); }
+    function setHint(text) {
+      var el = document.getElementById('voiceHint');
+      if (!text) { el.classList.add('hidden'); el.textContent = ''; return; }
+      el.classList.remove('hidden');
+      el.textContent = text;
+    }
+    function syncVoiceBtn() {
+      var btn = document.getElementById('btnVoice');
+      var label = document.getElementById('btnVoiceText');
+      btn.classList.remove('holding');
+      btn.classList.remove('ready');
+      btn.classList.remove('disabled');
+      if (voiceState === 'recording') {
+        btn.classList.add('holding');
+        label.textContent = '松开暂停';
+      } else if (voiceState === 'paused' && recSeconds >= MAX_REC) {
+        btn.classList.add('disabled');
+        label.textContent = '已达上限';
+      } else if (voiceState === 'paused' || voiceState === 'ready') {
+        btn.classList.add('ready');
+        label.textContent = '按住继续';
+      } else if (voiceState === 'recognizing' || voiceState === 'review') {
+        btn.classList.add('disabled');
+        label.textContent = '语音输入';
+      } else {
+        label.textContent = '语音输入';
+      }
+    }
+    function renderActions(mode) {
+      var box = document.getElementById('voiceActions');
+      if (mode === 'ready') {
+        box.innerHTML =
+          '<button type="button" class="btn border border-slate-200 bg-white" onclick="cancelVoice()">取消</button>';
+      } else if (mode === 'recording') {
+        box.innerHTML =
+          '<button type="button" class="btn border border-slate-200 bg-white" onclick="cancelVoice()">取消</button>' +
+          '<button type="button" class="btn btn-brand" onclick="finishVoice()">完成</button>';
+      } else if (mode === 'paused') {
+        box.innerHTML =
+          '<button type="button" class="btn border border-slate-200 bg-white" onclick="cancelVoice()">取消</button>' +
+          '<button type="button" class="btn btn-brand" onclick="finishVoice()">完成</button>';
+      } else if (mode === 'review') {
+        box.innerHTML =
+          '<button type="button" class="btn border border-slate-200 bg-white" onclick="cancelVoice()">取消</button>' +
+          '<button type="button" class="btn border border-slate-200 bg-white" onclick="againVoice()">再次语音</button>' +
+          '<button type="button" class="btn btn-brand" onclick="confirmVoice()">确认回填</button>';
+      } else {
+        box.innerHTML = '';
+      }
+    }
+    function setVoiceUi(mode) {
+      var orb = document.getElementById('micOrb');
+      var wave = document.getElementById('waveBox');
+      var visual = document.getElementById('voiceVisual');
+      var box = transcriptBox();
+      orb.classList.remove('recording');
+      orb.classList.remove('busy');
+      orb.classList.remove('paused');
+      wave.classList.remove('on');
+      visual.classList.remove('compact');
+      if (mode === 'ready') {
+        document.getElementById('voiceTitle').textContent = '准备说话';
+        document.getElementById('voiceSub').textContent = '按住底栏按钮开始，松开后可改字';
+        orb.classList.add('paused');
+        box.readOnly = true;
+        setHint('短按不会开始转写。');
+      } else if (mode === 'recording') {
+        document.getElementById('voiceTitle').textContent = '正在聆听';
+        document.getElementById('voiceSub').textContent = '松开底栏按钮即暂停，说完后点「完成」';
+        orb.classList.add('recording');
+        wave.classList.add('on');
+        box.readOnly = true;
+        setHint('');
+      } else if (mode === 'paused') {
+        document.getElementById('voiceTitle').textContent = recSeconds >= MAX_REC ? '已达 1 分钟上限' : '已暂停';
+        document.getElementById('voiceSub').textContent = recSeconds >= MAX_REC ? '本轮不可再续录，可改字后点「完成」' : '可修改已转出文字，按住底栏后会在后面追加';
+        orb.classList.add('paused');
+        box.readOnly = false;
+        setHint(recSeconds >= MAX_REC ? '累计录音已满 1 分钟，请核对转写后完成。' : '暂停后可直接修改当前转写。');
+      } else if (mode === 'recognizing') {
+        document.getElementById('voiceTitle').textContent = '正在识别';
+        document.getElementById('voiceSub').textContent = '正在整理转写，请稍候';
+        orb.classList.add('busy');
+        orb.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+        box.readOnly = true;
+        setHint('');
+      } else if (mode === 'review') {
+        document.getElementById('voiceTitle').textContent = '请确认语音内容';
+        document.getElementById('voiceSub').textContent = '可改转写，确认后回填表单';
+        visual.classList.add('compact');
+        box.readOnly = false;
+        setHint('确认回填只写入表单，保存单据仍点底栏「保存」。');
+      }
+      if (mode !== 'recognizing') orb.innerHTML = '<i class="fa-solid fa-microphone"></i>';
+      renderActions(mode);
+      syncVoiceBtn();
+    }
+    function fmtRecTime(sec) {
+      var m = Math.floor(sec / 60);
+      var s = sec % 60;
+      return pad2(m) + ':' + pad2(s) + ' / 01:00';
+    }
+    function startRecTimer() {
+      if (recTimer) { clearInterval(recTimer); recTimer = null; }
+      document.getElementById('voiceTimer').textContent = fmtRecTime(recSeconds);
+      recTimer = setInterval(function () {
+        recSeconds += 1;
+        document.getElementById('voiceTimer').textContent = fmtRecTime(recSeconds);
+        if (recSeconds >= MAX_REC) {
+          pauseVoice();
+          showToast('录音已满1分钟，已自动暂停', 'err');
+        }
+      }, 1000);
+    }
+    function startLiveCaption(reset) {
+      if (reset) {
+        captionTarget = demoFillText();
+        captionPos = 0;
+        captionPrefix = '';
+        userEdited = false;
+        transcriptBox().value = '';
+      } else {
+        captionPrefix = transcriptBox().value || '';
+      }
+      var resumeFrom = captionPos;
+      liveTimer = setInterval(function () {
+        captionPos += 2;
+        transcriptBox().value = captionPrefix + captionTarget.slice(resumeFrom, captionPos);
+        if (captionPos >= captionTarget.length) {
+          clearInterval(liveTimer);
+          liveTimer = null;
+        }
+      }, 80);
+    }
+    function beginRecording(resetCaption) {
+      var old = document.querySelectorAll('.phone-screen .toast');
+      for (var i = 0; i < old.length; i++) old[i].remove();
+      voiceState = 'recording';
+      document.getElementById('voiceMask').classList.add('open');
+      setVoiceUi('recording');
+      startLiveCaption(resetCaption);
+      startRecTimer();
+    }
+    function startVoice() {
+      if (voiceState !== 'idle') return;
+      if (document.getElementById('fillMask').classList.contains('open')) return showToast('请先结束文字填充', 'err');
+      recSeconds = 0;
+      document.getElementById('voiceTimer').textContent = fmtRecTime(0);
+      beginRecording(true);
+    }
+    function stopTimers() {
+      if (recTimer) { clearInterval(recTimer); recTimer = null; }
+      if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
+    }
+    function pauseVoice() {
+      if (voiceState !== 'recording') return;
+      stopTimers();
+      voiceState = 'paused';
+      setVoiceUi('paused');
+      transcriptBox().focus();
+    }
+    function resumeVoice() {
+      if (voiceState !== 'paused' && voiceState !== 'ready') return;
+      if (recSeconds >= MAX_REC) return showToast('录音已满1分钟，不能续录', 'err');
+      if (voiceState === 'ready') {
+        beginRecording(true);
+        return;
+      }
+      beginRecording(false);
+    }
+    function cancelVoice() {
+      if (voiceState === 'recognizing') return;
+      stopTimers();
+      holdArmed = false;
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+      voiceState = 'idle';
+      document.getElementById('voiceMask').classList.remove('open');
+      syncVoiceBtn();
+      showToast('已取消语音，表单保持原内容');
+    }
+    function onVoicePointerDown(e) {
+      e.preventDefault();
+      if (voiceState === 'recognizing' || voiceState === 'review') return;
+      if (voiceState === 'paused' && recSeconds >= MAX_REC) return showToast('录音已满1分钟，不能续录', 'err');
+      if (document.getElementById('fillMask').classList.contains('open')) return showToast('请先结束文字填充', 'err');
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+      holdArmed = true;
+      if (holdTimer) clearTimeout(holdTimer);
+      holdTimer = setTimeout(function () {
+        holdArmed = false;
+        holdTimer = null;
+        if (voiceState === 'idle') startVoice();
+        else if (voiceState === 'paused' || voiceState === 'ready') resumeVoice();
+      }, 180);
+    }
+    function onVoicePointerUp() {
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+      if (holdArmed) {
+        holdArmed = false;
+        if (voiceState === 'idle' || voiceState === 'ready') showToast('请按住「语音输入」说话');
+        return;
+      }
+      if (voiceState === 'recording') pauseVoice();
+    }
+    function finishVoice() {
+      if (voiceState !== 'recording' && voiceState !== 'paused') return;
+      stopTimers();
+      if (!userEdited && captionPos < captionTarget.length) {
+        transcriptBox().value = (transcriptBox().value || '') + captionTarget.slice(captionPos);
+        captionPos = captionTarget.length;
+      }
+      if (!currentTranscript()) {
+        voiceState = 'paused';
+        setVoiceUi('paused');
+        return showToast('还没有识别到内容，请继续说或手工补字', 'err');
+      }
+      voiceState = 'recognizing';
+      setVoiceUi('recognizing');
+      setTimeout(function () {
+        voiceState = 'review';
+        setVoiceUi('review');
+      }, 700);
+    }
+    function againVoice() {
+      if (voiceState !== 'review') return;
+      recSeconds = 0;
+      captionPos = 0;
+      captionPrefix = '';
+      userEdited = false;
+      transcriptBox().value = '';
+      document.getElementById('voiceTimer').textContent = fmtRecTime(0);
+      voiceState = 'ready';
+      document.getElementById('voiceMask').classList.add('open');
+      setVoiceUi('ready');
+    }
+    function confirmVoice() {
+      if (voiceState !== 'review') return;
+      var text = currentTranscript();
+      if (!text) return showToast('转写内容不能为空', 'err');
+      var parsed = ShipForecastFill.parseUtterance(text);
+      applyParsed(parsed);
+      voiceRound += 1;
+      voiceState = 'idle';
+      document.getElementById('voiceMask').classList.remove('open');
+      syncVoiceBtn();
+      if ((parsed.pending || []).length) showToast('已回填，标红字段请手工补全后再保存');
+      else showToast('已回填，请核对后保存');
+    }
+    document.addEventListener('DOMContentLoaded', function () {
+      var voiceBtn = document.getElementById('btnVoice');
+      voiceBtn.addEventListener('pointerdown', onVoicePointerDown);
+      voiceBtn.addEventListener('pointerup', onVoicePointerUp);
+      voiceBtn.addEventListener('pointercancel', onVoicePointerUp);
+      voiceBtn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      editId = qs('id');
+      fromView = qs('from') === 'view';
+      document.getElementById('btnBack').href = backHref();
+      document.getElementById('fCustomer').innerHTML = '<option value="">请选择客户</option>' + D.customers().map(function (n) { return '<option>' + n + '</option>'; }).join('');
+      fillContract();
+      fillPortSelects();
+      var shipSel = document.getElementById('fShip');
+      if (editId) {
+        var r = D.get(editId);
+        if (!r || r.status === 'void') {
+          showToast('单据不可编辑', 'err');
+          setTimeout(function () { location.href = 'ship-forecast-list-wecom.html'; }, 500);
+          return;
+        }
+        document.getElementById('pageTitle').textContent = '编辑预报';
+        shipSel.innerHTML = '<option value="' + r.shipName + '">' + r.shipName + '</option>';
+        shipSel.disabled = true;
+        document.getElementById('fCustomer').value = r.customer || '';
+        fillContract(r.contractName);
+        document.getElementById('fEta').value = D.etaValue(r) || '';
+        setPortValue('fOrigin', r.originPort || '');
+        setPortValue('fDest', r.destPort || '');
+        formLines = r.lines && r.lines.length ? JSON.parse(JSON.stringify(r.lines)) : [emptyLine()];
+        document.getElementById('fEtd').value = r.etd || '';
+        document.getElementById('fLoad').value = r.loadType || '';
+        document.getElementById('fCaptain').value = r.captain || '';
+        document.getElementById('fCaptainPhone').value = r.captainPhone || '';
+        document.getElementById('fRemark').value = r.remark || '';
+      } else {
+        shipSel.innerHTML = '<option value="">请选择船舶</option>' + D.ships().map(function (s) {
+          return '<option value="' + s.nameCn + '">' + s.nameCn + '</option>';
+        }).join('');
+        formLines = [emptyLine()];
+      }
+      renderLines();
+      document.getElementById('liveText').addEventListener('input', function () {
+        if (voiceState === 'paused' || voiceState === 'review') userEdited = true;
+      });
+    });
+  </script>
+</body>
+</html>

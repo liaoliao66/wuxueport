@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>违章登记 · 企微H5 · v1.3.0</title>
+  <style>
+    html, body {
+      margin: 0; width: 100%; max-width: 100%; height: 100%; overflow-x: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: #f5f7fa; color: #0f172a; font-size: 14px;
+    }
+    .page { min-height: 100%; display: -webkit-box; display: flex; -webkit-box-orient: vertical; flex-direction: column; }
+    .wecom-header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(255,255,255,0.96); border-bottom: 1px solid #e2e8f0;
+      -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+      padding: 12px 16px; box-sizing: border-box; flex-shrink: 0;
+    }
+    .wecom-content {
+      padding: 12px 16px 24px; max-width: 480px; margin: 0 auto; box-sizing: border-box;
+      width: 100%; flex: 1;
+    }
+    .btn { -webkit-transition: transform .15s; transition: transform .15s; }
+    .btn:active { -webkit-transform: scale(.95); transform: scale(.95); }
+    .status-tabs {
+      display: -webkit-box; display: flex; gap: 8px; margin-bottom: 12px;
+      overflow-x: auto; -webkit-overflow-scrolling: touch;
+    }
+    .status-tab {
+      flex: 0 0 auto; height: 32px; padding: 0 12px; border: 1px solid #e2e8f0; border-radius: 999px;
+      background: #fff; color: #64748b; font-size: 12px; white-space: nowrap;
+    }
+    .status-tab.active { color: #1890ff; border-color: #1890ff; background: #eff6ff; font-weight: 600; }
+    .status-count {
+      display: inline-block; min-width: 16px; margin-left: 4px; padding: 0 5px;
+      border-radius: 999px; background: #f1f5f9; color: #64748b; font-size: 11px; text-align: center;
+    }
+    .status-tab.active .status-count { background: #dbeafe; color: #1890ff; }
+    .filter-card, .item-card {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 14px;
+      box-shadow: 0 2px 8px rgba(15,23,42,.04); box-sizing: border-box; max-width: 100%; overflow: hidden;
+    }
+    .filter-card { padding: 12px; margin-bottom: 12px; }
+    .field { margin-bottom: 10px; min-width: 0; }
+    .field label { display: block; font-size: 12px; color: #64748b; margin-bottom: 4px; }
+    .ctrl {
+      display: block; width: 100%; max-width: 100%; box-sizing: border-box; min-height: 36px;
+      border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 10px; font-size: 13px;
+      line-height: 1.3; background: #f8fafc; -webkit-appearance: none; appearance: none;
+    }
+    input[type="datetime-local"].ctrl { font-size: 12px; padding: 8px; min-width: 0; }
+    .row2 { display: -webkit-box; display: flex; -webkit-box-orient: vertical; flex-direction: column; gap: 0; }
+    .item-card { padding: 12px; margin-bottom: 10px; }
+    .thumb-group { display: -webkit-box; display: flex; gap: 4px; -webkit-flex-shrink: 0; flex-shrink: 0; }
+    .thumb {
+      width: 48px; height: 40px; object-fit: cover; border-radius: 8px; border: 1px solid #e2e8f0;
+      cursor: zoom-in; background: #f1f5f9; display: block;
+    }
+    .thumb-empty {
+      width: 72px; height: 40px; border-radius: 8px; border: 1px dashed #cbd5e1;
+      display: -webkit-box; display: flex; -webkit-box-align: center; align-items: center;
+      -webkit-box-pack: center; justify-content: center; font-size: 11px; color: #94a3b8; background: #f8fafc;
+    }
+    .thumb-more {
+      position: relative; width: 48px; height: 40px; padding: 0; border: 0; border-radius: 8px;
+      overflow: hidden; cursor: zoom-in; background: #f1f5f9;
+    }
+    .thumb-more img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb-more-badge {
+      position: absolute; inset: 0; display: -webkit-box; display: flex;
+      -webkit-box-align: center; align-items: center; -webkit-box-pack: center; justify-content: center;
+      background: rgba(15,23,42,.55); color: #fff; font-size: 12px; font-weight: 600;
+    }
+    .tag {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px;
+      background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
+    }
+    .tag.manual { background: #f8fafc; color: #475569; border-color: #e2e8f0; }
+    .tag.factual-yes { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+    .tag.factual-no { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
+    .footer-bar {
+      position: sticky; bottom: 0; z-index: 40;
+      background: rgba(255,255,255,.98); border-top: 1px solid #e2e8f0;
+      padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+      box-sizing: border-box; flex-shrink: 0;
+    }
+    .actions {
+      display: -webkit-box; display: flex; -webkit-box-pack: end; justify-content: flex-end;
+      -webkit-flex-wrap: wrap; flex-wrap: wrap; gap: 8px; margin-top: 10px;
+    }
+    .act-btn {
+      height: 30px; padding: 0 10px; border: 1px solid #e2e8f0; border-radius: 8px;
+      background: #fff; font-size: 12px; white-space: nowrap;
+    }
+    .act-btn.primary { background: #1890ff; border-color: #1890ff; color: #fff; }
+    .act-btn.danger { color: #ef4444; border-color: #fecaca; }
+    .lightbox {
+      position: fixed; inset: 0; background: rgba(15,23,42,.55); z-index: 80;
+      display: none; -webkit-box-align: center; align-items: center;
+      -webkit-box-pack: center; justify-content: center; padding: 20px;
+    }
+    .lightbox.show { display: -webkit-box; display: flex; }
+    .lightbox img { max-width: 100%; max-height: 80vh; border-radius: 12px; }
+    .toast {
+      position: fixed; left: 50%; bottom: 88px; -webkit-transform: translateX(-50%); transform: translateX(-50%);
+      background: rgba(15,23,42,.9); color: #fff; padding: 10px 14px; border-radius: 12px;
+      font-size: 13px; opacity: 0; pointer-events: none; -webkit-transition: opacity .2s; transition: opacity .2s; z-index: 90;
+    }
+    .toast.show { opacity: 1; }
+    .empty { text-align: center; padding: 36px 12px; color: #94a3b8; font-size: 13px; }
+    .hint { font-size: 12px; color: #94a3b8; line-height: 1.5; margin-bottom: 10px; }
+    .meta { font-size: 12px; color: #64748b; margin-top: 6px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+<div class="page">
+  <header class="wecom-header">
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <button type="button" class="btn" style="width:36px;height:36px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;font-size:18px;line-height:1;" onclick="history.length>1?history.back():location.href='../index.html'">‹</button>
+      <div style="font-size:15px;font-weight:600;color:#0f172a;">违章登记</div>
+      <div style="width:36px;"></div>
+    </div>
+  </header>
+
+  <div class="wecom-content">
+    <div class="hint">与 PC 同步：待确认/已确认；是否属实；照片最多 3 张（+N）；确认后归档，不走审批。</div>
+    <div class="status-tabs" role="tablist" aria-label="违章确认状态">
+      <button type="button" class="status-tab active" data-status="pending">待确认 <span class="status-count" id="countPending">0</span></button>
+      <button type="button" class="status-tab" data-status="processed">已确认 <span class="status-count" id="countProcessed">0</span></button>
+      <button type="button" class="status-tab" data-status="all">全部 <span class="status-count" id="countAll">0</span></button>
+    </div>
+    <div class="filter-card">
+      <div class="field">
+        <label>违章来源</label>
+        <select class="ctrl" id="fSource">
+          <option value="">全部</option>
+          <option value="AI识别">AI识别</option>
+          <option value="人工登记">人工登记</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>违章类型</label>
+        <select class="ctrl" id="fType"><option value="">全部</option></select>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>时间起</label>
+          <input class="ctrl" type="datetime-local" id="fStart" />
+        </div>
+        <div class="field">
+          <label>时间止</label>
+          <input class="ctrl" type="datetime-local" id="fEnd" />
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn" id="btnQuery" style="flex:1;height:36px;border:0;border-radius:10px;background:#1890ff;color:#fff;font-size:13px;">查询</button>
+        <button type="button" class="btn" id="btnReset" style="flex:1;height:36px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;font-size:13px;">重置</button>
+      </div>
+    </div>
+    <div id="list"></div>
+  </div>
+
+  <div class="footer-bar">
+    <button type="button" class="btn" style="width:100%;height:42px;border:0;border-radius:12px;background:#0f172a;color:#fff;font-size:14px;font-weight:600;"
+            onclick="location.href='wecom_violation_reg_form.html'">+ 新增违章登记</button>
+  </div>
+</div>
+
+  <div class="lightbox" id="lightbox"><img id="lightboxImg" alt="违章照片" /></div>
+  <div class="toast" id="toast"></div>
+
+  <script src="violation-data.js"></script>
+  <script>
+    var rows = VIOLATION_DATA.slice();
+    var filtered = rows.slice();
+    var activeStatus = 'pending';
+
+    function toast(m) {
+      var el = document.getElementById('toast');
+      el.textContent = m;
+      el.classList.add('show');
+      setTimeout(function () { el.classList.remove('show'); }, 1600);
+    }
+
+    function recordStatus(record) {
+      return record.workflowStatus || (record.status === '已处理' ? 'processed' : (record.status === '处理中' ? 'processing' : 'pending'));
+    }
+
+    function recordPhotos(record) {
+      if (Array.isArray(record.photos) && record.photos.length) return record.photos;
+      return record.photo ? [record.photo] : [];
+    }
+
+    function isFactualValue(record) {
+      if (typeof record.isFactual === 'boolean') return record.isFactual;
+      return true;
+    }
+
+    function factualLabel(record) {
+      return isFactualValue(record) ? '属实' : '不属实';
+    }
+
+    function syncTypeOptions() {
+      var source = document.getElementById('fSource').value;
+      var sel = document.getElementById('fType');
+      var cur = sel.value;
+      var opts = typesBySource(source);
+      sel.innerHTML = '<option value="">全部</option>' +
+        opts.map(function (t) { return '<option value="' + t + '">' + t + '</option>'; }).join('');
+      if (opts.indexOf(cur) >= 0) sel.value = cur;
+    }
+
+    function parseLocal(v) {
+      if (!v) return null;
+      return new Date(String(v).replace(' ', 'T'));
+    }
+
+    function updateCounts() {
+      var pending = rows.filter(function (r) {
+        var st = recordStatus(r);
+        return st === 'pending' || st === 'processing';
+      }).length;
+      var processed = rows.filter(function (r) { return recordStatus(r) === 'processed'; }).length;
+      document.getElementById('countPending').textContent = String(pending);
+      document.getElementById('countProcessed').textContent = String(processed);
+      document.getElementById('countAll').textContent = String(rows.length);
+    }
+
+    function query() {
+      var source = document.getElementById('fSource').value;
+      var type = document.getElementById('fType').value;
+      var start = document.getElementById('fStart').value;
+      var end = document.getElementById('fEnd').value;
+      var startT = start ? new Date(start) : null;
+      var endT = end ? new Date(end) : null;
+      filtered = rows.filter(function (r) {
+        var st = recordStatus(r);
+        if (activeStatus === 'pending') {
+          if (st !== 'pending' && st !== 'processing') return false;
+        } else if (activeStatus === 'processed') {
+          if (st !== 'processed') return false;
+        }
+        if (source && r.source !== source) return false;
+        if (type && r.type !== type) return false;
+        var rt = parseLocal(r.time);
+        if (startT && rt && rt < startT) return false;
+        if (endT && rt && rt > endT) return false;
+        return true;
+      });
+      render();
+    }
+
+    function photoHtml(record) {
+      var photos = recordPhotos(record);
+      if (!photos.length) return '<div class="thumb-empty">暂无</div>';
+      var visible = photos.slice(0, 3);
+      var extra = photos.length - 3;
+      return '<div class="thumb-group">' + visible.map(function (src, index) {
+        var isLast = index === visible.length - 1;
+        if (isLast && extra > 0) {
+          return '<button type="button" class="thumb-more" data-photo="' + src + '" aria-label="还有 ' + extra + ' 张">' +
+            '<img src="' + src + '" alt="" /><span class="thumb-more-badge">+' + extra + '</span></button>';
+        }
+        return '<img class="thumb" src="' + src + '" alt="" data-photo="' + src + '" />';
+      }).join('') + '</div>';
+    }
+
+    function render() {
+      updateCounts();
+      document.querySelectorAll('.status-tab').forEach(function (btn) {
+        btn.classList.toggle('active', btn.getAttribute('data-status') === activeStatus);
+      });
+      var box = document.getElementById('list');
+      if (!filtered.length) {
+        box.innerHTML = '<div class="empty">暂无符合条件的违章记录</div>';
+        return;
+      }
+      box.innerHTML = filtered.map(function (r) {
+        var tagClass = r.source === '人工登记' ? 'tag manual' : 'tag';
+        var factual = isFactualValue(r);
+        var factualClass = factual ? 'tag factual-yes' : 'tag factual-no';
+        var peopleLine = factual
+          ? ((r.person ? r.person : '—') + ' · ' + (r.handler ? r.handler : '—'))
+          : '人员/责任人无需填写';
+        var done = recordStatus(r) === 'processed';
+        return '<div class="item-card">' +
+          '<div style="display:flex;gap:10px;align-items:flex-start;">' + photoHtml(r) +
+          '<div style="flex:1;min-width:0;">' +
+          '<div style="font-size:14px;font-weight:600;">' + r.type + '</div>' +
+          '<div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px;">' +
+          '<span class="' + tagClass + '">' + r.source + '</span>' +
+          '<span class="' + factualClass + '">' + factualLabel(r) + '</span>' +
+          '</div>' +
+          '<div class="meta">' + r.time + ' · ' + r.place + '</div>' +
+          '<div class="meta">' + peopleLine + '</div>' +
+          '</div></div>' +
+          '<div class="actions">' +
+          '<button type="button" class="btn act-btn" data-act="view" data-id="' + r.id + '">查看</button>' +
+          '<button type="button" class="btn act-btn danger" data-act="del" data-id="' + r.id + '">删除</button>' +
+          (done
+            ? ''
+            : '<button type="button" class="btn act-btn primary" data-act="confirm" data-id="' + r.id + '">确认</button>') +
+          '</div></div>';
+      }).join('');
+    }
+
+    document.getElementById('fSource').addEventListener('change', syncTypeOptions);
+    document.getElementById('btnQuery').addEventListener('click', query);
+    document.getElementById('btnReset').addEventListener('click', function () {
+      document.getElementById('fSource').value = '';
+      document.getElementById('fStart').value = '';
+      document.getElementById('fEnd').value = '';
+      syncTypeOptions();
+      document.getElementById('fType').value = '';
+      query();
+    });
+    document.querySelectorAll('.status-tab').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        activeStatus = btn.getAttribute('data-status');
+        query();
+      });
+    });
+    document.getElementById('list').addEventListener('click', function (e) {
+      var photoEl = e.target.closest('[data-photo]');
+      if (photoEl) {
+        document.getElementById('lightboxImg').src = photoEl.getAttribute('data-photo');
+        document.getElementById('lightbox').classList.add('show');
+        return;
+      }
+      var actBtn = e.target.closest('[data-act]');
+      if (!actBtn) return;
+      var act = actBtn.getAttribute('data-act');
+      var id = Number(actBtn.getAttribute('data-id') || 0);
+      if (act === 'view' || act === 'confirm') {
+        location.href = 'wecom_violation_reg_confirm.html?id=' + id + (act === 'view' ? '&mode=view' : '');
+        return;
+      }
+      if (act === 'del') {
+        if (!confirm('确认删除该违章记录？')) return;
+        rows = rows.filter(function (r) { return r.id !== id; });
+        toast('已删除');
+        query();
+      }
+    });
+    document.getElementById('lightbox').addEventListener('click', function () {
+      document.getElementById('lightbox').classList.remove('show');
+    });
+
+    syncTypeOptions();
+    query();
+  </script>
+</body>
+</html>

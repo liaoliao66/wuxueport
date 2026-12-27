@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>使用范围 · v1.0.0</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    .btn-cta { background:#0f766e; } .btn-cta:hover { background:#0d9488; }
+    .row-hover:hover { background:#f8fafc; }
+    .sw { position:relative; width:40px; height:22px; flex-shrink:0; display:inline-block; }
+    .sw input { opacity:0; width:0; height:0; }
+    .sw span { position:absolute; inset:0; background:#cbd5e1; border-radius:9999px; cursor:pointer; transition:.15s; }
+    .sw span:before { content:""; position:absolute; width:16px; height:16px; left:3px; top:3px; background:#fff; border-radius:9999px; transition:.15s; }
+    .sw input:checked + span { background:#0f766e; }
+    .sw input:checked + span:before { transform:translateX(18px); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800" data-page="cfg-scope" data-title="使用范围">
+  <div id="app-root"></div>
+  <div id="page-main">
+    <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-sm font-medium text-slate-900">使用范围</span>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">v1.0.0</span>
+        </div>
+        <p class="text-xs text-slate-400 mt-1">组织主数据由基础平台同步；本页仅配置哪些<strong class="text-slate-600">部门</strong>可使用本系统。未启用部门不出现在新建/筛选/催办范围。</p>
+        <p class="text-xs text-slate-500 mt-1">最近同步：<span id="lastSyncText">2026-09-08 14:20</span> · 开关即时生效</p>
+      </div>
+      <button type="button" onclick="openSyncConfirm()" class="btn-cta text-white text-sm px-4 py-2 rounded-xl inline-flex items-center gap-2">
+        <i class="fa-solid fa-rotate"></i>从基础平台同步
+      </button>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-100 shadow-[0_4px_12px_rgba(0,0,0,0.04)] overflow-hidden">
+      <div class="px-4 py-3 border-b bg-slate-50/80 flex flex-wrap justify-between gap-2 text-sm">
+        <span class="text-slate-600">默认启用：装卸队、设备部、调度中心、商务部；关闭部门后业务页不再可选。</span>
+        <span class="text-slate-400" id="deptStat">—</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm min-w-[640px]">
+          <thead class="bg-slate-50 text-slate-500">
+            <tr>
+              <th class="px-5 py-3 text-left">部门</th>
+              <th class="px-5 py-3 text-left">负责人</th>
+              <th class="px-5 py-3 text-left">同步人数</th>
+              <th class="px-5 py-3 text-left">来源</th>
+              <th class="px-5 py-3 text-left">使用本系统</th>
+            </tr>
+          </thead>
+          <tbody id="deptTbody"></tbody>
+        </table>
+      </div>
+      <p class="px-5 py-3 border-t text-xs text-slate-400">本版仅配置到部门；历史数据所属部门关闭后仍可只读查看，新建时不可再选。</p>
+    </div>
+
+    <div id="modal-sync" data-modal class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+      <div class="absolute inset-0 bg-slate-900/40" onclick="BMS.closeModal('modal-sync')"></div>
+      <div class="relative bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] w-full max-w-md overflow-hidden flex flex-col">
+        <div class="shrink-0 px-6 py-4 border-b flex justify-between items-center">
+          <h3 class="text-lg font-semibold">从基础平台同步</h3>
+          <button type="button" onclick="BMS.closeModal('modal-sync')" class="w-9 h-9 rounded-xl border text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="px-6 py-5 text-sm text-slate-600 leading-relaxed space-y-2">
+          <p>将拉取最新部门主数据。已配置的「使用开关」按部门名称保留；新增部门默认<strong>未启用</strong>。</p>
+          <ul class="text-xs text-slate-500 space-y-1 list-disc pl-4">
+            <li>部门更名：按组织 ID 对齐，开关保留</li>
+            <li>撤销部门：标记停用并关闭开关</li>
+          </ul>
+        </div>
+        <div class="px-6 py-4 border-t flex gap-2 justify-end">
+          <button type="button" onclick="BMS.closeModal('modal-sync')" class="text-sm text-slate-500 px-3">取消</button>
+          <button type="button" onclick="runSync()" class="btn-cta text-white text-sm px-4 py-2 rounded-xl">开始同步</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="modal-dept-off" data-modal class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+      <div class="absolute inset-0 bg-slate-900/40" onclick="cancelDeptOff()"></div>
+      <div class="relative bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] w-full max-w-md overflow-hidden flex flex-col">
+        <div class="shrink-0 px-6 py-4 border-b flex justify-between items-center">
+          <h3 class="text-lg font-semibold">关闭部门使用</h3>
+          <button type="button" onclick="cancelDeptOff()" class="w-9 h-9 rounded-xl border text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="px-6 py-5 text-sm text-slate-600 leading-relaxed" id="deptOffText">关闭后，该部门将不再出现在新建与催办范围，即时生效。</div>
+        <div class="px-6 py-4 border-t flex gap-2 justify-end">
+          <button type="button" onclick="cancelDeptOff()" class="text-sm text-slate-500 px-3">取消</button>
+          <button type="button" onclick="confirmDeptOff()" class="bg-red-600 hover:bg-red-500 text-white text-sm px-4 py-2 rounded-xl">确认关闭</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/ledger-store.js"></script>
+  <script src="../assets/common.js"></script>
+  <script>
+    let pendingDeptOff = null;
+    let lastSyncAt = localStorage.getItem('bms_v100_org_sync_at') || '2026-09-08 14:20';
+
+    function renderPage() {
+      Ledger.syncHeaderRole();
+      document.getElementById('lastSyncText').textContent = lastSyncAt;
+      const list = Ledger.getOrgDepts();
+      const onN = list.filter(d => d.enabled).length;
+      document.getElementById('deptStat').textContent = '启用部门 ' + onN + ' / ' + list.length;
+      document.getElementById('deptTbody').innerHTML = list.map(d => {
+        const head = Ledger.headByDept(d.name);
+        return `<tr class="border-t row-hover">
+          <td class="px-5 py-3 font-medium text-slate-800">${d.name}</td>
+          <td class="px-5 py-3 text-slate-600">${head ? head.name : '—'}</td>
+          <td class="px-5 py-3">${d.headcount != null ? d.headcount : '—'}</td>
+          <td class="px-5 py-3 text-slate-500">${d.source || '基础平台'}</td>
+          <td class="px-5 py-3">
+            <label class="sw inline-flex align-middle" title="即时生效">
+              <input type="checkbox" ${d.enabled ? 'checked' : ''} onchange="onDeptToggle('${d.id}', this)" />
+              <span></span>
+            </label>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+    window.renderPage = renderPage;
+
+    function onDeptToggle(id, el) {
+      if (el.checked) {
+        Ledger.setDeptEnabled(id, true);
+        BMS.toast('已启用该部门');
+        renderPage();
+        return;
+      }
+      el.checked = true;
+      pendingDeptOff = { id, el };
+      const row = Ledger.getOrgDepts().find(d => d.id === id);
+      document.getElementById('deptOffText').textContent =
+        '确认关闭「' + (row ? row.name : id) + '」？关闭后新建目标/计划/周任务与催办将不再包含该部门。';
+      BMS.openModal('modal-dept-off');
+    }
+
+    function cancelDeptOff() {
+      pendingDeptOff = null;
+      BMS.closeModal('modal-dept-off');
+      renderPage();
+    }
+
+    function confirmDeptOff() {
+      if (!pendingDeptOff) return;
+      Ledger.setDeptEnabled(pendingDeptOff.id, false);
+      pendingDeptOff = null;
+      BMS.closeModal('modal-dept-off');
+      BMS.toast('已关闭该部门使用');
+      renderPage();
+    }
+
+    function openSyncConfirm() {
+      BMS.openModal('modal-sync');
+    }
+
+    function runSync() {
+      const cur = Ledger.getOrgDepts();
+      const map = {};
+      cur.forEach(d => { map[d.name] = d.enabled; });
+      // 演示：保持现有清单，开关按名称保留
+      const next = Ledger.getOrgDepts().map(d => Object.assign({}, d, {
+        enabled: map[d.name] != null ? map[d.name] : false,
+        source: '基础平台'
+      }));
+      Ledger.saveOrgDepts(next);
+      lastSyncAt = Ledger.nowStamp();
+      localStorage.setItem('bms_v100_org_sync_at', lastSyncAt);
+      BMS.closeModal('modal-sync');
+      BMS.toast('已同步组织（开关已保留）');
+      renderPage();
+    }
+
+    document.addEventListener('DOMContentLoaded', renderPage);
+  </script>
+</body>
+</html>

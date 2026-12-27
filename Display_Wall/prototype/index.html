@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>武穴多式联运指挥运营中心 · 原型总入口</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      background: #f8fafc;
+      color: #1e293b;
+      font-family: "Microsoft YaHei", "Source Han Sans SC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 1152px; margin: 0 auto; padding: 40px 24px; }
+    header { margin-bottom: 32px; border-bottom: 1px solid #e2e8f0; padding-bottom: 24px; }
+    .kicker { font-size: 14px; color: #64748b; margin-bottom: 8px; }
+    h1 { font-size: 24px; font-weight: 700; color: #0f172a; letter-spacing: -0.02em; }
+    .lead { margin-top: 8px; color: #475569; font-size: 14px; line-height: 1.7; }
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+      border: 1px solid #f1f5f9;
+      overflow: hidden;
+    }
+    .card-hd {
+      padding: 16px 20px;
+      border-bottom: 1px solid #f1f5f9;
+      background: #1e293b;
+      color: #fff;
+    }
+    .card-hd h2 { font-size: 14px; font-weight: 600; letter-spacing: 0.04em; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; font-size: 14px; text-align: left; border-collapse: collapse; }
+    thead { background: #f8fafc; color: #475569; border-bottom: 1px solid #f1f5f9; }
+    th { padding: 12px 16px; font-weight: 500; white-space: nowrap; }
+    td { padding: 12px 16px; border-top: 1px solid #f1f5f9; vertical-align: top; }
+    tbody tr:hover { background: rgba(248,250,252,0.8); }
+    .ver { font-weight: 600; color: #0f172a; white-space: nowrap; }
+    .desc { color: #475569; line-height: 1.7; }
+    .muted { color: #94a3b8; white-space: nowrap; }
+    .nowrap { white-space: nowrap; }
+    a { color: #0369a1; text-underline-offset: 2px; }
+    a:hover { color: #0c4a6e; }
+    footer { margin-top: 32px; font-size: 12px; color: #64748b; line-height: 1.7; }
+    footer p + p { margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <p class="kicker">GitHub Pages / 本地静态访问 · 全版本统一门户</p>
+      <h1>武穴多式联运指挥运营中心</h1>
+      <p class="lead">
+        本页为原型仓库全局总入口。产品形态为 <strong>PC 大屏</strong>；独立 App、企微 H5 本项目不适用。
+        请通过下表进入对应版本原型与 PRD。
+      </p>
+    </header>
+
+    <section class="card">
+      <div class="card-hd">
+        <h2>版本与交付物一览</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>版本号</th>
+              <th>版本迭代说明</th>
+              <th>PC 端原型入口</th>
+              <th>独立 App 原型入口</th>
+              <th>企微 H5 原型入口</th>
+              <th>对应版本 PRD 文档</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="ver">v1.1.0</td>
+              <td class="desc">Screen2 地图左侧新增「项目规划」：规划效果图纯相册，左右切换、点击全屏；顺序按数据数组模拟后台下发，不做后台配置页</td>
+              <td class="nowrap">
+                <a href="versions/v1.1.0/index.html">进入 v1.1.0 原型</a>
+              </td>
+              <td class="muted">不适用</td>
+              <td class="muted">不适用</td>
+              <td class="nowrap">
+                <a href="../docs/versions/v1.1.0/prd.md">打开 PRD 索引</a>
+              </td>
+            </tr>
+            <tr>
+              <td class="ver">v1.0.0</td>
+              <td class="desc">目录分层整理：三屏数据说明与 PC 大屏原型归档；业务口径沿用原文档</td>
+              <td class="nowrap">
+                <a href="versions/v1.0.0/index.html">进入 v1.0.0 原型</a>
+              </td>
+              <td class="muted">不适用</td>
+              <td class="muted">不适用</td>
+              <td class="nowrap">
+                <a href="../docs/versions/v1.0.0/prd.md">打开 PRD 索引</a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      <p>提示：GitHub 仓库启用 Pages 后，可用本文件作为站点根入口；本地可直接双击打开本页。</p>
+      <p>历史版本行将随新版本新增保留，不删除旧版本条目。</p>
+    </footer>
+  </div>
+</body>
+</html>

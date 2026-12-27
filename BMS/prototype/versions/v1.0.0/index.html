@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>v1.0.0 · 经营清单 · PC 原型</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <div class="max-w-3xl mx-auto px-6 py-16">
+    <p class="text-sm text-slate-500 mb-2">当前版本：v1.0.0 · 精简重做</p>
+    <h1 class="text-2xl font-semibold text-slate-900 mb-3">经营管理系统 · PC 原型</h1>
+    <p class="text-sm text-slate-600 mb-8 leading-relaxed">
+      经营清单：目标管理 / 计划管理 / 任务管理 / <strong>工作督办</strong>（领导下发紧急事项）。另有催办提醒、使用范围、消息配置。公司领导可下发督办；部门负责人只改状态。
+    </p>
+    <div class="flex flex-wrap gap-3 mb-10">
+      <a href="pages/年度目标_page.html" class="px-4 py-2.5 rounded-xl text-white text-sm" style="background:#0f766e">进入目标管理</a>
+      <a href="pages/任务督办_page.html" class="px-4 py-2.5 rounded-xl border border-teal-200 bg-teal-50 text-teal-800 text-sm">工作督办</a>
+      <a href="pages/催办提醒_page.html" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm">催办提醒</a>
+      <a href="../../../docs/versions/v1.0.0/prd.html" target="_blank" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm">本版 PRD</a>
+      <a href="../../index.html" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm">返回版本大厅</a>
+    </div>
+    <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden text-sm">
+      <div class="px-4 py-3 bg-slate-50 text-slate-500 border-b">本版菜单</div>
+      <ul class="divide-y divide-slate-100">
+        <li class="px-4 py-3 flex justify-between gap-3">
+          <span>目标管理</span>
+          <a href="pages/年度目标_page.html" class="text-teal-700 hover:underline shrink-0">打开</a>
+        </li>
+        <li class="px-4 py-3 flex justify-between gap-3">
+          <span>计划管理</span>
+          <a href="pages/月度计划_page.html" class="text-teal-700 hover:underline shrink-0">打开</a>
+        </li>
+        <li class="px-4 py-3 flex justify-between gap-3">
+          <span>任务管理</span>
+          <a href="pages/周工作任务_page.html" class="text-teal-700 hover:underline shrink-0">打开</a>
+        </li>
+        <li class="px-4 py-3 flex justify-between gap-3">
+          <span>工作督办</span>
+          <a href="pages/任务督办_page.html" class="text-teal-700 hover:underline shrink-0">打开</a>
+        </li>
+        <li class="px-4 py-3 flex justify-between gap-3">
+          <span>催办提醒</span>
+          <a href="pages/催办提醒_page.html" class="text-teal-700 hover:underline shrink-0">打开</a>
+        </li>
+        <li class="px-4 py-3 flex justify-between gap-3">
+          <span>使用范围</span>
+          <a href="pages/基础配置_使用范围_page.html" class="text-teal-700 hover:underline shrink-0">打开</a>
+        </li>
+        <li class="px-4 py-3 flex justify-between gap-3">
+          <span>消息配置</span>
+          <a href="pages/基础配置_消息配置_page.html" class="text-teal-700 hover:underline shrink-0">打开</a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</body>
+</html>

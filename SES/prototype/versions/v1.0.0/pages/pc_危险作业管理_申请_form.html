@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>新增危险作业申请 - 安环监测</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="pc-layout.css">
+  <style>
+/* PC 管理后台通用布局 — 对齐现有安环监测后台样式 */
+:root {
+  --pc-top: #1f3f7a;
+  --pc-top-active: #4a7fd4;
+  --pc-primary: #1890ff;
+  --pc-primary-hover: #40a9ff;
+  --pc-bg: #eef3fb;
+  --pc-sidebar: #f7f9fc;
+  --pc-border: #e6ebf2;
+  --pc-text: #333;
+  --pc-text-secondary: #666;
+  --pc-text-muted: #999;
+  --pc-menu-active: #e8f4ff;
+  --pc-menu-active-text: #1890ff;
+  --pc-icon-orange: linear-gradient(135deg, #ffb347 0%, #ff8c42 100%);
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 14px;
+  color: var(--pc-text);
+  background: var(--pc-bg);
+}
+
+.pc-app { min-height: 100vh; display: flex; flex-direction: column; }
+
+/* ===== 顶部导航 ===== */
+.pc-topnav {
+  height: 48px;
+  background: var(--pc-top);
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  color: #fff;
+  flex-shrink: 0;
+}
+.pc-topnav-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 24px;
+  flex-shrink: 0;
+}
+.pc-topnav-logo img { height: 28px; }
+.pc-topnav-logo span { font-size: 15px; font-weight: 600; white-space: nowrap; }
+.pc-topnav-modules {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 1;
+  overflow: hidden;
+}
+.pc-topnav-modules a {
+  color: rgba(255,255,255,0.85);
+  text-decoration: none;
+  padding: 6px 14px;
+  border-radius: 4px;
+  font-size: 13px;
+  white-space: nowrap;
+  transition: background .2s;
+}
+.pc-topnav-modules a:hover { background: rgba(255,255,255,0.12); color: #fff; }
+.pc-topnav-modules a.active {
+  background: var(--pc-top-active);
+  color: #fff;
+}
+.pc-topnav-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.pc-topnav-right i { font-size: 16px; cursor: pointer; opacity: 0.9; }
+.pc-topnav-right i:hover { opacity: 1; }
+.pc-badge {
+  position: relative;
+}
+.pc-badge::after {
+  content: attr(data-count);
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  background: #ff4d4f;
+  color: #fff;
+  font-size: 10px;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+}
+.pc-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.pc-user-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #ccc;
+  object-fit: cover;
+}
+
+/* ===== 主体区域 ===== */
+.pc-body { display: flex; flex: 1; overflow: hidden; }
+
+/* ===== 左侧菜单 ===== */
+.pc-sidebar {
+  width: 200px;
+  background: var(--pc-sidebar);
+  border-right: 1px solid var(--pc-border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow-y: auto;
+}
+.pc-sidebar-search {
+  padding: 12px;
+  border-bottom: 1px solid var(--pc-border);
+}
+.pc-sidebar-search input {
+  width: 100%;
+  height: 32px;
+  border: 1px solid var(--pc-border);
+  border-radius: 4px;
+  padding: 0 10px 0 30px;
+  font-size: 12px;
+  outline: none;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='%23999' viewBox='0 0 16 16'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zm-5.242 1.156a5 5 0 1 1 0-10 5 5 0 0 1 0 10z'/%3E%3C/svg%3E") 10px center no-repeat;
+}
+.pc-sidebar-search input:focus { border-color: var(--pc-primary); }
+.pc-menu { list-style: none; margin: 0; padding: 8px 0; }
+.pc-menu-group { margin-bottom: 2px; }
+.pc-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--pc-text);
+  text-decoration: none;
+  transition: background .15s;
+}
+.pc-menu-item:hover { background: #f0f4fa; }
+.pc-menu-item.active {
+  background: var(--pc-menu-active);
+  color: var(--pc-menu-active-text);
+  font-weight: 500;
+}
+.pc-menu-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--pc-icon-orange);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.pc-menu-icon i { color: #fff; font-size: 12px; }
+.pc-menu-arrow {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--pc-text-muted);
+  transition: transform .2s;
+}
+.pc-menu-group.open .pc-menu-arrow { transform: rotate(90deg); }
+.pc-submenu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: none;
+}
+.pc-menu-group.open .pc-submenu { display: block; }
+.pc-submenu a {
+  display: block;
+  padding: 8px 16px 8px 54px;
+  font-size: 13px;
+  color: var(--pc-text-secondary);
+  text-decoration: none;
+  transition: all .15s;
+}
+.pc-submenu a:hover { color: var(--pc-primary); }
+.pc-submenu a.active {
+  background: var(--pc-menu-active);
+  color: var(--pc-menu-active-text);
+  font-weight: 500;
+}
+
+/* ===== 主内容区 ===== */
+.pc-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--pc-bg);
+}
+
+/* 页签栏 */
+.pc-tabs {
+  display: flex;
+  align-items: center;
+  background: #fff;
+  border-bottom: 1px solid var(--pc-border);
+  padding: 0 8px;
+  height: 36px;
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+.pc-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  height: 36px;
+  font-size: 13px;
+  color: var(--pc-text-secondary);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.pc-tab:hover { color: var(--pc-primary); }
+.pc-tab.active {
+  color: var(--pc-primary);
+  border-bottom-color: var(--pc-primary);
+  font-weight: 500;
+}
+.pc-tab .close { font-size: 11px; opacity: 0.5; margin-left: 4px; }
+.pc-tab .close:hover { opacity: 1; }
+
+/* 内容区 */
+.pc-content {
+  flex: 1;
+  overflow: auto;
+  padding: 12px 16px;
+}
+
+/* ===== 工具栏 ===== */
+.pc-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  gap: 12px;
+}
+.pc-toolbar-left { display: flex; align-items: center; gap: 8px; }
+.pc-toolbar-right { display: flex; align-items: center; gap: 8px; }
+.pc-select {
+  height: 32px;
+  border: 1px solid var(--pc-border);
+  border-radius: 4px;
+  padding: 0 28px 0 10px;
+  font-size: 13px;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23999'/%3E%3C/svg%3E") right 10px center no-repeat;
+  appearance: none;
+  outline: none;
+  min-width: 120px;
+}
+.pc-btn {
+  height: 32px;
+  padding: 0 16px;
+  border-radius: 4px;
+  font-size: 13px;
+  cursor: pointer;
+  border: 1px solid var(--pc-border);
+  background: #fff;
+  color: var(--pc-text);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all .15s;
+  text-decoration: none;
+}
+.pc-btn:hover { border-color: var(--pc-primary); color: var(--pc-primary); }
+.pc-btn-primary {
+  background: var(--pc-primary);
+  border-color: var(--pc-primary);
+  color: #fff;
+}
+.pc-btn-primary:hover {
+  background: var(--pc-primary-hover);
+  border-color: var(--pc-primary-hover);
+  color: #fff;
+}
+.pc-search {
+  height: 32px;
+  border: 1px solid var(--pc-border);
+  border-radius: 4px;
+  padding: 0 10px 0 30px;
+  font-size: 13px;
+  width: 200px;
+  outline: none;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='%23999' viewBox='0 0 16 16'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zm-5.242 1.156a5 5 0 1 1 0-10 5 5 0 0 1 0 10z'/%3E%3C/svg%3E") 10px center no-repeat;
+}
+.pc-search:focus { border-color: var(--pc-primary); }
+
+/* ===== 表格 ===== */
+.pc-table-wrap {
+  background: #fff;
+  border: 1px solid var(--pc-border);
+  border-radius: 2px;
+}
+.pc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.pc-table thead { background: #fafafa; }
+.pc-table th {
+  padding: 10px 12px;
+  text-align: left;
+  font-weight: 500;
+  color: var(--pc-text);
+  border-bottom: 1px solid var(--pc-border);
+  white-space: nowrap;
+}
+.pc-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #f0f0f0;
+  color: var(--pc-text-secondary);
+}
+.pc-table tbody tr:hover { background: #fafcff; }
+.pc-table .link {
+  color: var(--pc-primary);
+  cursor: pointer;
+  text-decoration: none;
+  margin-right: 8px;
+}
+.pc-table .link:hover { text-decoration: underline; }
+.pc-table .link-danger { color: #ff4d4f; }
+
+/* 分页 */
+.pc-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 12px 16px;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--pc-text-secondary);
+  border-top: 1px solid var(--pc-border);
+}
+.pc-pagination select {
+  height: 28px;
+  border: 1px solid var(--pc-border);
+  border-radius: 4px;
+  padding: 0 24px 0 8px;
+  font-size: 12px;
+  appearance: none;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23999'/%3E%3C/svg%3E") right 8px center no-repeat;
+}
+.pc-page-btn {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--pc-border);
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+}
+.pc-page-btn.active {
+  background: var(--pc-primary);
+  border-color: var(--pc-primary);
+  color: #fff;
+}
+.pc-page-btn:hover:not(.active) { border-color: var(--pc-primary); color: var(--pc-primary); }
+.pc-page-goto {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.pc-page-goto input {
+  width: 40px;
+  height: 28px;
+  border: 1px solid var(--pc-border);
+  border-radius: 4px;
+  text-align: center;
+  font-size: 12px;
+}
+
+/* ===== 作业票表单扩展 ===== */
+.pc-form-section {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--pc-border);
+}
+.pc-form-section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pc-text);
+  margin-bottom: 12px;
+}
+.pc-checkbox-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+.pc-checkbox-group label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--pc-text-secondary);
+  cursor: pointer;
+}
+.pc-radio-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+.pc-radio-group label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.pc-time-range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pc-time-range input { width: auto; flex: 1; min-width: 140px; }
+.pc-measure-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+.pc-measure-table th, .pc-measure-table td {
+  border: 1px solid var(--pc-border);
+  padding: 8px 10px;
+  text-align: left;
+}
+.pc-measure-table th { background: #fafafa; font-weight: 500; }
+.pc-measure-table .col-seq { width: 48px; text-align: center; }
+.pc-measure-table .col-confirm { width: 140px; text-align: center; }
+.pc-type-hint {
+  font-size: 12px;
+  color: var(--pc-primary);
+  background: #e8f4ff;
+  padding: 8px 12px;
+  border-radius: 4px;
+  margin-bottom: 16px;
+}
+.pc-gas-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+.pc-gas-table th, .pc-gas-table td { border: 1px solid var(--pc-border); padding: 6px 8px; text-align: center; }
+.pc-gas-table th { background: #fafafa; }
+
+/* ===== 表单页 ===== */
+.pc-form-card {
+  background: #fff;
+  border: 1px solid var(--pc-border);
+  border-radius: 2px;
+  padding: 20px 24px;
+}
+.pc-form-title {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--pc-border);
+}
+.pc-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px 24px;
+}
+.pc-form-item { display: flex; flex-direction: column; gap: 6px; }
+.pc-form-item.full { grid-column: 1 / -1; }
+.pc-form-label {
+  font-size: 13px;
+  color: var(--pc-text);
+}
+.pc-form-label .req { color: #ff4d4f; margin-right: 2px; }
+.pc-form-input,
+.pc-form-select,
+.pc-form-textarea {
+  height: 32px;
+  border: 1px solid var(--pc-border);
+  border-radius: 4px;
+  padding: 0 10px;
+  font-size: 13px;
+  outline: none;
+  width: 100%;
+}
+.pc-form-textarea { height: 80px; padding: 8px 10px; resize: vertical; }
+.pc-form-input:focus,
+.pc-form-select:focus,
+.pc-form-textarea:focus { border-color: var(--pc-primary); }
+.pc-form-footer {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--pc-border);
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+/* ===== 多选下拉 ===== */
+.pc-multiselect {
+  position: relative;
+  width: 100%;
+}
+.pc-multiselect-trigger {
+  min-height: 32px;
+  border: 1px solid var(--pc-border);
+  border-radius: 4px;
+  padding: 2px 28px 2px 8px;
+  font-size: 13px;
+  background: #fff;
+  cursor: pointer;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  position: relative;
+}
+.pc-multiselect-trigger:hover,
+.pc-multiselect.open .pc-multiselect-trigger {
+  border-color: var(--pc-primary);
+}
+.pc-multiselect-placeholder {
+  color: var(--pc-text-muted);
+  line-height: 28px;
+}
+.pc-multiselect.has-value .pc-multiselect-placeholder { display: none; }
+.pc-multiselect-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 6px;
+  background: #f0f5ff;
+  border: 1px solid #adc6ff;
+  border-radius: 2px;
+  color: var(--pc-primary);
+  font-size: 12px;
+  line-height: 20px;
+}
+.pc-multiselect-tag i {
+  font-size: 10px;
+  cursor: pointer;
+  opacity: 0.7;
+}
+.pc-multiselect-tag i:hover { opacity: 1; }
+.pc-multiselect-arrow {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 10px;
+  color: var(--pc-text-muted);
+  pointer-events: none;
+}
+.pc-multiselect-panel {
+  display: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  max-height: 220px;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid var(--pc-border);
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  z-index: 100;
+  padding: 4px 0;
+}
+.pc-multiselect.open .pc-multiselect-panel { display: block; }
+.pc-multiselect-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+}
+.pc-multiselect-option:hover { background: #f5f7fa; }
+.pc-multiselect-option input { margin: 0; cursor: pointer; }
+
+/* ===== 详情页 ===== */
+.pc-detail-card {
+  background: #fff;
+  border: 1px solid var(--pc-border);
+  border-radius: 2px;
+  margin-bottom: 12px;
+}
+.pc-detail-header {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--pc-border);
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.pc-detail-body { padding: 16px 20px; }
+.pc-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.pc-detail-item label {
+  display: block;
+  font-size: 12px;
+  color: var(--pc-text-muted);
+  margin-bottom: 4px;
+}
+.pc-detail-item span {
+  font-size: 13px;
+  color: var(--pc-text);
+}
+.pc-status {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 2px;
+  font-size: 12px;
+}
+.pc-status-pending { background: #fff7e6; color: #fa8c16; border: 1px solid #ffd591; }
+.pc-status-pass { background: #f6ffed; color: #52c41a; border: 1px solid #b7eb8f; }
+.pc-status-reject { background: #fff1f0; color: #ff4d4f; border: 1px solid #ffa39e; }
+.pc-status-draft { background: #f5f5f5; color: #999; border: 1px solid #d9d9d9; }
+
+/* ===== 打印页 ===== */
+@media print {
+  .pc-topnav, .pc-sidebar, .pc-tabs, .no-print { display: none !important; }
+  .pc-body { display: block; }
+  .pc-main { overflow: visible; }
+  .pc-content { padding: 0; }
+}
+
+</style>
+  
+</head>
+<body>
+  <div class="pc-app">
+    <header class="pc-topnav">
+      <div class="pc-topnav-logo">
+        <img src="https://images.unsplash.com/photo-1560179707-f14e90ef3623?auto=format&fit=crop&w=80&h=28&q=80" alt="logo" style="height:28px;border-radius:2px;">
+        <span>智慧港口管理平台</span>
+      </div>
+      <nav class="pc-topnav-modules">
+        <a href="#">首页</a><a href="#">合同管理</a><a href="#">监控中心</a><a href="#">综合办公</a>
+        <a href="#">进度管理</a><a href="#">运营预算</a><a href="#">资源管理</a><a href="#">资料库</a>
+        <a href="#">基础信息管理</a><a href="#">运营管理</a><a href="#">商务管理</a><a href="#">其他</a>
+        <a href="#" class="active">安环监测</a><a href="#">设备管理</a><a href="#">大屏管理</a>
+      </nav>
+      <div class="pc-topnav-right">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <span class="pc-badge" data-count="6"><i class="fa-regular fa-bell"></i></span>
+        <span class="pc-badge" data-count="7"><i class="fa-regular fa-envelope"></i></span>
+        <div class="pc-user">
+          <img class="pc-user-avatar" src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=56&h=56&q=80" alt="">
+          <span>欢迎您，武大管理员</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="pc-body">
+      <aside class="pc-sidebar">
+        <div class="pc-sidebar-search"><input type="text" placeholder="请输入关键词搜索"></div>
+        <ul class="pc-menu">
+          <li><a class="pc-menu-item" href="pc_安环门户_home.html"><span class="pc-menu-icon"><i class="fa-solid fa-house"></i></span>安环门户</a></li>
+          <li class="pc-menu-group open">
+            <a class="pc-menu-item active" href="#"><span class="pc-menu-icon"><i class="fa-solid fa-helmet-safety"></i></span>危险作业管理<i class="fa-solid fa-chevron-right pc-menu-arrow"></i></a>
+            <ul class="pc-submenu">
+              <li><a href="pc_危险作业管理_申请_list.html" class="active">危险作业申请</a></li>
+            </ul>
+          </li>
+        </ul>
+      </aside>
+
+      <main class="pc-main">
+        <div class="pc-tabs">
+          <a class="pc-tab" href="pc_危险作业管理_申请_list.html">危险作业申请 <span class="close">×</span></a>
+          <a class="pc-tab active" href="pc_危险作业管理_申请_form.html">新增危险作业申请 <span class="close">×</span></a>
+        </div>
+
+        <div class="pc-content">
+          <div class="pc-form-card">
+            <div class="pc-form-title">新增危险作业申请</div>
+
+            <!-- 作业类型选择 -->
+            <div class="pc-form-grid" style="margin-bottom:0;">
+              <div class="pc-form-item">
+                <label class="pc-form-label"><span class="req">*</span>作业类型</label>
+                <select class="pc-form-select" id="permitType" onchange="renderPermitForm()"></select>
+              </div>
+              <div class="pc-form-item">
+                <label class="pc-form-label"><span class="req">*</span>申请名称</label>
+                <input class="pc-form-input" id="applyName" type="text" placeholder="请输入申请名称">
+              </div>
+            </div>
+            <div id="typeHint" class="pc-type-hint" style="margin-top:12px;"></div>
+
+            <!-- 动态表单区域 -->
+            <div id="dynamicForm"></div>
+
+            <div class="pc-form-footer">
+              <a class="pc-btn" href="pc_危险作业管理_申请_list.html">取消</a>
+              <button class="pc-btn" type="button" onclick="alert('草稿已保存')">保存草稿</button>
+              <button class="pc-btn pc-btn-primary" type="button" onclick="submitForm()">确定</button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>/**
+ * 危险作业票类型配置 — 来源：《危险作业票.docx》
+ * 6 种作业类型，各类型字段/风险辨识/安全措施/审批节点不同
+ */
+const PERMIT_TYPES = {
+  hot_work: {
+    name: '动火作业',
+    licenseTitle: '动火作业许可证',
+    contentLabel: '作业内容',
+    locationLabel: '作业地点',
+    levelLabel: '动火级别',
+    levels: [
+      { value: '2', label: '二级（72 小时）' },
+      { value: '1', label: '一级（48 小时）' },
+      { value: '0', label: '特级（12 小时）' }
+    ],
+    planTimeLabel: '计划动火时间',
+    workersLabel: '动火作业人员及证书编号',
+    risks: ['火灾（爆炸）', '灼烫', '触电', '高处坠落'],
+    measures: [
+      '动火作业点周围 5m、高空作业动火点下方 10m 范围内无易燃易爆物品。作业完毕应清理现场，确认无残留火种方可离开。',
+      '氧气瓶与乙炔瓶保持 5m 以上距离，二者与动火点保持 10 米以上距离，夏季室外露天作业时采取防晒措施。',
+      '乙炔瓶直立放置，氧乙炔瓶落实防倾倒措施。氧乙炔瓶压力表等安全装置完好。现场配备消防器材。',
+      '现场用电接线规范，电器设备、线路无漏电、触电、短路等风险隐患。',
+      '作业人员熟悉安全作业措施、掌握应急管理要求，正确佩戴个体劳动防护用品。'
+    ],
+    approvals: [
+      { node: '项目实施部门领导审批意见', level: '二级' },
+      { node: '安全监督部领导审批意见', level: '一级' },
+      { node: '公司分管安全生产领导审批意见', level: '特级' }
+    ],
+    confirmLabel: '现场确认[安全监督部（一级、特级）]',
+    actualTimeLabel: '实际动火时间',
+    notes: ['火警电话 119', '此许可证由项目实施部门保存', '关联危险作业许可证号']
+  },
+  high_altitude: {
+    name: '高处作业',
+    licenseTitle: '高处作业许可证',
+    contentLabel: '作业内容',
+    locationLabel: '作业地点',
+    levelLabel: '高处作业级别',
+    levels: [
+      { value: '1', label: '一级（72 小时）' },
+      { value: '2', label: '二级（48 小时）' },
+      { value: '3', label: '三级（12 小时）' },
+      { value: '4', label: '四级（12 小时）' }
+    ],
+    planTimeLabel: '计划作业时间',
+    workersLabel: '高处作业人员及证书编号',
+    risks: ['高处坠落', '物体打击', '坍塌', '起重伤害'],
+    measures: [
+      '作业人员正确佩戴符合要求的安全带及安全绳、防坠落器具。',
+      '现场配备的作业平台、吊笼、梯子、挡脚板、跳板等符合安全要求。',
+      '作业现场四周已设警戒区并有专人看护。',
+      '露天作业，风力满足作业安全要求。四级高处作业，通信器材配置到位。',
+      '作业人员携带有工具袋，不应投掷工具、材料及其他物品。',
+      '使用梯子进行高处作业时有专人扶梯、看护，梯子保证完好。'
+    ],
+    approvals: [
+      { node: '项目实施部门领导审批意见', level: '一级' },
+      { node: '安全监督部领导审批意见', level: '二级' },
+      { node: '公司分管安全生产领导审批意见', level: '三级、四级' }
+    ],
+    confirmLabel: '安全职能部门人员现场确认（二级、三级、四级）',
+    actualTimeLabel: '实际作业时间',
+    notes: [
+      '一级高处作业：2m≤h≤5m；二级：5m＜h≤15m；三级：15m＜h≤30m；四级：h＞30m',
+      '此许可证由项目实施部门保存',
+      '关联危险作业许可证号'
+    ]
+  },
+  lifting: {
+    name: '吊装作业',
+    licenseTitle: '吊装作业许可证',
+    contentLabel: '吊装内容',
+    locationLabel: '吊装地点',
+    levelLabel: '作业级别',
+    levels: [
+      { value: '3', label: '三级（m＜10t）' },
+      { value: '2', label: '二级（10t≤m≤30t）' },
+      { value: '1', label: '一级（m＞30t）' }
+    ],
+    planTimeLabel: '计划吊装时间',
+    extraFields: [
+      { key: 'liftMachine', label: '吊装机械', required: true },
+      { key: 'liftDriver', label: '吊装司机', required: true },
+      { key: 'commander', label: '指挥人员', required: true },
+      { key: 'certNo', label: '证书编号', required: true }
+    ],
+    workersLabel: '作业人员',
+    risks: ['起重伤害', '物体打击', '坍塌'],
+    measures: [
+      '编制吊装作业方案，现场设置安全警戒区，并设专人监护。',
+      '按规定负荷选择吊具、索具；作业前，对起重设备、吊具、安全装置进行检查。',
+      '吊物捆扎牢固，吊点准确，绳索无缠绕，棱角处采取衬垫措施。',
+      '参与作业人员分工明确，指挥人员按规定的指挥联络信号进行指挥并佩戴明显的标志。',
+      '吊装司机遵守起重机械操作规程，按照指挥人员发出的指挥信号进行操作。',
+      '起吊物的质量已确认，在吊装机械的称重范围内。起吊前应进行试吊，确认正常后方可正式吊装。'
+    ],
+    approvals: [
+      { node: '项目实施部门领导审批意见', level: '三级' },
+      { node: '设备技术部领导审批意见', level: '二级' },
+      { node: '公司分管技术领导审批意见', level: '一级' }
+    ],
+    confirmLabel: '现场技术职能部门人员确认（二级、一级）',
+    actualTimeLabel: '实际吊装时间',
+    notes: ['此许可证一事一单审批，由项目实施部门保存', '关联危险作业许可证号']
+  },
+  confined_space: {
+    name: '有限空间作业',
+    licenseTitle: '有限空间作业许可证',
+    contentLabel: '作业内容',
+    locationLabel: '作业地点',
+    levelLabel: null,
+    planTimeLabel: '计划作业时间',
+    workersLabel: '作业人员',
+    risks: ['中毒窒息', '淹溺', '触电'],
+    measures: [
+      '有限空间外设置警戒区，保持出入口畅通，作业人员与外部有可靠的通信联络。',
+      '作业前采取通风措施，保持有限空间内空气流通良好。',
+      '对有限空间进行气体检测，并按要求做好相关记录。',
+      '作业人员已佩戴必要的个体防护装备，清楚有限空间内存在的危险因素。',
+      '现场配备空气呼吸器和灭火器等应急装备。'
+    ],
+    hasGasDetection: true,
+    approvals: [
+      { node: '项目实施部门领导审批意见', level: '' },
+      { node: '安全监督部审批意见', level: '' },
+      { node: '公司分管安全生产领导审批意见', level: '' }
+    ],
+    confirmLabel: '安全监督部管理人员现场确认',
+    actualTimeLabel: '实际作业时间',
+    notes: [
+      '检测分析数据见《有毒有害气体检测记录表》（反面）',
+      '此许可证有效期 24 小时，由项目实施部门保存',
+      '关联危险作业许可证号'
+    ]
+  },
+  earthwork: {
+    name: '动土作业',
+    licenseTitle: '动土作业许可证',
+    contentLabel: null,
+    locationLabel: null,
+    levelLabel: null,
+    planTimeLabel: '计划作业时间',
+    extraFields: [
+      { key: 'machine', label: '施工机械', required: true },
+      { key: 'scope', label: '作业范围、内容、方式（含地点、深度、面积，附简图）', required: true, full: true, textarea: true },
+      { key: 'adjacent', label: '相邻建筑设施和管线设施', required: true, full: true, textarea: true }
+    ],
+    risks: ['坍塌', '物体打击', '触电', '机械伤害'],
+    measures: [
+      '施工现场的作业告知牌、护栏、盖板和警示标志以及夜间红灯示警已根据实际需要设置到位。',
+      '电力电缆、地下给排水管线、工艺管线已确认，必要的保护措施已落实。',
+      '夜间施工作业保证充足的照明。',
+      '设置的安全边坡和固壁支架安全可靠。'
+    ],
+    approvals: [
+      { node: '区域管线管理员审批意见', level: '' },
+      { node: '设备技术部领导审批意见', level: '' }
+    ],
+    confirmLabel: '设备技术部管理人员现场确认',
+    actualTimeLabel: '实际作业时间',
+    notes: ['此许可证一事一单审批，由项目实施部门保存', '关联危险作业许可证号']
+  },
+  temp_electricity: {
+    name: '临时用电作业',
+    licenseTitle: '临时用电作业许可证',
+    contentLabel: '作业内容',
+    locationLabel: '作业地点',
+    levelLabel: null,
+    planTimeLabel: '计划作业时间',
+    extraFields: [
+      { key: 'powerPoint', label: '电源接入点及许可用电功率', required: true },
+      { key: 'voltage', label: '工作电压', required: true },
+      { key: 'equipment', label: '用电设备名称及额定功率', required: true, full: true },
+      { key: 'workerCert', label: '作业人员电工证号', required: true },
+      { key: 'leaderCert', label: '作业负责人电工证号', required: true }
+    ],
+    workersLabel: '作业人员',
+    risks: ['触电', '坍塌', '高处坠落', '机械伤害'],
+    measures: [
+      '电工作业时正确佩戴个人防护用品。',
+      '临时用电设备和线路符合国家相关产品标准及相关要求。',
+      '架空线路其最大弧垂与地面距离，在施工现场不低于 2.5m，穿越机动车道不低于 5m。',
+      '穿越道路或其他易受机械损伤的区域，采取防机械损伤的措施。',
+      '室外临时用电配电箱有防雨措施。',
+      '临时用电设施有漏电保护器，移动工具、手持式电动工具逐个配置漏电保护器和电源开关。'
+    ],
+    approvals: [
+      { node: '项目实施部门领导审批意见', level: '' },
+      { node: '设备技术部领导审批意见（现场接线）', level: '' },
+      { node: '公司分管技术领导审批意见（变电所接线）', level: '' }
+    ],
+    confirmLabel: '设备技术部管理人员现场确认',
+    actualTimeLabel: '实际作业时间',
+    notes: [
+      '此许可证有效期为 15 天，特殊情况不应超过 30 天，由项目实施部门保存',
+      '关联危险作业许可证号'
+    ]
+  }
+};
+
+/** 公共字段（所有类型共有） */
+const COMMON_FIELDS = [
+  { key: 'applyUser', label: '申请人员', auto: true },
+  { key: 'applyDept', label: '所属部门', auto: true },
+  { key: 'leader', label: '作业负责人', required: true },
+  { key: 'guardian', label: '作业监护人', required: true },
+  { key: 'contractor', label: '施工单位', required: true }
+];
+
+/** 气体检测记录表字段（有限空间专用） */
+const GAS_DETECTION_COLUMNS = ['硫化氢（4ppm以下）', '一氧化碳（100ppm以下）', '氧气（19.5%-23.5%）', '可燃气（20% LEL以下）'];
+</script>
+  <script>
+    const typeSelect = document.getElementById('permitType');
+    const dynamicForm = document.getElementById('dynamicForm');
+    const typeHint = document.getElementById('typeHint');
+    const applyName = document.getElementById('applyName');
+
+    // 初始化作业类型下拉
+    Object.entries(PERMIT_TYPES).forEach(([key, cfg]) => {
+      const opt = document.createElement('option');
+      opt.value = key;
+      opt.textContent = cfg.name;
+      typeSelect.appendChild(opt);
+    });
+
+    // URL 参数预选类型
+    const urlType = new URLSearchParams(location.search).get('type');
+    if (urlType && PERMIT_TYPES[urlType]) typeSelect.value = urlType;
+
+    const PERSON_OPTIONS = [
+      { value: 'wangqiang', label: '王强' },
+      { value: 'qianshifu', label: '钱师傅' },
+      { value: 'zhaogong', label: '赵工' },
+      { value: 'liming', label: '李明' },
+      { value: 'sunwei', label: '孙伟' },
+      { value: 'zhoujie', label: '周杰' }
+    ];
+
+    function fieldHtml(label, required, inputHtml, full) {
+      return `<div class="pc-form-item${full ? ' full' : ''}">
+        <label class="pc-form-label">${required ? '<span class="req">*</span>' : ''}${label}</label>
+        ${inputHtml}
+      </div>`;
+    }
+
+    function multiSelectHtml(id, placeholder, defaultValues = []) {
+      const options = PERSON_OPTIONS.map(p => {
+        const checked = defaultValues.includes(p.value) ? ' checked' : '';
+        return `<label class="pc-multiselect-option"><input type="checkbox" value="${p.value}" data-label="${p.label}"${checked}> ${p.label}</label>`;
+      }).join('');
+      return `<div class="pc-multiselect${defaultValues.length ? ' has-value' : ''}" data-id="${id}">
+        <div class="pc-multiselect-trigger" tabindex="0">
+          <span class="pc-multiselect-placeholder">${placeholder}</span>
+          <span class="pc-multiselect-tags"></span>
+          <i class="fa-solid fa-chevron-down pc-multiselect-arrow"></i>
+        </div>
+        <div class="pc-multiselect-panel">${options}</div>
+      </div>`;
+    }
+
+    function initMultiselects() {
+      document.querySelectorAll('.pc-multiselect').forEach(el => {
+        const trigger = el.querySelector('.pc-multiselect-trigger');
+        const panel = el.querySelector('.pc-multiselect-panel');
+        const tagsEl = el.querySelector('.pc-multiselect-tags');
+
+        function renderTags() {
+          const checked = panel.querySelectorAll('input:checked');
+          tagsEl.innerHTML = Array.from(checked).map(input =>
+            `<span class="pc-multiselect-tag" data-value="${input.value}">${input.dataset.label}<i class="fa-solid fa-xmark"></i></span>`
+          ).join('');
+          el.classList.toggle('has-value', checked.length > 0);
+        }
+
+        trigger.addEventListener('click', e => {
+          e.stopPropagation();
+          document.querySelectorAll('.pc-multiselect.open').forEach(m => {
+            if (m !== el) m.classList.remove('open');
+          });
+          el.classList.toggle('open');
+        });
+
+        panel.addEventListener('click', e => e.stopPropagation());
+        panel.querySelectorAll('input').forEach(input => {
+          input.addEventListener('change', renderTags);
+        });
+
+        tagsEl.addEventListener('click', e => {
+          const tag = e.target.closest('.pc-multiselect-tag');
+          if (!tag) return;
+          const input = panel.querySelector(`input[value="${tag.dataset.value}"]`);
+          if (input) {
+            input.checked = false;
+            renderTags();
+          }
+        });
+
+        renderTags();
+      });
+    }
+
+    if (!window._pcMultiselectBound) {
+      window._pcMultiselectBound = true;
+      document.addEventListener('click', () => {
+        document.querySelectorAll('.pc-multiselect.open').forEach(el => el.classList.remove('open'));
+      });
+    }
+
+    function renderPermitForm() {
+      const type = typeSelect.value;
+      const cfg = PERMIT_TYPES[type];
+      typeHint.textContent = `当前填写：${cfg.licenseTitle} — 字段与《危险作业票》模板一致，切换作业类型将展示不同内容。`;
+      applyName.placeholder = `${cfg.name}申请（示例）`;
+      if (!applyName.value) applyName.value = `${cfg.name}申请`;
+
+      let html = '';
+
+      // 一、公共信息
+      html += `<div class="pc-form-section"><div class="pc-form-section-title">基本信息（公共字段）</div><div class="pc-form-grid">`;
+      html += fieldHtml('申请人员', false, `<input class="pc-form-input" value="张敏" readonly>`);
+      html += fieldHtml('所属部门', false, `<input class="pc-form-input" value="安全环保部" readonly>`);
+      if (cfg.contentLabel) {
+        html += fieldHtml(cfg.contentLabel, true, `<input class="pc-form-input" placeholder="请输入${cfg.contentLabel}">`);
+      }
+      if (cfg.locationLabel) {
+        html += fieldHtml(cfg.locationLabel, true, `<input class="pc-form-input" placeholder="请输入${cfg.locationLabel}">`);
+      }
+      html += fieldHtml('作业负责人', true, multiSelectHtml('leader', '请选择作业负责人（可多选）', ['wangqiang']));
+      html += fieldHtml('作业监护人', true, multiSelectHtml('guardian', '请选择作业监护人（可多选）', ['qianshifu', 'liming']));
+      html += fieldHtml('施工单位', true, `<input class="pc-form-input" placeholder="请输入施工单位">`);
+      html += `</div></div>`;
+
+      // 二、类型特有字段
+      if (cfg.extraFields || cfg.levelLabel || cfg.workersLabel) {
+        html += `<div class="pc-form-section"><div class="pc-form-section-title">${cfg.name}特有信息</div><div class="pc-form-grid">`;
+        if (cfg.extraFields) {
+          cfg.extraFields.forEach(f => {
+            const inp = f.textarea
+              ? `<textarea class="pc-form-textarea" placeholder="请输入${f.label}"></textarea>`
+              : `<input class="pc-form-input" placeholder="请输入${f.label}">`;
+            html += fieldHtml(f.label, f.required, inp, f.full);
+          });
+        }
+        if (cfg.levelLabel) {
+          let radios = cfg.levels.map((lv, i) =>
+            `<label><input type="radio" name="level" value="${lv.value}"${i === 0 ? ' checked' : ''}> ${lv.label}</label>`
+          ).join('');
+          html += fieldHtml(cfg.levelLabel, true, `<div class="pc-radio-group">${radios}</div>`, true);
+        }
+        if (cfg.workersLabel) {
+          html += fieldHtml(cfg.workersLabel, true,
+            `<textarea class="pc-form-textarea" placeholder="填写人员姓名及证书编号，多人换行"></textarea>`, true);
+        }
+        html += `</div></div>`;
+      }
+
+      // 三、计划作业时间
+      html += `<div class="pc-form-section"><div class="pc-form-section-title">${cfg.planTimeLabel}</div>
+        <div class="pc-time-range">
+          <span>自</span>
+          <input class="pc-form-input" type="datetime-local" value="2026-07-08T09:00">
+          <span>至</span>
+          <input class="pc-form-input" type="datetime-local" value="2026-07-08T17:00">
+          <span>止</span>
+        </div></div>`;
+
+      // 四、风险辨识
+      html += `<div class="pc-form-section"><div class="pc-form-section-title">风险辨识结果</div>
+        <div class="pc-checkbox-group">`;
+      cfg.risks.forEach(r => {
+        html += `<label><input type="checkbox" checked> ${r}</label>`;
+      });
+      html += `<label><input type="checkbox"> 其他：<input class="pc-form-input" style="width:120px;height:28px;display:inline-block;" placeholder="补充"></label>`;
+      html += `</div></div>`;
+
+      // 五、安全措施
+      html += `<div class="pc-form-section"><div class="pc-form-section-title">安全措施（作业负责人确认：涉及 / 不涉及）</div>
+        <table class="pc-measure-table"><thead><tr>
+          <th class="col-seq">序号</th><th>安全措施</th><th class="col-confirm">是否涉及</th>
+        </tr></thead><tbody>`;
+      cfg.measures.forEach((m, i) => {
+        html += `<tr><td class="col-seq">${i + 1}</td><td>${m}</td><td class="col-confirm">
+          <label style="margin-right:12px;"><input type="radio" name="m${i}" checked> 涉及</label>
+          <label><input type="radio" name="m${i}"> 不涉及</label>
+        </td></tr>`;
+      });
+      html += `<tr><td class="col-seq">${cfg.measures.length + 1}</td><td>
+        <input class="pc-form-input" placeholder="其他安全措施（选填）" style="width:100%;"></td><td></td></tr>`;
+      html += `</tbody></table></div>`;
+
+      // 六、有限空间 — 气体检测记录表
+      if (cfg.hasGasDetection) {
+        html += `<div class="pc-form-section"><div class="pc-form-section-title">有毒有害气体检测记录表</div>
+          <div class="pc-form-item" style="margin-bottom:12px;">
+            <label class="pc-form-label">开始通风时间</label>
+            <input class="pc-form-input" type="datetime-local" style="max-width:280px;">
+          </div>
+          <table class="pc-gas-table"><thead><tr>
+            <th>序号</th><th>检测时间</th>`;
+        GAS_DETECTION_COLUMNS.forEach(c => { html += `<th>${c}</th>`; });
+        html += `<th>作业监护人</th><th>作业负责人</th></tr></thead><tbody>`;
+        for (let i = 1; i <= 3; i++) {
+          html += `<tr><td>${i}</td><td><input class="pc-form-input" type="datetime-local" style="width:140px;height:28px;"></td>`;
+          GAS_DETECTION_COLUMNS.forEach(() => {
+            html += `<td><label><input type="radio" name="g${i}" checked> 正常</label> <label><input type="radio" name="g${i}b"> 不正常</label></td>`;
+          });
+          html += `<td><input class="pc-form-input" style="width:60px;height:28px;"></td><td><input class="pc-form-input" style="width:60px;height:28px;"></td></tr>`;
+        }
+        html += `</tbody></table>
+          <div style="font-size:12px;color:var(--pc-text-muted);margin-top:8px;">注：检测标准为参考值，具体以气体检测仪设定值为准。</div>
+        </div>`;
+      }
+
+      // 七、附件
+      html += `<div class="pc-form-section"><div class="pc-form-section-title">附件</div>
+        <button class="pc-btn" type="button"><i class="fa-solid fa-upload"></i> 上传附件</button>
+        <span style="font-size:12px;color:var(--pc-text-muted);margin-left:8px;">动土作业需上传简图；其他类型可上传现场照片等</span>
+      </div>`;
+
+      dynamicForm.innerHTML = html;
+      initMultiselects();
+    }
+
+    function submitForm() {
+      const type = typeSelect.value;
+      location.href = `pc_危险作业管理_申请_detail.html?type=${type}`;
+    }
+
+    renderPermitForm();
+  </script>
+</body>
+</html>

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>物资管理系统 · 原型全局总入口</title>
+  <base id="wms-base" href="./" />
+  <script>
+    (function () {
+      var path = location.pathname;
+      var base = path.endsWith('/')
+        ? path
+        : (/\.[a-z0-9]+$/i.test((path.split('/').pop() || ''))
+          ? path.replace(/\/[^/]*$/, '/')
+          : path + '/');
+      document.getElementById('wms-base').href = base;
+    })();
+  </script>
+  <link rel="stylesheet" href="css/tailwind.css" />
+  <link rel="stylesheet" href="css/custom.css" />
+  <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css" />
+</head>
+<body class="wms-portal-body">
+  <div class="wms-portal wms-portal--global">
+    <header class="wms-portal-header">
+      <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 text-lg font-bold text-white shadow-lg">W</div>
+      <div>
+        <h1 class="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">物资管理系统 · 原型仓库</h1>
+        <p class="mt-1 text-sm text-slate-500">黄冈武穴 WMS · GitHub Pages 静态发布总入口</p>
+      </div>
+    </header>
+
+    <p class="wms-portal-desc">
+      <strong>产品需求文档以最终版为准</strong>（功能迭代取最新口径，不再按多份 PRD 分册交付）。
+      下方表格仅为历史原型对照入口。
+      部署地址建议带尾部斜杠访问：<code class="rounded bg-white/80 px-1.5 py-0.5 text-xs ring-1 ring-slate-200">https://liaoliao66.github.io/wms/</code>
+    </p>
+
+    <div class="card mb-6 overflow-hidden rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80">
+      <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">产品需求文档（最终版）</p>
+      <p class="mt-1 text-sm text-slate-600">合并计划采购分流、计划物资、台账待办、库内盘点与库外盘点后的唯一 PRD。</p>
+      <div class="mt-3 flex flex-wrap gap-4 text-sm">
+        <a href="../docs/prd.html" class="font-medium text-slate-900 hover:underline">浏览器阅读</a>
+        <a href="../docs/prd.md" class="text-slate-500 hover:underline">prd.md</a>
+        <a href="../docs/物资仓库管理系统PRD-最终版.docx" class="text-slate-500 hover:underline">Word</a>
+      </div>
+    </div>
+
+    <div class="card mb-6 overflow-hidden rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80">
+      <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">用户操作手册</p>
+      <p class="mt-1 text-sm text-slate-600">按台州 S2 用户手册体例编写，配原型界面截图，覆盖计划、采购、仓储、盘点等操作步骤。</p>
+      <div class="mt-3 flex flex-wrap gap-4 text-sm">
+        <a href="../docs/物资仓库管理系统用户手册_20260910.docx" class="font-medium text-slate-900 hover:underline">下载 Word</a>
+      </div>
+    </div>
+
+    <div class="wms-version-table-wrap card overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/80">
+      <table class="wms-version-table min-w-full text-sm">
+        <thead class="bg-slate-50/90 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <tr>
+            <th class="px-4 py-3 whitespace-nowrap">版本号</th>
+            <th class="px-4 py-3">版本迭代说明</th>
+            <th class="px-4 py-3 whitespace-nowrap">PC 端原型入口</th>
+            <th class="px-4 py-3 whitespace-nowrap">独立 App 原型入口</th>
+            <th class="px-4 py-3 whitespace-nowrap">企微 H5 原型入口</th>
+            <th class="px-4 py-3 whitespace-nowrap">对应版本 PRD</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <tr class="hover:bg-slate-50/80">
+            <td class="px-4 py-4 font-mono font-medium text-slate-900 whitespace-nowrap">v1.0.0</td>
+            <td class="px-4 py-4 text-slate-600 leading-relaxed">
+              首版基础业务：采购、验收、出入库、台账、供应商与基础配置。盘点能力已拆至后续版本。
+            </td>
+            <td class="px-4 py-4 whitespace-nowrap">
+              <a href="versions/v1.0.0/index.html#pc" class="text-slate-900 font-medium hover:underline">进入 v1.0.0 PC</a>
+            </td>
+            <td class="px-4 py-4 whitespace-nowrap text-slate-400">—</td>
+            <td class="px-4 py-4 whitespace-nowrap text-slate-400">—</td>
+            <td class="px-4 py-4 whitespace-nowrap">
+              <a href="versions/v1.0.0/pages/prd.html" class="mr-3 text-slate-900 font-medium hover:underline">浏览器阅读</a>
+              <a href="../docs/versions/v1.0.0/prd.md" class="text-slate-500 hover:underline">prd.md</a>
+            </td>
+          </tr>
+          <tr class="hover:bg-slate-50/80">
+            <td class="px-4 py-4 font-mono font-medium text-slate-900 whitespace-nowrap">v1.0.1</td>
+            <td class="px-4 py-4 text-slate-600 leading-relaxed">
+              <strong>计划采购分流补丁</strong>（相对 v1.0.0）：急件计划→物资采购→供货验收；一般计划→待采→采购申请→物资采购→供货验收；均可领用；物资采购无手工新增。
+            </td>
+            <td class="px-4 py-4 whitespace-nowrap">
+              <a href="versions/v1.0.1/index.html#pc" class="text-slate-900 font-medium hover:underline">进入 v1.0.1 PC</a>
+            </td>
+            <td class="px-4 py-4 whitespace-nowrap text-slate-400">—</td>
+            <td class="px-4 py-4 whitespace-nowrap text-slate-400">—</td>
+            <td class="px-4 py-4 whitespace-nowrap">
+              <a href="versions/v1.0.1/pages/prd.html" class="mr-3 text-slate-900 font-medium hover:underline">浏览器阅读</a>
+              <a href="../docs/versions/v1.0.1/prd.md" class="text-slate-500 hover:underline">prd.md</a>
+            </td>
+          </tr>
+          <tr class="hover:bg-slate-50/80">
+            <td class="px-4 py-4 font-mono font-medium text-slate-900 whitespace-nowrap">v1.1.0</td>
+            <td class="px-4 py-4 text-slate-600 leading-relaxed">
+              <strong>库外盘点</strong>：PC 计划/进度/报告 + 企微 H5 领用人确认；固资转派、类资产多地点；状态草稿→盘点中→已结束。
+            </td>
+            <td class="px-4 py-4 whitespace-nowrap">
+              <a href="versions/v1.1.0/index.html#pc" class="text-slate-900 font-medium hover:underline">进入 v1.1.0 PC</a>
+            </td>
+            <td class="px-4 py-4 whitespace-nowrap text-slate-400">—</td>
+            <td class="px-4 py-4 whitespace-nowrap">
+              <a href="versions/v1.1.0/index.html#wecom" class="text-slate-900 font-medium hover:underline">进入 v1.1.0 企微 H5</a>
+            </td>
+            <td class="px-4 py-4 whitespace-nowrap">
+              <a href="versions/v1.1.0/pages/prd.html" class="mr-3 text-slate-900 font-medium hover:underline">浏览器阅读</a>
+              <a href="../docs/versions/v1.1.0/prd.md" class="text-slate-500 hover:underline">prd.md</a>
+            </td>
+          </tr>
+          <tr class="hover:bg-slate-50/80">
+            <td class="px-4 py-4 font-mono font-medium text-slate-900 whitespace-nowrap">v1.2.0</td>
+            <td class="px-4 py-4 text-slate-600 leading-relaxed">
+              <strong>库内（库场）盘点</strong>：PC 计划/任务/差异/调整 + 独立 App 扫码盘点与账外登记。
+            </td>
+            <td class="px-4 py-4 whitespace-nowrap">
+              <a href="versions/v1.2.0/index.html#pc" class="text-slate-900 font-medium hover:underline">进入 v1.2.0 PC</a>
+            </td>
+            <td class="px-4 py-4 whitespace-nowrap">
+              <a href="versions/v1.2.0/index.html#app" class="text-slate-900 font-medium hover:underline">进入 v1.2.0 App</a>
+            </td>
+            <td class="px-4 py-4 whitespace-nowrap text-slate-400">—</td>
+            <td class="px-4 py-4 whitespace-nowrap">
+              <a href="versions/v1.2.0/pages/prd.html" class="mr-3 text-slate-900 font-medium hover:underline">浏览器阅读</a>
+              <a href="../docs/versions/v1.2.0/prd.md" class="text-slate-500 hover:underline">prd.md</a>
+            </td>
+          </tr>
+          <tr class="hover:bg-slate-50/80">
+            <td class="px-4 py-4 font-mono font-medium text-slate-900 whitespace-nowrap">v2.0.0</td>
+            <td class="px-4 py-4 text-slate-600 leading-relaxed">
+              <strong>物资清单多规格</strong>：规格单独成列（不写入物资编码后缀），各规格固定单价；历史记录保留不动（PC 列表/表单/详情）。
+            </td>
+            <td class="px-4 py-4 whitespace-nowrap">
+              <a href="versions/v2.0.0/index.html#pc" class="text-slate-900 font-medium hover:underline">进入 v2.0.0 PC</a>
+            </td>
+            <td class="px-4 py-4 whitespace-nowrap text-slate-400">—</td>
+            <td class="px-4 py-4 whitespace-nowrap text-slate-400">—</td>
+            <td class="px-4 py-4 whitespace-nowrap">
+              <a href="versions/v2.0.0/index.html" class="mr-3 text-slate-900 font-medium hover:underline">版本门户</a>
+              <a href="../docs/versions/v2.0.0/prd.md" class="text-slate-500 hover:underline">prd.md</a>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="wms-portal-links mt-8">
+      <a href="versions/v1.0.0/index.html" class="wms-portal-link">
+        <i class="fa-solid fa-layer-group"></i>
+        <span>v1.0.0 版本门户</span>
+        <span class="text-slate-400">基础业务 PC</span>
+      </a>
+      <a href="versions/v1.0.1/index.html" class="wms-portal-link">
+        <i class="fa-solid fa-code-branch"></i>
+        <span>v1.0.1 计划分流</span>
+        <span class="text-slate-400">PRD 可读 · 原型待确认</span>
+      </a>
+      <a href="versions/v1.1.0/index.html" class="wms-portal-link">
+        <i class="fa-solid fa-clipboard-list"></i>
+        <span>v1.1.0 库外盘点</span>
+        <span class="text-slate-400">PC / 企微 H5</span>
+      </a>
+      <a href="versions/v1.2.0/index.html" class="wms-portal-link">
+        <i class="fa-solid fa-warehouse"></i>
+        <span>v1.2.0 库内盘点</span>
+        <span class="text-slate-400">PC / App</span>
+      </a>
+      <a href="versions/v2.0.0/index.html" class="wms-portal-link">
+        <i class="fa-solid fa-layer-group"></i>
+        <span>v2.0.0 多规格清单</span>
+        <span class="text-slate-400">PC 物资清单</span>
+      </a>
+      <a href="versions/v1.0.0/pages/pc_home.html" class="wms-portal-link">
+        <i class="fa-solid fa-gauge-high"></i>
+        <span>PC 工作台</span>
+        <span class="text-slate-400">v1.0.0</span>
+      </a>
+    </div>
+  </div>
+</body>
+</html>

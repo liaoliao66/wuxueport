@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>武港联投 · 单机作业量统计 · 原型总入口</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    .ver-card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .ver-card:hover {
+      border-color: #99f6e4;
+      box-shadow: 0 8px 24px rgba(15, 118, 110, 0.08);
+    }
+    .btn-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      color: #0f766e;
+      font-weight: 500;
+    }
+    .btn-link:hover { text-decoration: underline; }
+    .btn-muted { color: #64748b; font-weight: 400; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <main class="max-w-5xl mx-auto px-6 py-10">
+    <header class="mb-8">
+      <p class="text-xs font-medium tracking-wide text-teal-700 uppercase">原型总入口 · 请先选择版本</p>
+      <h1 class="mt-2 text-2xl font-semibold tracking-tight">武港联投 · 每日每班单机作业量统计</h1>
+      <p class="mt-2 text-sm text-slate-600">多版本并排列出。进入后分别浏览对应原型与 PRD，互不混用。</p>
+    </header>
+
+    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <!-- v2.0.0 -->
+      <section class="ver-card p-6 flex flex-col border-teal-100">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="text-xs text-slate-500">版本</div>
+            <h2 class="text-xl font-semibold text-slate-900 mt-0.5">v2.0.0</h2>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-teal-50 text-teal-800">预报 + 调度 · 最新</span>
+        </div>
+        <p class="mt-4 text-sm text-slate-600 leading-relaxed flex-1">
+          船舶预报（PC + 企微 H5）与船舶调度（仅 PC）。确报后自动进入未入港，调度闭环为靠泊、开工、完工、离泊。
+        </p>
+        <ul class="mt-5 space-y-3 text-sm">
+          <li>
+            <a class="btn-link" href="versions/v2.0.0/index.html">
+              <i class="fa-solid fa-desktop"></i>PC 原型
+            </a>
+          </li>
+          <li>
+            <a class="btn-link" href="versions/v2.0.0/index-wecom.html">
+              <i class="fa-solid fa-mobile-screen"></i>企微 H5 原型
+            </a>
+          </li>
+          <li>
+            <a class="btn-link" href="../docs/versions/v2.0.0/prd.html">
+              <i class="fa-solid fa-file-lines"></i>查看 PRD
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <!-- v1.3.0 -->
+      <section class="ver-card p-6 flex flex-col">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="text-xs text-slate-500">版本</div>
+            <h2 class="text-xl font-semibold text-slate-900 mt-0.5">v1.3.0</h2>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">历史版本</span>
+        </div>
+        <p class="mt-4 text-sm text-slate-600 leading-relaxed flex-1">
+          PC：船舶交接单、船舶作业对比；效率双口径；开班日至次日 08:00。企微 H5：船舶交接单（列表/新建/编辑/删除 + 语音一句回填）。
+        </p>
+        <ul class="mt-5 space-y-3 text-sm">
+          <li>
+            <a class="btn-link" href="versions/v1.3.0/index.html">
+              <i class="fa-solid fa-desktop"></i>进入 v1.3.0 PC 原型
+            </a>
+          </li>
+          <li>
+            <a class="btn-link" href="versions/v1.3.0/index-wecom.html">
+              <i class="fa-solid fa-mobile-screen"></i>进入 v1.3.0 企微 H5
+            </a>
+          </li>
+          <li>
+            <a class="btn-link" href="../docs/versions/v1.3.0/prd.html">
+              <i class="fa-solid fa-file-lines"></i>查看 PRD
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <!-- v1.2.0 -->
+      <section class="ver-card p-6 flex flex-col">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="text-xs text-slate-500">版本</div>
+            <h2 class="text-xl font-semibold text-slate-900 mt-0.5">v1.2.0</h2>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">效率增强</span>
+        </div>
+        <p class="mt-4 text-sm text-slate-600 leading-relaxed flex-1">
+          PC：司机效率 / 作业统计 / 船舶效率（审核筛选 · 效率智能机器人 · 问句枚举）+ <strong>推送配置</strong>（保留时段推送 · 日/周/月周期汇总 · 企微群名称+地址添加）。
+        </p>
+        <ul class="mt-5 space-y-3 text-sm">
+          <li>
+            <a class="btn-link" href="versions/v1.2.0/index.html">
+              <i class="fa-solid fa-desktop"></i>进入 v1.2.0 PC 原型
+            </a>
+          </li>
+          <li class="text-slate-400 text-xs">企微 H5：—（见 v1.1.0）</li>
+          <li>
+            <a class="btn-link btn-muted" href="../docs/versions/v1.2.0/prd.html">
+              <i class="fa-regular fa-file-lines"></i>查看 v1.2.0 PRD
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <!-- v1.0.0 -->
+      <section class="ver-card p-6 flex flex-col">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="text-xs text-slate-500">版本</div>
+            <h2 class="text-xl font-semibold text-slate-900 mt-0.5">v1.0.0</h2>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">全量 PC</span>
+        </div>
+        <p class="mt-4 text-sm text-slate-600 leading-relaxed flex-1">
+          PC 端全量能力：工班作业、作业效率分析、船舶与调度、系统配置（含企微推送配置）。
+        </p>
+        <ul class="mt-5 space-y-3 text-sm">
+          <li>
+            <a class="btn-link" href="versions/v1.0.0/index.html">
+              <i class="fa-solid fa-desktop"></i>进入全量 PC 原型
+            </a>
+          </li>
+          <li class="text-slate-400 text-xs">独立 App：—</li>
+          <li class="text-slate-400 text-xs">企微 H5：本版无（见 v1.1.0）</li>
+          <li>
+            <a class="btn-link btn-muted" href="../docs/versions/v1.0.0/prd.html">
+              <i class="fa-regular fa-file-lines"></i>查看 v1.0.0 PRD
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <!-- v1.1.0 -->
+      <section class="ver-card p-6 flex flex-col">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="text-xs text-slate-500">版本</div>
+            <h2 class="text-xl font-semibold text-slate-900 mt-0.5">v1.1.0</h2>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-teal-50 text-teal-800">企微 H5 + 本版 PC</span>
+        </div>
+        <p class="mt-4 text-sm text-slate-600 leading-relaxed flex-1">
+          企微 H5 轻量填报；本版 PC 含工班 / 作业记录 / 停工。开班日近 8 天；小时推送后可改，提交前须全推。
+        </p>
+        <ul class="mt-5 space-y-3 text-sm">
+          <li>
+            <a class="btn-link" href="versions/v1.1.0/index.html">
+              <i class="fa-solid fa-mobile-screen"></i>进入企微 H5
+            </a>
+          </li>
+          <li>
+            <a class="btn-link" href="versions/v1.1.0/index-pc.html">
+              <i class="fa-solid fa-desktop"></i>进入本版 PC
+            </a>
+          </li>
+          <li class="text-slate-400 text-xs">独立 App：—</li>
+          <li>
+            <a class="btn-link btn-muted" href="../docs/versions/v1.1.0/prd.html">
+              <i class="fa-regular fa-file-lines"></i>查看 v1.1.0 PRD
+            </a>
+          </li>
+        </ul>
+      </section>
+    </div>
+
+    <p class="mt-8 text-xs text-slate-500">
+      本地预览建议使用静态服务打开本页。单版本入口：
+      <a class="text-teal-700 hover:underline" href="versions/v2.0.0/index.html">v2.0.0</a>
+      ·
+      <a class="text-teal-700 hover:underline" href="versions/v1.3.0/index.html">v1.3.0</a>
+      ·
+      <a class="text-teal-700 hover:underline" href="versions/v1.2.0/index.html">v1.2.0</a>
+      ·
+      <a class="text-teal-700 hover:underline" href="versions/v1.0.0/index.html">v1.0.0</a>
+      ·
+      <a class="text-teal-700 hover:underline" href="versions/v1.1.0/index.html">v1.1.0 企微</a>
+      ·
+      <a class="text-teal-700 hover:underline" href="versions/v1.1.0/index-pc.html">v1.1.0 PC</a>
+    </p>
+  </main>
+</body>
+</html>
