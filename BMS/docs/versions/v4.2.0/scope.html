@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>经营管理系统 · V4.2.0 范围说明阅读页</title>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --slate-50: #f8fafc;
+      --slate-100: #f1f5f9;
+      --slate-200: #e2e8f0;
+      --slate-300: #cbd5e1;
+      --slate-400: #94a3b8;
+      --slate-500: #64748b;
+      --slate-600: #475569;
+      --slate-700: #334155;
+      --slate-800: #1e293b;
+      --slate-900: #0f172a;
+      --toc-w: 260px;
+      --content-max: 940px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--slate-50);
+      color: var(--slate-800);
+      line-height: 1.7;
+    }
+    .layout { display: flex; min-height: 100vh; }
+    .toc {
+      position: sticky;
+      top: 0;
+      align-self: flex-start;
+      width: var(--toc-w);
+      flex-shrink: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--slate-900);
+      color: var(--slate-200);
+      padding: 20px 14px 32px;
+      border-right: 1px solid var(--slate-800);
+    }
+    .toc-brand {
+      font-size: 12px;
+      color: var(--slate-400);
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+    .toc-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #fff;
+      margin: 0 0 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--slate-700);
+    }
+    .toc nav a {
+      display: block;
+      color: var(--slate-300);
+      text-decoration: none;
+      font-size: 13px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      margin-bottom: 2px;
+      line-height: 1.4;
+    }
+    .toc nav a:hover { background: var(--slate-800); color: #fff; }
+    .toc nav a.active { background: var(--slate-700); color: #fff; }
+    .toc nav a.l2 { padding-left: 22px; font-size: 12px; color: var(--slate-400); }
+    .toc nav a.l3 { padding-left: 34px; font-size: 12px; color: var(--slate-500); }
+    .main-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+      min-width: 0;
+      padding: 28px 24px 64px;
+    }
+    .main {
+      max-width: var(--content-max);
+      margin: 0 auto;
+      background: #fff;
+      border: 1px solid var(--slate-200);
+      border-radius: 12px;
+      padding: 36px 40px 48px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .status {
+      color: var(--slate-500);
+      font-size: 14px;
+      padding: 24px;
+      text-align: center;
+    }
+    .status.error { color: #b91c1c; }
+    #content h1 {
+      font-size: 1.75rem;
+      color: var(--slate-900);
+      margin: 0 0 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--slate-200);
+    }
+    #content h2 {
+      font-size: 1.35rem;
+      color: var(--slate-900);
+      margin: 2rem 0 0.85rem;
+      padding-top: 0.5rem;
+      scroll-margin-top: 16px;
+    }
+    #content h3 {
+      font-size: 1.1rem;
+      color: var(--slate-800);
+      margin: 1.5rem 0 0.6rem;
+      scroll-margin-top: 16px;
+    }
+    #content h4 {
+      font-size: 1rem;
+      color: var(--slate-700);
+      margin: 1.25rem 0 0.5rem;
+      scroll-margin-top: 16px;
+    }
+    #content p { margin: 0.65rem 0; }
+    #content ul, #content ol { margin: 0.5rem 0 0.5rem 1.25rem; padding: 0; }
+    #content li { margin: 0.25rem 0; }
+    #content a { color: var(--slate-700); text-decoration: underline; text-underline-offset: 2px; }
+    #content a:hover { color: var(--slate-900); }
+    #content hr {
+      border: none;
+      border-top: 1px solid var(--slate-200);
+      margin: 1.75rem 0;
+    }
+    #content blockquote {
+      margin: 1rem 0;
+      padding: 0.75rem 1rem;
+      border-left: 3px solid var(--slate-400);
+      background: var(--slate-100);
+      color: var(--slate-600);
+      border-radius: 0 8px 8px 0;
+    }
+    #content blockquote p { margin: 0.35rem 0; }
+    #content table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      margin: 1rem 0;
+      overflow-x: auto;
+      display: block;
+    }
+    #content thead { background: var(--slate-100); }
+    #content th, #content td {
+      border: 1px solid var(--slate-200);
+      padding: 0.55rem 0.75rem;
+      text-align: left;
+      vertical-align: top;
+      color: var(--slate-700);
+    }
+    #content th {
+      font-weight: 600;
+      color: var(--slate-800);
+      white-space: nowrap;
+    }
+    #content tbody tr:nth-child(even) { background: var(--slate-50); }
+    #content code {
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 0.86em;
+      background: var(--slate-100);
+      color: var(--slate-700);
+      padding: 0.1em 0.35em;
+      border-radius: 4px;
+      border: 1px solid var(--slate-200);
+    }
+    #content pre {
+      background: var(--slate-800);
+      color: var(--slate-100);
+      padding: 1rem 1.15rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      margin: 1rem 0;
+      border: 1px solid var(--slate-700);
+    }
+    #content pre code {
+      background: transparent;
+      border: none;
+      color: inherit;
+      padding: 0;
+      font-size: 0.85rem;
+    }
+    #content .mermaid {
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: 8px;
+      padding: 1rem;
+      margin: 1rem 0;
+      overflow-x: auto;
+      text-align: center;
+    }
+    .footer-note {
+      margin-top: 2rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--slate-200);
+      font-size: 12px;
+      color: var(--slate-400);
+    }
+    @media (max-width: 900px) {
+      .layout { flex-direction: column; }
+      .toc {
+        position: relative;
+        width: 100%;
+        height: auto;
+        max-height: 42vh;
+      }
+      .main { padding: 24px 18px 36px; border-radius: 0; border-left: none; border-right: none; }
+      .main-wrap { padding: 0 0 48px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="toc" id="toc">
+      <div class="toc-brand">BMS · v4.2.0</div>
+      <h2 class="toc-title">文档目录</h2>
+      <nav id="toc-nav" aria-label="目录导航">
+        <p style="font-size:12px;color:#94a3b8;padding:0 10px;">加载中…</p>
+      </nav>
+    </aside>
+    <div class="main-wrap">
+      <article class="main">
+        <div id="status" class="status">正在加载范围说明…</div>
+        <div id="content" hidden></div>
+        <p class="footer-note" id="footer-note" hidden>本文档由 <code>scope.md</code> 渲染生成 · 经营管理系统</p>
+      </article>
+    </div>
+  </div>
+<textarea id="scope-src" hidden># V4.2.0 版本范围
+
+| 项目 | 内容 |
+| --- | --- |
+| 版本 | v4.2.0 |
+| 基线 | **继承 v4.0.0 经营闭环** + **纳入 v4.1.0 企微推送** |
+| 定位 | 完整交付本版经营闭环：周月报按一级部门计划填报；AI 总结按计划下任务起草；计划/任务详情重排；整体任务更名；任务填写与详情点击优化 |
+| 主 PRD | [`prd.html`](./prd.html)（阅读页） / [`prd.md`](./prd.md) |
+| 阅读页 | [`scope.html`](./scope.html) |
+| 原型入口 | [`prototype/versions/v4.2.0/index.html`](../../../prototype/versions/v4.2.0/index.html) |
+
+---
+
+## 本版功能清单
+
+### 结论前置
+
+v4.2.0 只列本版本修改内容。细则以 [`prd.html`](./prd.html) 为准。
+
+| 序号 | 模块 | 变更类型 | 本版本修改内容 | 优先级 |
+| --- | --- | --- | --- | --- |
+| 1 | 任务周报 | 修改 | 填报行改为一级部门计划；公司计划仅作分组；列保持「上周计划 / 上周完成情况 / 本周计划」 | P0 |
+| 2 | 任务月报 | 修改 | 与周报同构；列保持「上月计划 / 上月完成情况 / 本月计划」；按自然月取该月全部符合条件任务 | P0 |
+| 3 | 周报 / 月报 | 修改 | 上周计划、上月计划只读，回显上期已保存的本期计划 | P0 |
+| 4 | 周报 / 月报 | 新增 | 部门长可点「AI 总结」，按一级计划树下挂接任务的时间与状态生成完成情况与本期计划 | P0 |
+| 5 | 周报 / 月报 | 修改 | 完成情况、本期计划失焦自动保存；AI 只辅助起草，生成后须核对 | P0 |
+| 6 | 周报 / 月报 | 修改 | 一级部门计划名称下展示负责人「部门-姓名」；起止时间上下分列；表头不换行 | P0 |
+| 7 | 周报 / 月报 | 修改 | 点计划名称打开计划详情大弹窗 | P0 |
+| 8 | 计划详情 | 修改 | 主体为基本信息 + 计划与任务树 + 催办来往；树节点区分计划与任务；开始、结束时间分列；右侧仅操作日志 | P0 |
+| 9 | 计划详情 | 修改 | 移除跟进记录 | P0 |
+| 10 | 任务详情 | 修改 | 主体顺序为基本信息 → 关联计划 → 下级任务 → 跟进记录 → 催办记录；右侧仅操作日志 | P0 |
+| 11 | 计划详情 / 任务详情 | 修改 | 全站点击计划名称、任务名称，统一打开对应大弹窗 | P0 |
+| 12 | 整体任务 | 修改 | 原「整体任务表」更名为「整体任务」；表头不换行 | P0 |
+| 13 | 部门计划表 | 修改 | 部门长可进入本部门计划树；负责人展示「部门-姓名」 | P0 |
+| 14 | 公司计划表 / 计划管理 | 修改 | 负责人展示「部门-姓名」；表头不换行；点名称打开计划详情 | P0 |
+| 15 | 任务管理 | 修改 | 新建入口拆为「新建计划任务」「新建临时任务」两个并排按钮 | P0 |
+| 16 | 任务管理 | 修改 | 填写弹窗按单列顺序重排：名称 → 创建方式/处理人 → 类型、优先级、起止时间 → 计划归属 → 备注附件 → 创建信息 | P0 |
+| 17 | 任务管理 | 修改 | 任务名称改为顶部整行单行输入框，尺寸与其他字段一致 | P0 |
+| 18 | 任务管理 | 修改 | 填写弹窗全屏按钮紧挨关闭按钮 | P0 |
+| 19 | 任务管理 | 修改 | 状态栏移除「未关闭」；进入页面与重置后默认「未开始」 | P0 |
+| 20 | 任务管理 | 修改 | 点任务名称打开任务详情大弹窗 | P0 |
+| 21 | 弹窗全屏 | 修改 | 业务弹窗支持全屏；Esc 先退出全屏再关闭 | P0 |
+| 22 | 落实驾驶舱 / 我的待办 | 修改 | 填报缺口按部门长 × 本部门一级部门计划计算；点计划/任务名称可打开对应大弹窗 | P0 |
+| 23 | 企微通道 / 消息模板 | 修改 | 继承 v4.1.0 能力；提醒中的「计划」指向一级部门计划，缺口口径与周月报一致 | P0 |
+| 24 | 角色菜单 | 修改 | 经营主表菜单展示「整体任务」；部门长菜单含本部门「部门计划表」 | P0 |
+
+### 场景说明
+
+| 类型 | 要点 |
+| --- | --- |
+| 正常 | 拆一级计划 → 建计划任务或临时任务 → 部门长按一级计划填周月报，可先 AI 总结再改 → 失焦保存 → 点名称查看计划/任务详情 |
+| 边界 | 临时任务可建、可进任务列表，不进入 AI 总结；二级及以下计划不单独作为周月报行；任务管理默认只看「未开始」 |
+| 异常 | 无一级计划则无填报行；AI 取消或失败保留原文；名称为空不可保存任务；无权限单元格只读 |
+
+---
+
+## 结论前置
+
+**v4.2.0 不重做全量经营台**，在 v4.0.0 + v4.1.0 之上交付：
+
+1. 任务周报 / 月报：一级部门计划行；上周/上月计划回显；部门长「AI 总结」按计划树任务的时间与状态生成完成情况与本期计划；失焦自动保存。
+2. 计划详情：基本信息 + 计划与任务树 + 催办来往，右侧操作日志。
+3. 任务详情：基本信息 → 关联计划 → 下级任务 → 跟进记录 → 催办记录，右侧操作日志。
+4. 菜单「整体任务」；列表负责人「部门-姓名」；表头不换行。
+5. 部门长可进入本部门「部门计划表」；含企微通道与消息模板。
+6. 任务管理：计划任务 / 临时任务分按钮新建；填写弹窗重排；名称点击打开大弹窗。
+
+## In Scope（P0）
+
+| 模块 | 说明 |
+| --- | --- |
+| 任务周报 / 月报 | 一级部门计划维度；AI 总结；失焦保存 |
+| 部门计划表 | 部门长本部门可读 |
+| 计划管理 / 计划详情 | 计划与任务树；催办来往；操作日志 |
+| 任务管理 / 任务详情 | 下级任务、跟进、催办、操作日志；新建与填写交互按本版清单 |
+| 整体任务 | 原整体任务表更名 |
+| 继承能力 | v4.0.0 其余菜单与规则；v4.1.0 企微通道 + 消息模板 |
+
+## Out of Scope
+
+| 项 | 说明 |
+| --- | --- |
+| 二级及以下部门计划作填报行 | 不作为周月报行，任务并入一级计划 |
+| 临时任务进入 AI 总结 | 不纳入 |
+| 计划详情跟进记录 | 本版不提供 |
+| 经营一表 / 贡献矩阵等 v4 已剔除项 | 仍不交付 |
+| V5 经营结算子集 | 不纳入本版 |
+
+## 修订
+
+| 日期 | 说明 |
+| --- | --- |
+| 2026-12-15 | 立项 v4.2.0：周月报一级部门计划维度 |
+| 2026-12-16 | 部门长部门计划表；弹窗全屏；演示数据补齐 |
+| 2026-12-21 | 全量重写 PRD；周月报 AI 总结按计划任务汇总；详情与菜单口径对齐原型 |
+| 2026-12-24 | 补本版功能清单；范围说明改为阅读页打开 |
+</textarea>
+<script>
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: "neutral",
+      securityLevel: "loose",
+      flowchart: { htmlLabels: true }
+    });
+
+    function slugify(text) {
+      return String(text)
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, "-")
+        .replace(/[^\w\u4e00-\u9fff\-]/g, "");
+    }
+
+    function buildToc(container, nav) {
+      const heads = container.querySelectorAll("h1, h2, h3, h4");
+      nav.innerHTML = "";
+      const frag = document.createDocumentFragment();
+      heads.forEach(function (h) {
+        if (!h.id) h.id = slugify(h.textContent);
+        const level = parseInt(h.tagName.substring(1), 10);
+        if (level === 1) return;
+        const a = document.createElement("a");
+        a.href = "#" + h.id;
+        a.textContent = h.textContent;
+        a.className = "l" + level;
+        frag.appendChild(a);
+      });
+      if (!frag.childNodes.length) {
+        nav.innerHTML = '<p style="font-size:12px;color:#94a3b8;padding:0 10px;">暂无目录</p>';
+        return;
+      }
+      nav.appendChild(frag);
+    }
+
+    async function renderMermaid(container) {
+      const blocks = container.querySelectorAll("pre code.language-mermaid, pre code.lang-mermaid");
+      let failCount = 0;
+      for (let idx = 0; idx < blocks.length; idx++) {
+        const code = blocks[idx];
+        const pre = code.parentElement;
+        const div = document.createElement("div");
+        div.className = "mermaid";
+        div.textContent = code.textContent;
+        div.setAttribute("data-mermaid-idx", String(idx));
+        pre.replaceWith(div);
+        try {
+          await mermaid.run({ nodes: [div] });
+        } catch (err) {
+          failCount++;
+          const fallback = document.createElement("pre");
+          fallback.className = "mermaid-fallback";
+          fallback.style.cssText = "background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:12px;border-radius:8px;font-size:12px;overflow:auto;white-space:pre-wrap;";
+          fallback.textContent = "流程图渲染失败（不影响正文阅读），源码：\n" + code.textContent;
+          div.replaceWith(fallback);
+          console.warn("Mermaid block " + idx + " failed", err);
+        }
+      }
+      if (failCount) {
+        const note = document.createElement("p");
+        note.className = "footer-note";
+        note.style.color = "#b45309";
+        note.textContent = "部分 Mermaid 流程图未能渲染（共 " + failCount + " 处），正文与表格已正常加载。";
+        container.appendChild(note);
+      }
+    }
+
+    async function renderMarkdown(md) {
+      const status = document.getElementById("status");
+      const content = document.getElementById("content");
+      const nav = document.getElementById("toc-nav");
+      marked.setOptions({ gfm: true, breaks: false });
+      content.innerHTML = marked.parse(md);
+      content.querySelectorAll("h1, h2, h3, h4").forEach(function (h) {
+        if (!h.id) h.id = slugify(h.textContent);
+      });
+      buildToc(content, nav);
+      status.hidden = true;
+      content.hidden = false;
+      document.getElementById("footer-note").hidden = false;
+      await renderMermaid(content);
+    }
+
+    async function loadScope() {
+      const status = document.getElementById("status");
+      const nav = document.getElementById("toc-nav");
+      const embedded = document.getElementById("scope-src");
+      try {
+        if (location.protocol === "file:" && embedded && embedded.value.trim()) {
+          await renderMarkdown(embedded.value);
+          return;
+        }
+        const res = await fetch("./scope.md", { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        await renderMarkdown(await res.text());
+      } catch (err) {
+        if (embedded && embedded.value.trim()) {
+          try {
+            await renderMarkdown(embedded.value);
+            return;
+          } catch (e2) {
+            err = e2;
+          }
+        }
+        status.className = "status error";
+        status.textContent = "范围说明 load failed: " + (err && err.message ? err.message : String(err));
+        nav.innerHTML = '<p style="font-size:12px;color:#94a3b8;padding:0 10px;">load failed</p>';
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', loadScope);
+  </script>
+</body>
+</html>
