@@ -55,7 +55,7 @@
           <div class="cell-bar" id="shipCells"></div>
           <div class="text-[12px] text-slate-400 mt-3 mb-2">港口与航次</div>
           <div class="cell-bar" id="portCells"></div>
-          <div class="text-[12px] text-slate-400 mt-3 mb-2">联系与备注</div>
+          <div class="text-[12px] text-slate-400 mt-3 mb-2">单据信息</div>
           <div class="cell-bar" id="contactCells"></div>
           <div class="text-[12px] text-slate-400 mt-3 mb-2">货物明细</div>
           <div class="cell-bar mb-2" id="cargoHeadCells"></div>
@@ -118,16 +118,13 @@
         cell('客户', r.customer) +
         cell('合同名称', r.contractName) +
         cell('船名', r.shipName) +
+        cell('联系方式', r.contact) +
         (r.status === 'void' ? cell('作废原因', r.voidReason) : '');
       document.getElementById('portCells').innerHTML =
         cell('预抵时间', D.fmtTime(D.etaValue(r))) +
-        cell('预计离港', fmtEtd(r.etd)) +
         cell('起运港（装货港口）', r.originPort) +
         cell('到达港', r.destPort);
       document.getElementById('contactCells').innerHTML =
-        cell('船长', r.captain) +
-        cell('船长联系方式', r.captainPhone) +
-        cell('备注', r.remark) +
         cell('创建时间', D.fmtTime(r.createdAt)) +
         cell('更新时间', D.fmtTime(r.updatedAt));
       document.getElementById('cargoHeadCells').innerHTML =

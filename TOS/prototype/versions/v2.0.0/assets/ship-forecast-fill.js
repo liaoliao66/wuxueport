@@ -242,8 +242,6 @@
 
     var eta = parseLabeledTime(text, '预抵时间|预抵');
     if (eta) { result.fields.etaAt = eta; result.highlights.push('eta'); }
-    var etd = parseLabeledTime(text, '预计离港|离港');
-    if (etd) { result.fields.etd = etd; result.highlights.push('etd'); }
 
     var PORTS = ports();
     var origin = parsePort(text, '起运港|装货港口|装货港');
@@ -271,14 +269,8 @@
     var loadType = parseLoadType(text);
     if (loadType) { result.fields.loadType = loadType; result.highlights.push('loadType'); }
 
-    var cap = text.match(/船长([\u4e00-\u9fa5]{2,4})/);
-    if (cap) { result.fields.captain = cap[1]; result.highlights.push('captain'); }
-
-    var phone = text.match(/(?:船长(?:联系方式|电话)|联系方式|电话)(1\d{10})/) || text.match(/(1\d{10})/);
-    if (phone) { result.fields.captainPhone = phone[1]; result.highlights.push('captainPhone'); }
-
-    var remark = text.match(/备注(?:改为|改成|为|:|：)?([^。；;]+)/);
-    if (remark) { result.fields.remark = remark[1]; result.highlights.push('remark'); }
+    var phone = text.match(/(?:客户(?:联系方式|电话)|联系方式|电话)(1\d{10})/) || text.match(/(1\d{10})/);
+    if (phone) { result.fields.contact = phone[1]; result.highlights.push('contact'); }
 
     var lines = splitLines(text);
     if (lines.length) {
@@ -289,8 +281,8 @@
   }
 
   global.ShipForecastFill = {
-    DEMO_CREATE: '客户武钢物流，合同氧化钙中转，船舶远航168，预抵2026年12月28日6点30分，起运港南京港，到达港武穴港，预计离港12月30日18点，卸船，船长张伟，船长电话13800001111。第一行作业过程船-场，散货氧化钙2000吨；第二行作业过程船-船，散货硫矿1200吨。',
-    DEMO_EDIT: '备注改为等泊通知',
+    DEMO_CREATE: '客户武钢物流，合同氧化钙中转，船舶远航168，联系方式13800001111，预抵2026年12月28日6点30分，起运港南京港，到达港武穴港，卸船。第一行作业过程船-场，散货氧化钙2000吨；第二行作业过程船-船，散货硫矿1200吨。',
+    DEMO_EDIT: '联系方式改为13900002222',
     parseUtterance: parseUtterance
   };
 })(window);

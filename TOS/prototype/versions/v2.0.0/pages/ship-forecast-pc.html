@@ -45,7 +45,7 @@
     .badge-off { background: #e2e8f0; color: #64748b; }
     .tab-btn { border-radius: 999px; padding: 6px 14px; font-size: 13px; border: 1px solid #e2e8f0; background: #fff; color: #64748b; }
     .tab-btn.active { background: #0f766e; border-color: #0f766e; color: #fff; }
-    .toast { position: fixed; top: 24px; right: 24px; z-index: 90; min-width: 240px; border-radius: 16px; box-shadow: 0 12px 40px rgba(0,0,0,0.12); }
+    .toast { position: fixed; top: 24px; right: 24px; z-index: 110; min-width: 240px; border-radius: 16px; box-shadow: 0 12px 40px rgba(0,0,0,0.12); }
     .fade-in { animation: fadeIn .2s ease; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
     .modal-mask { position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 80; display: none; align-items: flex-start; justify-content: center; padding: 32px 16px; overflow: auto; }
@@ -66,6 +66,16 @@
     .pending-field { box-shadow: 0 0 0 2px #fecaca; border-radius: 12px; }
     .fill-mask { position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 90; display: none; align-items: center; justify-content: center; padding: 24px 16px; }
     .fill-mask.open { display: flex; }
+    .picker-btn { width: 100%; border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px 12px; background: #fff; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; min-height: 40px; }
+    .picker-btn .placeholder { color: #94a3b8; }
+    .picker-btn:disabled { background: #f8fafc; color: #64748b; cursor: not-allowed; }
+    .pick-mask { position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 96; display: none; align-items: center; justify-content: center; padding: 24px 16px; }
+    .pick-mask.open { display: flex; }
+    .pick-list { max-height: 360px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 16px; }
+    .pick-item { width: 100%; text-align: left; padding: 10px 14px; border-bottom: 1px solid #f1f5f9; background: #fff; font-size: 14px; }
+    .pick-item:last-child { border-bottom: 0; }
+    .pick-item:hover { background: #f8fafc; }
+    .pick-item.on { background: #f0fdfa; color: #0f766e; font-weight: 600; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen">
@@ -168,15 +178,33 @@
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div data-field="customer">
               <label class="block text-sm mb-1">客户 <span class="req">*</span></label>
-              <select id="fCustomer" class="w-full border border-slate-200 rounded-xl px-3 py-2" onchange="fillFormContract()"></select>
+              <input type="hidden" id="fCustomer" value="" />
+              <button type="button" id="btnPickCustomer" class="picker-btn" onclick="openPicker('customer')">
+                <span id="fCustomerText" class="placeholder">请选择客户</span>
+                <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs"></i>
+              </button>
             </div>
             <div data-field="contract">
               <label class="block text-sm mb-1">合同名称 <span class="req">*</span></label>
-              <select id="fContract" class="w-full border border-slate-200 rounded-xl px-3 py-2"></select>
+              <input type="hidden" id="fContract" value="" />
+              <button type="button" id="btnPickContract" class="picker-btn" onclick="openPicker('contract')">
+                <span id="fContractText" class="placeholder">请先选择客户</span>
+                <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs"></i>
+              </button>
             </div>
-            <div data-field="ship">
-              <label class="block text-sm mb-1">船名 <span class="req">*</span></label>
-              <select id="fShip" class="w-full border border-slate-200 rounded-xl px-3 py-2"></select>
+            <div>
+              <div data-field="ship">
+                <label class="block text-sm mb-1">船名 <span class="req">*</span></label>
+                <input type="hidden" id="fShip" value="" />
+                <button type="button" id="btnPickShip" class="picker-btn" onclick="openPicker('ship')">
+                  <span id="fShipText" class="placeholder">请选择船舶</span>
+                  <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs"></i>
+                </button>
+              </div>
+              <div class="mt-4" data-field="contact">
+                <label class="block text-sm mb-1">联系方式</label>
+                <input id="fContact" class="w-full border border-slate-200 rounded-xl px-3 py-2" placeholder="客户联系电话，选填" />
+              </div>
             </div>
           </div>
         </div>
@@ -187,10 +215,6 @@
               <label class="block text-sm mb-1">预抵时间 <span class="req">*</span></label>
               <input id="fEta" type="datetime-local" class="w-full border border-slate-200 rounded-xl px-3 py-2" />
             </div>
-            <div data-field="etd">
-              <label class="block text-sm mb-1">预计离港</label>
-              <input id="fEtd" type="datetime-local" class="w-full border border-slate-200 rounded-xl px-3 py-2" />
-            </div>
             <div data-field="origin">
               <label class="block text-sm mb-1">起运港（装货港口） <span class="req">*</span></label>
               <select id="fOrigin" class="w-full border border-slate-200 rounded-xl px-3 py-2"></select>
@@ -198,23 +222,6 @@
             <div data-field="dest">
               <label class="block text-sm mb-1">到达港 <span class="req">*</span></label>
               <select id="fDest" class="w-full border border-slate-200 rounded-xl px-3 py-2"></select>
-            </div>
-          </div>
-        </div>
-        <div class="form-group">
-          <div class="form-group-title">联系与备注</div>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div data-field="captain">
-              <label class="block text-sm mb-1">船长</label>
-              <input id="fCaptain" class="w-full border border-slate-200 rounded-xl px-3 py-2" placeholder="选填" />
-            </div>
-            <div data-field="captainPhone">
-              <label class="block text-sm mb-1">船长联系方式</label>
-              <input id="fCaptainPhone" class="w-full border border-slate-200 rounded-xl px-3 py-2" placeholder="选填" />
-            </div>
-            <div class="md:col-span-3" data-field="remark">
-              <label class="block text-sm mb-1">备注</label>
-              <textarea id="fRemark" rows="2" class="w-full border border-slate-200 rounded-xl px-3 py-2" placeholder="选填"></textarea>
             </div>
           </div>
         </div>
@@ -255,6 +262,21 @@
       <div class="form-actions flex justify-end gap-2" id="formActions">
         <button type="button" class="btn border border-slate-200 bg-white px-4 py-2 text-sm" onclick="closeModal()">取消</button>
         <button type="submit" form="forecastForm" class="btn btn-brand px-5 py-2 text-sm" id="btnSave">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pickMask" class="pick-mask" onclick="closePicker(event)">
+    <div class="card fade-in w-full max-w-lg p-6" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-3">
+        <h2 id="pickTitle" class="text-lg font-semibold">请选择</h2>
+        <button type="button" class="text-slate-400" onclick="closePicker()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <input id="pickKw" class="w-full border border-slate-200 rounded-xl px-3 py-2 mb-3" placeholder="搜索名称" oninput="renderPicker()" />
+      <div id="pickList" class="pick-list"></div>
+      <div id="pickEmpty" class="hidden py-10 text-center text-slate-400 text-sm">未找到匹配项</div>
+      <div class="flex justify-end mt-4">
+        <button type="button" class="btn border border-slate-200 bg-white px-4 py-2 text-sm" onclick="closePicker()">取消</button>
       </div>
     </div>
   </div>
@@ -304,6 +326,8 @@
     var pendingId = '';
     var readonly = false;
     var formLines = [];
+    var pickerType = '';
+    var shipLocked = false;
 
     function showToast(msg, type) {
       type = type || 'ok';
@@ -334,19 +358,88 @@
       var names = cls ? D.cargoNames(cls) : [];
       sel.innerHTML = '<option value="">全部货种</option>' + names.map(function (n) { return '<option>' + n + '</option>'; }).join('');
     }
+    function setPickerText(id, textId, value, placeholder) {
+      document.getElementById(id).value = value || '';
+      var el = document.getElementById(textId);
+      el.textContent = value || placeholder;
+      el.classList.toggle('placeholder', !value);
+    }
     function fillFormContract(keep) {
       var customer = document.getElementById('fCustomer').value;
-      var sel = document.getElementById('fContract');
+      var btn = document.getElementById('btnPickContract');
       if (!customer) {
-        sel.innerHTML = '<option value="">请先选择客户</option>';
-        sel.disabled = true;
+        setPickerText('fContract', 'fContractText', '', '请先选择客户');
+        btn.disabled = readonly;
         return;
       }
-      sel.disabled = readonly;
+      btn.disabled = readonly;
       var names = D.contractsOf(customer);
-      sel.innerHTML = '<option value="">请选择合同名称</option>' + names.map(function (n) {
-        return '<option' + (n === keep ? ' selected' : '') + '>' + n + '</option>';
+      var next = keep && names.indexOf(keep) >= 0 ? keep : '';
+      setPickerText('fContract', 'fContractText', next, '请选择合同名称');
+    }
+    function pickerSource() {
+      if (pickerType === 'customer') return D.customers();
+      if (pickerType === 'contract') return D.contractsOf(document.getElementById('fCustomer').value);
+      if (pickerType === 'ship') return D.ships().map(function (s) { return s.nameCn; });
+      return [];
+    }
+    function pickerCurrent() {
+      if (pickerType === 'customer') return document.getElementById('fCustomer').value;
+      if (pickerType === 'contract') return document.getElementById('fContract').value;
+      if (pickerType === 'ship') return document.getElementById('fShip').value;
+      return '';
+    }
+    function renderPicker() {
+      var kw = (document.getElementById('pickKw').value || '').trim().toLowerCase();
+      var current = pickerCurrent();
+      var list = pickerSource().filter(function (name) {
+        return !kw || String(name).toLowerCase().indexOf(kw) >= 0;
+      });
+      var box = document.getElementById('pickList');
+      var empty = document.getElementById('pickEmpty');
+      if (!list.length) {
+        box.innerHTML = '';
+        box.classList.add('hidden');
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      box.classList.remove('hidden');
+      box.innerHTML = list.map(function (name) {
+        return '<button type="button" class="pick-item' + (name === current ? ' on' : '') + '" onclick="choosePicker(\'' + String(name).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\')">' + esc(name) + '</button>';
       }).join('');
+    }
+    function openPicker(type) {
+      if (readonly) return;
+      if (type === 'contract' && !document.getElementById('fCustomer').value) {
+        showToast('请先选择客户', 'err');
+        return;
+      }
+      if (type === 'ship' && shipLocked) return;
+      pickerType = type;
+      document.getElementById('pickTitle').textContent = type === 'customer' ? '选择客户' : type === 'contract' ? '选择合同' : '选择船舶';
+      document.getElementById('pickKw').value = '';
+      document.getElementById('pickKw').placeholder = type === 'customer' ? '搜索客户名称' : type === 'contract' ? '搜索合同名称' : '搜索船名';
+      renderPicker();
+      document.getElementById('pickMask').classList.add('open');
+      setTimeout(function () { document.getElementById('pickKw').focus(); }, 30);
+    }
+    function closePicker(e) {
+      if (e && e.target && e.target !== document.getElementById('pickMask') && e.type === 'click') return;
+      document.getElementById('pickMask').classList.remove('open');
+      pickerType = '';
+    }
+    function choosePicker(name) {
+      if (pickerType === 'customer') {
+        var prev = document.getElementById('fCustomer').value;
+        setPickerText('fCustomer', 'fCustomerText', name, '请选择客户');
+        fillFormContract(prev === name ? document.getElementById('fContract').value : '');
+      } else if (pickerType === 'contract') {
+        setPickerText('fContract', 'fContractText', name, '请选择合同名称');
+      } else if (pickerType === 'ship') {
+        setPickerText('fShip', 'fShipText', name, '请选择船舶');
+      }
+      closePicker();
     }
     function emptyLine() {
       return { process: '', cargoClass: '', cargoName: '', tonnage: '' };
@@ -417,16 +510,9 @@
       renderLines();
     }
     function fillShips(selected, locked) {
-      var sel = document.getElementById('fShip');
-      if (locked) {
-        sel.innerHTML = '<option value="' + esc(selected) + '">' + esc(selected) + '</option>';
-        sel.disabled = true;
-        return;
-      }
-      sel.disabled = false;
-      sel.innerHTML = '<option value="">请选择船舶</option>' + D.ships().map(function (s) {
-        return '<option value="' + s.nameCn + '"' + (s.nameCn === selected ? ' selected' : '') + '>' + s.nameCn + '</option>';
-      }).join('');
+      shipLocked = !!locked;
+      setPickerText('fShip', 'fShipText', selected || '', '请选择船舶');
+      document.getElementById('btnPickShip').disabled = !!locked || readonly;
     }
     function queryFilter() {
       return {
@@ -538,9 +624,12 @@
     }
     function setFormDisabled(flag) {
       readonly = flag;
-      ['fCustomer','fContract','fEta','fOrigin','fDest','fEtd','fLoad','fCaptain','fCaptainPhone','fRemark'].forEach(function (id) {
+      ['fEta','fOrigin','fDest','fLoad','fContact'].forEach(function (id) {
         document.getElementById(id).disabled = flag;
       });
+      document.getElementById('btnPickCustomer').disabled = flag;
+      document.getElementById('btnPickContract').disabled = flag;
+      document.getElementById('btnPickShip').disabled = flag || shipLocked;
       document.getElementById('btnSave').style.display = flag ? 'none' : '';
       document.getElementById('btnTextFill').style.display = flag ? 'none' : '';
       renderLines();
@@ -557,7 +646,7 @@
       sel.value = v;
     }
     function fillForm(r) {
-      document.getElementById('fCustomer').value = r ? r.customer : '';
+      setPickerText('fCustomer', 'fCustomerText', r ? r.customer : '', '请选择客户');
       fillFormContract(r ? r.contractName : '');
       document.getElementById('fEta').value = r ? (D.etaValue(r) || '') : '';
       fillPortSelects();
@@ -565,15 +654,13 @@
       setPortValue('fDest', r ? (r.destPort || '') : '');
       formLines = r && r.lines && r.lines.length ? JSON.parse(JSON.stringify(r.lines)) : [emptyLine()];
       renderLines();
-      document.getElementById('fEtd').value = r ? (r.etd || '') : '';
+      document.getElementById('fContact').value = r ? (r.contact || r.captainPhone || '') : '';
       document.getElementById('fLoad').value = r ? (r.loadType || '') : '';
-      document.getElementById('fCaptain').value = r ? (r.captain || '') : '';
-      document.getElementById('fCaptainPhone').value = r ? (r.captainPhone || '') : '';
-      document.getElementById('fRemark').value = r ? (r.remark || '') : '';
     }
     function openCreate() {
       document.getElementById('modalTitle').textContent = '新增预报';
       document.getElementById('editId').value = '';
+      shipLocked = false;
       setFormDisabled(false);
       fillShips('', false);
       fillForm(null);
@@ -605,6 +692,7 @@
       if (e && e.target && e.target !== document.getElementById('mask') && e.type === 'click') return;
       document.getElementById('mask').classList.remove('open');
       document.getElementById('fillMask').classList.remove('open');
+      document.getElementById('pickMask').classList.remove('open');
     }
     function clearMarks() {
       document.querySelectorAll('[data-field]').forEach(function (el) {
@@ -619,19 +707,17 @@
       var f = parsed.fields || {};
       var editing = !!document.getElementById('editId').value;
       if (f.customer) {
-        document.getElementById('fCustomer').value = f.customer;
-        fillFormContract(f.contractName || '');
+        var prevCustomer = document.getElementById('fCustomer').value;
+        setPickerText('fCustomer', 'fCustomerText', f.customer, '请选择客户');
+        fillFormContract(prevCustomer && prevCustomer !== f.customer ? (f.contractName || '') : (f.contractName || document.getElementById('fContract').value));
       }
-      if (f.contractName) document.getElementById('fContract').value = f.contractName;
+      if (f.contractName) setPickerText('fContract', 'fContractText', f.contractName, '请选择合同名称');
       if (f.shipName && !editing) fillShips(f.shipName, false);
+      if (f.contact) document.getElementById('fContact').value = f.contact;
       if (f.etaAt) document.getElementById('fEta').value = f.etaAt;
-      if (f.etd) document.getElementById('fEtd').value = f.etd;
       if (f.originPort) setPortValue('fOrigin', f.originPort);
       if (f.destPort) setPortValue('fDest', f.destPort);
       if (f.loadType) document.getElementById('fLoad').value = f.loadType;
-      if (f.captain) document.getElementById('fCaptain').value = f.captain;
-      if (f.captainPhone) document.getElementById('fCaptainPhone').value = f.captainPhone;
-      if (f.remark) document.getElementById('fRemark').value = f.remark;
       if (parsed.lines && parsed.lines.length) {
         formLines = parsed.lines.map(function (line) {
           return {
@@ -676,15 +762,12 @@
         customer: document.getElementById('fCustomer').value,
         contractName: document.getElementById('fContract').value,
         shipName: document.getElementById('fShip').value,
+        contact: document.getElementById('fContact').value,
         etaAt: document.getElementById('fEta').value,
         originPort: document.getElementById('fOrigin').value,
         destPort: document.getElementById('fDest').value,
         lines: (syncAllLines(), formLines),
-        etd: document.getElementById('fEtd').value,
-        loadType: document.getElementById('fLoad').value,
-        captain: document.getElementById('fCaptain').value,
-        captainPhone: document.getElementById('fCaptainPhone').value,
-        remark: document.getElementById('fRemark').value
+        loadType: document.getElementById('fLoad').value
       };
     }
     function saveModal(e) {
@@ -740,7 +823,6 @@
       menu.addEventListener('click', function (e) { e.stopPropagation(); });
       document.body.appendChild(menu);
       document.getElementById('tableScroll').addEventListener('scroll', closeMore);
-      document.getElementById('fCustomer').innerHTML = '<option value="">请选择客户</option>' + D.customers().map(function (n) { return '<option>' + n + '</option>'; }).join('');
       fillFormContract();
       fillPortSelects();
       document.getElementById('qClass').innerHTML = '<option value="">全部货类</option>' + D.cargoClasses().map(function (n) { return '<option>' + n + '</option>'; }).join('');

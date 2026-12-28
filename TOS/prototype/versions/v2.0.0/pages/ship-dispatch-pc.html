@@ -320,8 +320,6 @@
     function shipInfoHtml(s) {
       return '<div class="sec-title">船舶信息</div><div class="ship-grid">' +
         '<div class="ship-item"><span class="k">船名：</span><span class="v">' + esc(s.shipName || '—') + '</span></div>' +
-        '<div class="ship-item"><span class="k">船长：</span><span class="v">' + esc(s.captain || '—') + '</span></div>' +
-        '<div class="ship-item"><span class="k">联系方式：</span><span class="v">' + esc(s.captainPhone || '—') + '</span></div>' +
         '<div class="ship-item"><span class="k">客户：</span><span class="v">' + esc(s.customer || '—') + '</span></div>' +
         '<div class="ship-item"><span class="k">装卸：</span><span class="v">' + esc(s.loadType || '—') + '</span></div>' +
         '<div class="ship-item"><span class="k">货种：</span><span class="v">' + esc(cargoText(s)) + '</span></div>' +

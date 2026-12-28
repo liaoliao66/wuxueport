@@ -47,13 +47,9 @@
       contractName: f.contractName || '',
       shipName: f.shipName || '',
       etaAt: f.etaAt || f.etaDate || '',
-      etd: f.etd || '',
       originPort: f.originPort || '',
       destPort: f.destPort || '',
       loadType: f.loadType || '',
-      captain: f.captain || '',
-      captainPhone: f.captainPhone || '',
-      remark: f.remark || '',
       lines: lines,
       planTonnage: Math.round(plan * 100) / 100
     };

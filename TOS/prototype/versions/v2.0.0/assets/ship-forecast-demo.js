@@ -7,14 +7,35 @@
   var SHIPS = [
     { id: 's1', nameCn: '远航 168' },
     { id: 's2', nameCn: '海丰致远' },
-    { id: 's3', nameCn: '长江明珠' }
+    { id: 's3', nameCn: '长江明珠' },
+    { id: 's4', nameCn: '江海之星' },
+    { id: 's5', nameCn: '汉江货运 09' },
+    { id: 's6', nameCn: '皖江顺达' },
+    { id: 's7', nameCn: '鄂钢物流 3' },
+    { id: 's8', nameCn: '武穴港盛' },
+    { id: 's9', nameCn: '宁通货运 16' },
+    { id: 's10', nameCn: '申城之光' },
+    { id: 's11', nameCn: '九江永安' },
+    { id: 's12', nameCn: '渝州集运 8' }
   ];
-  var CUSTOMERS = ['武钢物流', '联投港务', '长江货代', '武穴矿业'];
+  var CUSTOMERS = [
+    '武钢物流', '联投港务', '长江货代', '武穴矿业',
+    '鄂东港务', '汉江航运', '青山能源', '阳逻仓储',
+    '黄石矿贸', '荆州粮油', '宜昌磷化', '九江中转'
+  ];
   var CONTRACTS = {
-    '武钢物流': ['HT-2026-WG-001 氧化钙中转', 'HT-2026-WG-018 煤炭装卸'],
-    '联投港务': ['HT-2026-LT-002 散货包干', 'HT-2026-LT-009 硫矿作业'],
-    '长江货代': ['HT-2026-CJ-003 件杂货', 'HT-2026-CJ-011 钢材装船'],
-    '武穴矿业': ['HT-2026-WX-007 煤炭进港']
+    '武钢物流': ['HT-2026-WG-001 氧化钙中转', 'HT-2026-WG-018 煤炭装卸', 'HT-2026-WG-026 矿石过驳'],
+    '联投港务': ['HT-2026-LT-002 散货包干', 'HT-2026-LT-009 硫矿作业', 'HT-2026-LT-015 港口作业包干'],
+    '长江货代': ['HT-2026-CJ-003 件杂货', 'HT-2026-CJ-011 钢材装船', 'HT-2026-CJ-019 设备吊装'],
+    '武穴矿业': ['HT-2026-WX-007 煤炭进港', 'HT-2026-WX-012 硫磺中转'],
+    '鄂东港务': ['HT-2026-ED-004 散货中转', 'HT-2026-ED-010 煤炭卸船'],
+    '汉江航运': ['HT-2026-HJ-005 件杂货代理', 'HT-2026-HJ-014 钢材过驳'],
+    '青山能源': ['HT-2026-QS-006 电煤进港', 'HT-2026-QS-016 焦炭装卸'],
+    '阳逻仓储': ['HT-2026-YL-008 仓储中转', 'HT-2026-YL-017 吨包出库'],
+    '黄石矿贸': ['HT-2026-HS-002 铁矿进港', 'HT-2026-HS-013 硫矿作业'],
+    '荆州粮油': ['HT-2026-JZ-003 粮谷卸船', 'HT-2026-JZ-020 油脂罐装'],
+    '宜昌磷化': ['HT-2026-YC-001 磷矿中转', 'HT-2026-YC-011 磷肥装船'],
+    '九江中转': ['HT-2026-JJ-007 集装箱中转', 'HT-2026-JJ-018 散货过驳']
   };
   var CARGO = {
     '散货': ['氧化钙', '煤', '硫矿', '磷矿', '硫磺'],
@@ -25,6 +46,20 @@
   var WORK_MODES = ['船-船', '船-场', '船-船, 船-场'];
   var PORTS = ['南京港', '武汉港', '九江港', '武穴港', '上海港', '南通港', '芜湖港'];
 
+  var PINYIN_FIRST = {
+    '武': 'W', '联': 'L', '长': 'C', '鄂': 'E', '汉': 'H', '青': 'Q', '阳': 'Y',
+    '黄': 'H', '荆': 'J', '宜': 'Y', '九': 'J', '远': 'Y', '海': 'H', '江': 'J',
+    '皖': 'W', '宁': 'N', '申': 'S', '渝': 'Y', '钢': 'G', '投': 'T', '货': 'H',
+    '矿': 'K', '东': 'D', '山': 'S', '逻': 'L', '石': 'S', '州': 'Z', '昌': 'C'
+  };
+  function letterOf(name) {
+    var s = String(name || '').replace(/^\s+/, '');
+    if (!s) return '#';
+    var ch = s.charAt(0);
+    if (/[A-Za-z]/.test(ch)) return ch.toUpperCase();
+    if (/[0-9]/.test(ch)) return '#';
+    return PINYIN_FIRST[ch] || '#';
+  }
   function clone(v) { return JSON.parse(JSON.stringify(v)); }
   function uid() { return 'fc-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
@@ -70,9 +105,9 @@
     return [
       {
         id: 'fc-f1', customer: '武钢物流', contractName: 'HT-2026-WG-001 氧化钙中转', shipName: '远航 168',
+        contact: '13800001111',
         etaAt: '2026-12-28T06:30', originPort: '南京港', destPort: '武穴港',
-        etd: '2026-12-30T18:00', loadType: '卸船',
-        captain: '张伟', captainPhone: '13800001111', remark: '',
+        loadType: '卸船',
         lines: [
           { process: '船-场', cargoClass: '散货', cargoName: '氧化钙', tonnage: 2000 },
           { process: '船-船', cargoClass: '散货', cargoName: '硫矿', tonnage: 1200 }
@@ -81,25 +116,25 @@
       },
       {
         id: 'fc-f2', customer: '长江货代', contractName: 'HT-2026-CJ-011 钢材装船', shipName: '海丰致远',
+        contact: '13900002222',
         etaAt: '2026-12-29T14:00', originPort: '武汉港', destPort: '武穴港',
-        etd: '', loadType: '装船',
-        captain: '李强', captainPhone: '13900002222', remark: '等泊通知',
+        loadType: '装船',
         lines: [{ process: '船-船', cargoClass: '件杂货', cargoName: '钢材', tonnage: 1860.5 }],
         status: 'forecast', createdAt: '2026-12-24T10:20', updatedAt: '2026-12-24T10:20'
       },
       {
         id: 'fc-c1', customer: '联投港务', contractName: 'HT-2026-LT-009 硫矿作业', shipName: '长江明珠',
+        contact: '13700003333',
         etaAt: '2026-12-26T09:10', originPort: '九江港', destPort: '武穴港',
-        etd: '2026-12-27T20:00', loadType: '卸船',
-        captain: '王海', captainPhone: '13700003333', remark: '',
+        loadType: '卸船',
         lines: [{ process: '船-船, 船-场', cargoClass: '散货', cargoName: '硫矿', tonnage: 4500 }],
         status: 'confirmed', createdAt: '2026-12-23T08:10', updatedAt: '2026-12-23T15:40'
       },
       {
         id: 'fc-v1', customer: '武穴矿业', contractName: 'HT-2026-WX-007 煤炭进港', shipName: '远航 168',
+        contact: '',
         etaAt: '2026-12-20T10:00', originPort: '武汉港', destPort: '武穴港',
-        etd: '', loadType: '',
-        captain: '', captainPhone: '', remark: '船期取消',
+        loadType: '',
         lines: [{ process: '船-场', cargoClass: '散货', cargoName: '煤', tonnage: 2100 }],
         voidReason: '船期取消', status: 'void', createdAt: '2026-12-18T11:00', updatedAt: '2026-12-19T09:30'
       }
@@ -137,7 +172,12 @@
         }];
         changed = true;
       }
-      ['voyage', 'fleet', 'shipPhone', 'instructionNo', 'cargoInOut'].forEach(function (key) {
+      if (!r.contact && r.captainPhone) {
+        r.contact = r.captainPhone;
+        changed = true;
+      }
+      if (r.contact == null) { r.contact = ''; changed = true; }
+      ['voyage', 'fleet', 'shipPhone', 'instructionNo', 'cargoInOut', 'etd', 'captain', 'captainPhone', 'remark'].forEach(function (key) {
         if (Object.prototype.hasOwnProperty.call(r, key)) {
           delete r[key];
           changed = true;
@@ -172,7 +212,7 @@
 
   function phoneOk(v) {
     if (!v) return true;
-    return /^[0-9+\-\s]{7,20}$/.test(String(v).trim());
+    return /^1\d{10}$/.test(String(v).trim());
   }
 
   function cargoOk(cls, name) {
@@ -221,10 +261,7 @@
         return { ok: false, msg: '第' + n + '行吨数最多保留 2 位小数' };
       }
     }
-    if (!phoneOk(p.captainPhone)) return { ok: false, msg: '船长联系方式格式不正确' };
-    if (p.etd && p.etaAt && p.etd < p.etaAt) {
-      return { ok: false, msg: '预计离港不得早于预抵时间' };
-    }
+    if (!phoneOk(p.contact)) return { ok: false, msg: '联系方式须为 11 位手机号' };
     return { ok: true };
   }
 
@@ -233,14 +270,11 @@
       customer: String(p.customer || '').trim(),
       contractName: String(p.contractName || '').trim(),
       shipName: String(p.shipName || '').trim(),
+      contact: String(p.contact || '').trim(),
       etaAt: String(p.etaAt || p.etaDate || '').trim(),
       originPort: String(p.originPort || '').trim(),
       destPort: String(p.destPort || '').trim(),
-      etd: String(p.etd || '').trim(),
       loadType: String(p.loadType || '').trim(),
-      captain: String(p.captain || '').trim(),
-      captainPhone: String(p.captainPhone || '').trim(),
-      remark: String(p.remark || '').trim(),
       lines: (p.lines || []).map(normalizeLine)
     };
   }
@@ -348,6 +382,7 @@
     cargoNames: function (cls) { return (CARGO[cls] || []).slice(); },
     workModes: function () { return WORK_MODES.slice(); },
     ports: function () { return PORTS.slice(); },
+    letterOf: letterOf,
     loadAll: loadAll,
     get: get,
     list: list,
