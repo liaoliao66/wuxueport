@@ -1143,6 +1143,7 @@
   }
 
   taskItems = taskItems.map(normalizeTaskDates);
+  hydrateTaskCreators();
 
   function clampPct(n) {
     const v = Number(n);
@@ -1150,14 +1151,30 @@
     return Math.min(100, Math.max(0, Math.round(v)));
   }
 
-  /** 延期：结束日已过且进度&lt;100；进度≥100→已完成；其余保留手填状态 */
+  const PLAN_STATUS_OPTS = ["未开始", "进行中", "关注", "延期", "已完成", "已关闭"];
+
+  /** 已关闭优先保留；延期：结束日已过且进度&lt;100；进度≥100→已完成；其余保留手填状态 */
   function resolvePlanStatus(p) {
+    if (!p) return "进行中";
+    if ((p.status || "") === "已关闭") return "已关闭";
     const pct = clampPct(p.progressPct);
     if (pct >= 100) return "已完成";
     if (p.endDate && p.endDate < DEMO_TODAY) return "延期";
     const st = p.status || "进行中";
     if (st === "延期" || st === "已完成") return "进行中";
     return st;
+  }
+
+  function isClosedStatus(st) {
+    return st === "已关闭";
+  }
+
+  function hydrateTaskCreators() {
+    taskItems = taskItems.map((t) => {
+      if (t.creatorId) return t;
+      if (t.source === "自建") return Object.assign({}, t, { creatorId: t.ownerId || "" });
+      return t;
+    });
   }
 
   function normalizePlan(p) {
@@ -1498,6 +1515,7 @@
     replaceArrayContents(COMPANY_PLANS, snap.companyPlans);
     planItems = deepClone(snap.planItems || []);
     taskItems = deepClone(snap.taskItems || []);
+    hydrateTaskCreators();
     periodReports = deepClone(snap.periodReports || []);
     if (snap.planFollowUps) planFollowUps = deepClone(snap.planFollowUps);
     if (snap.taskFollowUps) taskFollowUps = deepClone(snap.taskFollowUps);
@@ -1659,7 +1677,14 @@
     updateCompanyPlan(id, patch) {
       const i = COMPANY_PLANS.findIndex((c) => c.id === id);
       if (i < 0) return { ok: false, reason: "公司计划不存在" };
-      const next = { ...COMPANY_PLANS[i], ...patch };
+      const prev = COMPANY_PLANS[i];
+      if (isClosedStatus(prev.status)) return { ok: false, reason: "已关闭后不可修改" };
+      const nextPatch = Object.assign({}, patch || {});
+      if (nextPatch.status === "已关闭") {
+        if ((prev.status || "") !== "已完成") return { ok: false, reason: "须先「已完成」才能「已关闭」" };
+        nextPatch.progressPct = 100;
+      }
+      const next = { ...prev, ...nextPatch };
       if (next.progressPct != null) next.progressPct = clampPct(next.progressPct);
       COMPANY_PLANS[i] = next;
       persistDemoData();
@@ -1668,6 +1693,7 @@
     removeCompanyPlan(id) {
       const i = COMPANY_PLANS.findIndex((c) => c.id === id);
       if (i < 0) return { ok: false, reason: "公司计划不存在" };
+      if (isClosedStatus(COMPANY_PLANS[i].status)) return { ok: false, reason: "已关闭后不可删除" };
       const kids = planItems.filter((p) => p.companyPlanId === id);
       if (kids.length) return { ok: false, reason: "请先删除其下部门计划（共 " + kids.length + " 条）" };
       COMPANY_PLANS.splice(i, 1);
@@ -2227,6 +2253,8 @@
       const u = user || this.getRoleUser();
       return !!(u && (u.role === "部门长" || u.role === "计划管理员"));
     },
+    PLAN_STATUS_OPTS,
+    isClosedStatus,
     tasksForUser(userId) {
       return taskItems.filter((t) => t.ownerId === userId);
     },
@@ -2268,10 +2296,26 @@
       return item;
     },
     updatePlan(id, patch) {
-      planItems = planItems.map((p) => (p.id === id ? normalizePlan({ ...p, ...patch }) : p));
+      const prev = planById(id);
+      if (!prev) return { ok: false, reason: "计划不存在" };
+      const prevSt = resolvePlanStatus(prev);
+      if (prevSt === "已关闭") return { ok: false, reason: "已关闭后不可修改" };
+      const nextPatch = Object.assign({}, patch || {});
+      if (nextPatch.status === "已关闭") {
+        if (prevSt !== "已完成" && (prev.status || "") !== "已完成") {
+          return { ok: false, reason: "须先「已完成」才能「已关闭」" };
+        }
+        nextPatch.status = "已关闭";
+        nextPatch.progressPct = 100;
+      }
+      planItems = planItems.map((p) => (p.id === id ? normalizePlan({ ...p, ...nextPatch }) : p));
       rebuildTodos();
+      persistDemoData();
+      return { ok: true };
     },
     removePlan(id) {
+      const cur = planById(id);
+      if (cur && resolvePlanStatus(cur) === "已关闭") return { ok: false, reason: "已关闭后不可删除" };
       const kids = planChildren(id);
       if (kids.length) return { ok: false, reason: "请先删除或移走子计划" };
       const tasks = taskItems.filter((t) => t.annualId === id);
@@ -2331,6 +2375,7 @@
     removeTask(id) {
       const t = taskItems.find((x) => x.id === id);
       if (!t) return { ok: false, reason: "任务不存在" };
+      if (isClosedStatus(t.status)) return { ok: false, reason: "已关闭后不可删除" };
       const kids = taskItems.filter((x) => x.parentId === id);
       if (kids.length) return { ok: false, reason: "请先删除其下子任务（共 " + kids.length + " 条）" };
       taskItems = taskItems.filter((x) => x.id !== id);
@@ -2341,6 +2386,10 @@
     updateTask(id, patch) {
       const prev = taskItems.find((t) => t.id === id);
       if (!prev) return { ok: false, reason: "任务不存在" };
+      if (isClosedStatus(prev.status)) return { ok: false, reason: "已关闭后不可修改" };
+      if (patch && patch.status === "已关闭" && prev.status !== "已完成" && prev.status !== "已关闭") {
+        return { ok: false, reason: "须先「已完成」才能「已关闭」" };
+      }
       if (
         patch &&
         (patch.status === "已完成" || patch.status === "已关闭") &&

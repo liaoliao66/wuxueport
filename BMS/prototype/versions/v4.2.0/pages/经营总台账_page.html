@@ -69,7 +69,7 @@
     .filter-chip.on { border-color: #99f6e4; background: #f0fdfa; color: #0f766e; font-weight: 500; }
     .name-wrap { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; }
     .sum-panel { background:#fff; border:1px solid #e8eaed; border-radius:12px; overflow:hidden; box-shadow:0 1px 2px rgba(60,64,67,0.06); }
-    .sum-cols { display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); }
+    .sum-cols { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); }
     .sum-cell { position:relative; padding:18px 12px; text-align:center; border-right:1px solid #f1f5f9; min-height:92px; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:6px; }
     .sum-cell:last-child { border-right:none; }
     .sum-cell .lab { font-size:12px; color:#64748b; letter-spacing:0.01em; white-space:nowrap; }
@@ -121,6 +121,7 @@
           <option value="关注">关注</option>
           <option value="延期">延期</option>
           <option value="已完成">已完成</option>
+          <option value="已关闭">已关闭</option>
         </select>
       </div>
       <button id="btnNew" class="btn-cta text-white text-sm px-4 py-2 rounded-xl"><i class="fa-solid fa-plus mr-1"></i>下达公司计划</button>
@@ -166,7 +167,7 @@
           <div>
             <label class="block text-slate-600 mb-1">状态</label>
             <select id="cpStatus" class="w-full border rounded-xl px-3 py-2.5">
-              <option>未开始</option><option selected>进行中</option><option>关注</option><option>延期</option><option>已完成</option>
+              <option>未开始</option><option selected>进行中</option><option>关注</option><option>延期</option><option>已完成</option><option>已关闭</option>
             </select>
           </div>
         </div>
@@ -338,7 +339,7 @@
   let kwFilter = "";
   let prioFilter = "";
   let statusFilter = "";
-  const CP_STATUS_OPTS = ["未开始", "进行中", "关注", "延期", "已完成"];
+  const CP_STATUS_OPTS = ["未开始", "进行中", "关注", "延期", "已完成", "已关闭"];
   const CP_PRIO_OPTS = ["P0", "P1", "P2"];
 
   function isEditing(id, field) {
@@ -376,6 +377,7 @@
   }
 
   function cellOpsCompany(cp) {
+    if (cp.status === "已关闭") return "";
     const items = [{ label: "催办", attrs: `data-urge-cp="${cp.id}"` }];
     if (!window.__cpReadOnly) {
       items.push({ label: "编辑", attrs: `data-edit-cp="${cp.id}"` });
@@ -403,7 +405,7 @@
     fillCpCreatorFields();
     document.getElementById("cpName").value = "";
     document.getElementById("cpPrio").value = "P1";
-    document.getElementById("cpStatus").value = "进行中";
+    fillCpStatusSelect("进行中");
     document.getElementById("cpStart").value = "2026-01-01";
     document.getElementById("cpEnd").value = "2026-12-31";
     document.getElementById("cpPct").value = "0";
@@ -411,16 +413,26 @@
     BMSUI.openModal("modal-cp");
   }
 
+  function fillCpStatusSelect(cur) {
+    const sel = document.getElementById("cpStatus");
+    if (!sel) return;
+    const allowClose = cur === "已完成" || cur === "已关闭";
+    const opts = ["未开始", "进行中", "关注", "延期", "已完成"].concat(allowClose ? ["已关闭"] : []);
+    sel.innerHTML = opts.map((s) => `<option>${s}</option>`).join("");
+    sel.value = opts.includes(cur) ? cur : "进行中";
+  }
+
   function openEditCp(id) {
     const cp = BMS4.COMPANY_PLANS.find((c) => c.id === id);
     if (!cp) return;
+    if (cp.status === "已关闭") return BMSUI.toast("已关闭后不可修改", false);
     document.getElementById("cpEditId").value = id;
     document.getElementById("cpModalTitle").textContent = "编辑公司计划";
     document.getElementById("btnCpSave").textContent = "保存";
     document.getElementById("cpCreatorWrap").classList.add("hidden");
     document.getElementById("cpName").value = cp.name || "";
     document.getElementById("cpPrio").value = cp.priority || "P1";
-    document.getElementById("cpStatus").value = cp.status || "进行中";
+    fillCpStatusSelect(cp.status || "进行中");
     document.getElementById("cpStart").value = cp.startDate || "";
     document.getElementById("cpEnd").value = cp.endDate || "";
     document.getElementById("cpPct").value = String(BMS4.clampPct(cp.progressPct));
@@ -430,7 +442,7 @@
 
   function cellPriority(cp) {
     const cur = cp.priority || "P2";
-    if (window.__cpReadOnly) return prioTag(cur);
+    if (window.__cpReadOnly || cp.status === "已关闭") return prioTag(cur);
     if (isEditing(cp.id, "priority")) {
       return `<select class="inline-input" data-inline="priority" data-id="${cp.id}" data-inline-focus>
         ${CP_PRIO_OPTS.map((o) => `<option value="${o}" ${o === cur ? "selected" : ""}>${o}</option>`).join("")}
@@ -441,17 +453,18 @@
 
   function cellStatus(cp) {
     const cur = cp.status || "进行中";
-    if (window.__cpReadOnly) return BMSUI.statusBadge(cur);
+    if (window.__cpReadOnly || cur === "已关闭") return BMSUI.statusBadge(cur);
     if (isEditing(cp.id, "status")) {
+      const opts = cur === "已完成" ? CP_STATUS_OPTS : CP_STATUS_OPTS.filter((o) => o !== "已关闭");
       return `<select class="inline-input" data-inline="status" data-id="${cp.id}" data-inline-focus>
-        ${CP_STATUS_OPTS.map((o) => `<option value="${o}" ${o === cur ? "selected" : ""}>${o}</option>`).join("")}
+        ${opts.map((o) => `<option value="${o}" ${o === cur ? "selected" : ""}>${o}</option>`).join("")}
       </select>`;
     }
     return `<span class="cell-edit" data-start-edit="status" data-id="${cp.id}">${BMSUI.statusBadge(cur)}<i class="fa-solid fa-pen pencil"></i></span>`;
   }
 
   function cellProgressNote(cp) {
-    if (window.__cpReadOnly) {
+    if (window.__cpReadOnly || cp.status === "已关闭") {
       return `<span class="text-slate-600 block" title="${escapeAttr(cp.progress || "")}">${escapeHtml(
         cp.progress || "—"
       )}</span>`;
@@ -490,10 +503,13 @@
             BMSUI.toast("优先级已保存");
           } else if (field === "status" && el.value !== prev.status) {
             const patch = { status: el.value };
-            if (el.value === "已完成") patch.progressPct = 100;
-            BMS4.updateCompanyPlan(id, patch);
-            logCpChange(id, "状态", prev.status, el.value);
-            BMSUI.toast("状态已保存");
+            if (el.value === "已完成" || el.value === "已关闭") patch.progressPct = 100;
+            const ur = BMS4.updateCompanyPlan(id, patch);
+            if (ur && ur.ok === false) BMSUI.toast(ur.reason || "保存失败", false);
+            else {
+              logCpChange(id, "状态", prev.status, el.value);
+              BMSUI.toast("状态已保存");
+            }
           }
         }
       }
@@ -524,7 +540,7 @@
     });
   }
 
-  const PLAN_STATUS_ORDER = ["未开始", "进行中", "关注", "延期", "已完成"];
+  const PLAN_STATUS_ORDER = ["未开始", "进行中", "关注", "延期", "已完成", "已关闭"];
   const TASK_STATUS_ORDER = ["未开始", "进行中", "延期", "已完成", "已关闭"];
 
   function escapeHtml(s) {
@@ -566,7 +582,7 @@
 
   function planStatusSummary(cpId) {
     const plans = plansOfCp(cpId);
-    const counts = { 未开始: 0, 进行中: 0, 关注: 0, 延期: 0, 已完成: 0 };
+    const counts = { 未开始: 0, 进行中: 0, 关注: 0, 延期: 0, 已完成: 0, 已关闭: 0 };
     let latePlans = 0;
     plans.forEach((p) => {
       const st = BMS4.resolvePlanStatus(p);
@@ -624,7 +640,7 @@
     if (!cp) return;
     planSumState = { cpId, filter: statusFilter || "" };
     const all = plansOfCp(cpId);
-    const counts = { 未开始: 0, 进行中: 0, 关注: 0, 延期: 0, 已完成: 0 };
+    const counts = { 未开始: 0, 进行中: 0, 关注: 0, 延期: 0, 已完成: 0, 已关闭: 0 };
     all.forEach((p) => {
       const st = BMS4.resolvePlanStatus(p);
       if (counts[st] !== undefined) counts[st]++;
@@ -815,6 +831,7 @@
     if (st === "关注") return "tone-watch";
     if (st === "延期") return "tone-late";
     if (st === "已完成") return "tone-done";
+    if (st === "已关闭") return "tone-idle";
     return "";
   }
 
@@ -863,7 +880,7 @@
         const pctCell =
           editPctId === cp.id
             ? `<input type="number" min="0" max="100" class="inline-input" data-pct-input="${cp.id}" value="${pct}" />`
-            : window.__cpReadOnly
+            : window.__cpReadOnly || cp.status === "已关闭"
               ? `<div class="pct-wrap"><div class="font-medium tabular-nums text-slate-800">${pct}%</div><div class="pct-bar"><div class="pct-fill ${barCls}" style="width:${pct}%"></div></div></div>`
               : `<div class="pct-wrap cell-edit" data-edit-pct="${cp.id}" title="点击编辑进度">
                   <div class="font-medium tabular-nums text-slate-800">${pct}%<i class="fa-solid fa-pen pencil"></i></div>
@@ -1102,7 +1119,9 @@
     const editId = document.getElementById("cpEditId").value;
     if (editId) {
       const prev = BMS4.COMPANY_PLANS.find((c) => c.id === editId);
-      BMS4.updateCompanyPlan(editId, patch);
+      if (patch.status === "已完成" || patch.status === "已关闭") patch.progressPct = 100;
+      const ur = BMS4.updateCompanyPlan(editId, patch);
+      if (ur && ur.ok === false) return BMSUI.toast(ur.reason || "保存失败", false);
       if (prev) {
         if (prev.name !== patch.name) logCpChange(editId, "计划名称", prev.name, patch.name);
         if (prev.priority !== patch.priority) logCpChange(editId, "优先级", prev.priority, patch.priority);

@@ -198,7 +198,7 @@
                   <div class="max-w-xs">
                     <label class="form-label">完成状态</label>
                     <select id="fStatus" class="form-ctrl">
-                      <option>未开始</option><option>进行中</option><option>已完成</option><option>已关闭</option><option>延期</option>
+                      <option>未开始</option><option>进行中</option><option>已完成</option><option>延期</option>
                     </select>
                   </div>
                   <div>
@@ -322,6 +322,14 @@
       关注: "tag-st-late",
     };
     return `<span class="tag ${map[st] || "tag-muted"}">${st}</span>`;
+  }
+  function fillTaskStatusSelect(cur) {
+    const sel = document.getElementById("fStatus");
+    if (!sel) return;
+    const allowClose = cur === "已完成" || cur === "已关闭";
+    const opts = ["未开始", "进行中", "已完成", "延期"].concat(allowClose ? ["已关闭"] : []);
+    sel.innerHTML = opts.map((s) => `<option>${s}</option>`).join("");
+    sel.value = opts.includes(cur) ? cur : "进行中";
   }
   function isEditing(id, field) {
     return editCell && editCell.id === id && editCell.field === field;
@@ -677,7 +685,7 @@
       <td><span class="tag tag-muted">${escapeHtml(t.taskType || "其他")}</span></td>
       <td>${cellSelect(t, "priority", prioTag(t.priority), ["P0", "P1", "P2"])}</td>
       <td>${cellSelect(t, "ownerId", `<span class="tag tag-muted">${ou ? ou.name : "—"}</span>`, null)}</td>
-      <td>${cellSelect(t, "status", statusTag(t.status), ["未开始", "进行中", "已完成", "已关闭", "延期"])}</td>
+      <td>${cellSelect(t, "status", statusTag(t.status), t.status === "已完成" || t.status === "已关闭" ? ["未开始", "进行中", "已完成", "已关闭", "延期"] : ["未开始", "进行中", "已完成", "延期"])}</td>
       <td>${cellDateField(t, "startDate")}</td>
       <td>${cellDateField(t, "endDate")}</td>
       <td class="text-right text-slate-700 tabular-nums whitespace-nowrap" title="按起止日期×每天8小时自动计算">${hoursLabel(t)}</td>
@@ -686,6 +694,7 @@
   }
 
   function cellOpsTask(t) {
+    if (t.status === "已关闭") return "";
     return BMSUI.rowOpsHtml([
       { label: "编辑", attrs: `data-task-edit="${t.id}"` },
       { label: "删除", attrs: `data-task-del="${t.id}"`, danger: true },
@@ -726,8 +735,9 @@
 
   function openTaskDetail(id) {
     detailTaskId = id;
+    const t = BMS4.taskItems.find((x) => x.id === id);
     BMSUI.openTaskDetail(id, {
-      canEdit: true,
+      canEdit: !(t && t.status === "已关闭"),
       onSaved: () => render(),
       onDelete: (tid) => deleteTask(tid),
     });
@@ -745,6 +755,7 @@
   }
 
   function cellSelect(t, field, displayHtml, options) {
+    if (t.status === "已关闭") return displayHtml;
     if (isEditing(t.id, field)) {
       let opts = options;
       if (field === "ownerId") {
@@ -764,6 +775,7 @@
 
   function cellDateField(t, field) {
     const val = field === "startDate" ? BMS4.taskStartDate(t) : BMS4.taskEndDate(t);
+    if (t.status === "已关闭") return `<span class="text-slate-700 whitespace-nowrap">${val || "—"}</span>`;
     if (isEditing(t.id, field)) {
       return `<input type="date" class="inline-input" data-inline="${field}" data-id="${t.id}" data-inline-focus value="${val || ""}" />`;
     }
@@ -983,6 +995,7 @@
     if (fin) fin.value = "";
     document.getElementById("fStart").value = "2026-08-18";
     document.getElementById("fEnd").value = "2026-08-31";
+    document.getElementById("fEnd").disabled = false;
     refreshModalHoursHint();
     fillAnnualAndParent(null);
     const typeMap = { 生产操作部: "生产作业", 设备技术部: "设备维保", 安全监督部: "安全环保", 市场开发部: "市场商务" };
@@ -1002,6 +1015,7 @@
   function openEdit(id) {
     const t = BMS4.taskItems.find((x) => x.id === id);
     if (!t) return;
+    if (t.status === "已关闭") return BMSUI.toast("已关闭后不可修改", false);
     const kind = isTemp(t) ? "临时" : "计划";
     document.getElementById("modalTitle").textContent = kind === "临时" ? "更新临时任务" : "更新任务";
     document.getElementById("modalSub").textContent = kind === "临时" ? "编辑临时任务信息" : "编辑关联计划任务信息";
@@ -1019,7 +1033,8 @@
     document.getElementById("fPrio").value = t.priority || "P1";
     document.getElementById("fStart").value = BMS4.taskStartDate(t) || "2026-08-18";
     document.getElementById("fEnd").value = BMS4.taskEndDate(t) || "2026-08-31";
-    document.getElementById("fStatus").value = t.status;
+    document.getElementById("fEnd").disabled = false;
+    fillTaskStatusSelect(t.status);
     document.getElementById("fRemark").value = t.remark || "";
     const fDone = document.getElementById("fCompletionNote");
     if (fDone) fDone.value = t.completionNote || "";

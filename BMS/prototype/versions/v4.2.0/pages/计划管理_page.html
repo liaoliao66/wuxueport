@@ -279,6 +279,7 @@
       关注: "background:#fef7e0;color:#e37400",
       延期: "background:#fce8e6;color:#c5221f",
       已完成: "background:#e6f4ea;color:#137333",
+      已关闭: "background:#f1f3f4;color:#80868b",
     };
     return `<span class="tag" style="${map[st] || ""}">${st}</span>`;
   }
@@ -409,6 +410,19 @@
     </div>`;
   }
 
+  function planClosed(p) {
+    return BMS4.resolvePlanStatus(p) === "已关闭";
+  }
+
+  function fillPlanStatusSelect(cur) {
+    const sel = document.getElementById("fStatus");
+    if (!sel) return;
+    const allowClose = cur === "已完成" || cur === "已关闭";
+    const opts = ["未开始", "进行中", "关注", "已完成"].concat(allowClose ? ["已关闭"] : []);
+    sel.innerHTML = opts.map((s) => `<option>${s}</option>`).join("");
+    sel.value = opts.includes(cur) ? cur : "进行中";
+  }
+
   function cellName(p) {
     const meta = `<div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(p.dept)}</div>`;
     const hot = isProblemPlan(p);
@@ -417,7 +431,7 @@
       kind: "dept",
       className: "plan-name-link hover:underline font-medium " + (hot ? "text-rose-700" : "text-teal-800"),
     });
-    if (canEdit && isEditing(p.id, "name")) {
+    if (canEdit && !planClosed(p) && isEditing(p.id, "name")) {
       return `<input class="inline-input" style="min-width:14rem" data-inline="name" data-id="${p.id}" data-inline-focus value="${escapeAttr(p.name)}" />`;
     }
     return `<div>
@@ -437,7 +451,7 @@
 
   function cellOpsPlan(p) {
     const items = [];
-    if (canEdit) {
+    if (canEdit && !planClosed(p)) {
       items.push({ label: "编辑", attrs: `data-edit-plan="${p.id}"` });
       items.push({ label: "新建同级", attrs: `data-add-sibling="${p.id}"` });
       items.push({ label: "新建子计划", attrs: `data-add-child="${p.id}"` });
@@ -448,7 +462,7 @@
 
   function cellPct(p) {
     const pct = BMS4.clampPct(p.progressPct);
-    if (!canEdit) return `<span class="pct-num text-slate-700">${pct}%</span>`;
+    if (!canEdit || planClosed(p)) return `<span class="pct-num text-slate-700">${pct}%</span>`;
     if (isEditing(p.id, "progressPct")) {
       return `<span class="inline-flex items-center gap-0.5"><input type="number" min="0" max="100" class="inline-input w-16" data-inline="progressPct" data-id="${p.id}" data-inline-focus value="${pct}" />%</span>`;
     }
@@ -457,10 +471,12 @@
 
   function cellStatus(p) {
     const st = BMS4.resolvePlanStatus(p);
-    if (!canEdit) return statusTag(st);
+    if (!canEdit || st === "已关闭") return statusTag(st);
     if (st === "延期") return `${statusTag(st)}<div class="text-[10px] text-slate-400 mt-0.5">系统自动</div>`;
     if (isEditing(p.id, "status")) {
-      const opts = ["未开始", "进行中", "关注", "已完成"];
+      const opts = st === "已完成"
+        ? ["未开始", "进行中", "关注", "已完成", "已关闭"]
+        : ["未开始", "进行中", "关注", "已完成"];
       return `<select class="inline-input" data-inline="status" data-id="${p.id}" data-inline-focus>
         ${opts.map((o) => `<option value="${o}" ${o === st ? "selected" : ""}>${o}</option>`).join("")}
       </select>`;
@@ -470,7 +486,7 @@
 
   function cellPriority(p) {
     const pr = p.priority || "P2";
-    if (!canEdit) return prioTag(pr);
+    if (!canEdit || planClosed(p)) return prioTag(pr);
     if (isEditing(p.id, "priority")) {
       return `<select class="inline-input" data-inline="priority" data-id="${p.id}" data-inline-focus>
         ${["P0", "P1", "P2"].map((o) => `<option value="${o}" ${o === pr ? "selected" : ""}>${o}</option>`).join("")}
@@ -481,7 +497,7 @@
 
   function cellOwner(p) {
     const owner = BMS4.userById(p.ownerId);
-    if (!canEdit) {
+    if (!canEdit || planClosed(p)) {
       return owner
         ? `<span class="whitespace-nowrap">${escapeHtml(owner.name)}<div class="text-[10px] text-slate-400">${escapeHtml(owner.dept)}</div></span>`
         : "—";
@@ -509,14 +525,15 @@
       const more = names.length > 2 ? ` +${names.length - 2}` : "";
       body = `<span class="text-slate-600" title="${escapeAttr(names.join("、"))}">${escapeHtml(show + more)}</span>`;
     }
-    if (!canEdit) return body;
+    if (!canEdit || planClosed(p)) return body;
     return `<span class="cell-edit" data-edit-helpers="${p.id}" title="修改配合人员">${body}<i class="fa-solid fa-pen text-[10px] text-slate-400 ml-1"></i></span>`;
   }
 
   function cellDate(p, field) {
     const val = p[field] || "";
     const near = field === "endDate" && BMS4.isPlanNearDue(p);
-    if (!canEdit) {
+    const closed = BMS4.resolvePlanStatus(p) === "已关闭";
+    if (!canEdit || closed) {
       return `<span class="whitespace-nowrap text-slate-600 text-xs">${escapeHtml(val || "—")}${
         near ? '<div class="text-amber-600 mt-0.5">临期</div>' : ""
       }</span>`;
@@ -619,9 +636,10 @@
             BMSUI.toast("已保存");
           } else if (field === "status") {
             const patch = { status: el.value };
-            if (el.value === "已完成") patch.progressPct = 100;
-            BMS4.updatePlan(id, patch);
-            BMSUI.toast("已保存");
+            if (el.value === "已完成" || el.value === "已关闭") patch.progressPct = 100;
+            const r = BMS4.updatePlan(id, patch);
+            if (r && r.ok === false) BMSUI.toast(r.reason || "保存失败", false);
+            else BMSUI.toast("已保存");
           } else if (field === "priority") {
             if (el.value !== plan.priority) {
               BMS4.updatePlan(id, { priority: el.value });
@@ -643,8 +661,9 @@
               if (startDate && endDate && endDate < startDate) {
                 BMSUI.toast("结束日期不能早于开始日期", false);
               } else if (val !== plan[field]) {
-                BMS4.updatePlan(id, { [field]: val });
-                BMSUI.toast("已保存");
+                const r = BMS4.updatePlan(id, { [field]: val });
+                if (r && r.ok === false) BMSUI.toast(r.reason || "保存失败", false);
+                else BMSUI.toast("已保存");
               }
             }
           }
@@ -786,6 +805,7 @@
   function openEditPlan(id) {
     const p = BMS4.planById(id);
     if (!p) return;
+    if (planClosed(p)) return BMSUI.toast("已关闭后不可修改", false);
     document.getElementById("fMode").value = "edit";
     document.getElementById("fEditId").value = id;
     document.getElementById("fRefId").value = "";
@@ -806,11 +826,12 @@
     }
     document.getElementById("fName").value = p.name || "";
     document.getElementById("fProgress").value = p.progress || "";
-    document.getElementById("fStatus").value = BMS4.resolvePlanStatus(p) === "延期" ? p.status || "进行中" : p.status || "进行中";
+    fillPlanStatusSelect(BMS4.resolvePlanStatus(p) === "延期" ? p.status || "进行中" : (BMS4.resolvePlanStatus(p) || p.status || "进行中"));
     document.getElementById("fPriority").value = p.priority || "P1";
     document.getElementById("fPct").value = String(BMS4.clampPct(p.progressPct));
     document.getElementById("fStart").value = p.startDate || "";
     document.getElementById("fEnd").value = p.endDate || "";
+    document.getElementById("fEnd").disabled = false;
     document.getElementById("fOwner").innerHTML = userOpts(p.ownerId || user.id);
     fillHelpers(p.helperIds || [], p.ownerId || user.id);
     document.getElementById("fOwner").onchange = () =>
@@ -827,12 +848,13 @@
     document.getElementById("fRefId").value = refId;
     document.getElementById("fName").value = "";
     document.getElementById("fProgress").value = "";
-    document.getElementById("fStatus").value = "进行中";
+    fillPlanStatusSelect("进行中");
     document.getElementById("fPriority").value = "P1";
     document.getElementById("fPct").value = "0";
     document.getElementById("fStart").value = "";
     document.getElementById("fEnd").value = "";
     fillCreatorFields();
+    document.getElementById("fEnd").disabled = false;
     const hint = document.getElementById("parentHint");
     const rootFields = document.getElementById("rootFields");
     const ref = refId ? BMS4.planById(refId) : null;
@@ -908,7 +930,7 @@
     const parentId = document.getElementById("fParentId").value || null;
     let status = document.getElementById("fStatus").value;
     let progressPct = BMS4.clampPct(document.getElementById("fPct").value);
-    if (status === "已完成") progressPct = 100;
+    if (status === "已完成" || status === "已关闭") progressPct = 100;
     const payload = {
       name,
       status,
@@ -927,7 +949,8 @@
         payload.dept = document.getElementById("fDeptModal").value || cur.dept || user.dept;
         payload.companyPlanId = document.getElementById("fCompany").value || cur.companyPlanId || "";
       }
-      BMS4.updatePlan(editId, payload);
+      const ur = BMS4.updatePlan(editId, payload);
+      if (ur && ur.ok === false) return BMSUI.toast(ur.reason || "保存失败", false);
       BMSUI.closeModal("modal");
       BMSUI.toast("已保存");
       render();

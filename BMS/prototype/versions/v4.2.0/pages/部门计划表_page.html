@@ -67,7 +67,7 @@
     .date-stack .date-end { color: #94a3b8; margin-top: 2px; font-size: 12px; }
     .follow-cell { min-width: 11rem; max-width: 14rem; }
     .sum-panel { background:#fff; border:1px solid #e8eaed; border-radius:12px; overflow:hidden; box-shadow:0 1px 2px rgba(60,64,67,0.06); }
-    .sum-cols { display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); }
+    .sum-cols { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); }
     .sum-cell { position:relative; padding:18px 12px; text-align:center; border-right:1px solid #f1f5f9; min-height:92px; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:6px; }
     .sum-cell:last-child { border-right:none; }
     .sum-cell .lab { font-size:12px; color:#64748b; letter-spacing:0.01em; white-space:nowrap; }
@@ -121,6 +121,7 @@
         <option value="关注">关注</option>
         <option value="延期">延期</option>
         <option value="已完成">已完成</option>
+        <option value="已关闭">已关闭</option>
       </select>
       <label class="inline-flex items-center gap-1.5 px-2 py-1.5 rounded-xl border border-slate-200 bg-white cursor-pointer">
         <input type="checkbox" id="onlyProblem" class="rounded" /> 仅问题节点
@@ -257,7 +258,7 @@
             <div>
               <label class="block text-slate-600 mb-1">状态</label>
               <select id="eStatus" class="w-full border rounded-xl px-3 py-2.5">
-                <option>未开始</option><option>进行中</option><option>关注</option><option>延期</option><option>已完成</option>
+                <option>未开始</option><option>进行中</option><option>关注</option><option>延期</option><option>已完成</option><option>已关闭</option>
               </select>
             </div>
           </div>
@@ -340,6 +341,7 @@
       关注: "background:#fef7e0;color:#e37400",
       延期: "background:#fce8e6;color:#c5221f",
       已完成: "background:#e6f4ea;color:#137333",
+      已关闭: "background:#f1f3f4;color:#80868b",
     };
     return `<span class="tag" style="${map[st] || ""}">${st}</span>`;
   }
@@ -442,7 +444,7 @@
     return rows;
   }
 
-  const PLAN_STATUS_ORDER = ["未开始", "进行中", "关注", "延期", "已完成"];
+  const PLAN_STATUS_ORDER = ["未开始", "进行中", "关注", "延期", "已完成", "已关闭"];
 
   function statusToneClass(st) {
     if (st === "未开始") return "tone-idle";
@@ -450,6 +452,7 @@
     if (st === "关注") return "tone-watch";
     if (st === "延期") return "tone-late";
     if (st === "已完成") return "tone-done";
+    if (st === "已关闭") return "tone-idle";
     return "";
   }
 
@@ -501,9 +504,9 @@
                     <div>
                       <span class="tag" style="background:#e8f0fe;color:#1a73e8;border-color:#c6dafc">年度</span>
                       <span class="ml-1 inline-flex items-center flex-wrap gap-0.5">${BMSUI.planNameLink(cp.name, { id: cp.id, kind: "company", className: "plan-name-link text-teal-800 hover:underline font-semibold leading-snug" })}${BMSUI.rowOpsHtml([
-                        ...(canEdit ? [{ label: "新建部门计划", attrs: `data-add-under-cp="${cp.id}"` }] : []),
-                        { label: "编辑", attrs: `data-edit-cp="${cp.id}"` },
-                        { label: "催办", attrs: `data-urge-cp="${cp.id}"` },
+                        ...(canEdit && cp.status !== "已关闭" ? [{ label: "新建部门计划", attrs: `data-add-under-cp="${cp.id}"` }] : []),
+                        ...(cp.status !== "已关闭" ? [{ label: "编辑", attrs: `data-edit-cp="${cp.id}"` }] : []),
+                        ...(cp.status !== "已关闭" ? [{ label: "催办", attrs: `data-urge-cp="${cp.id}"` }] : []),
                       ])}</span>
                     </div>
                   </div>
@@ -546,7 +549,9 @@
                       kind: "dept",
                       className: "plan-name-link hover:underline font-medium " + (hot ? "text-rose-700" : "text-teal-800"),
                     })}${hot ? '<span class="ml-1 text-[10px] text-rose-500">问题</span>' : ""}${BMSUI.rowOpsHtml([
-                      ...(canEdit
+                      ...(st === "已关闭"
+                        ? []
+                        : canEdit
                         ? [
                             { label: "编辑", attrs: `data-edit-plan="${p.id}"` },
                             { label: "新建同级", attrs: `data-add-sibling="${p.id}"` },
@@ -554,7 +559,6 @@
                             { label: "催办", attrs: `data-urge-plan="${p.id}"` },
                           ]
                         : [
-                            { label: "编辑", attrs: `data-edit-plan="${p.id}"` },
                             { label: "催办", attrs: `data-urge-plan="${p.id}"` },
                           ]),
                     ])}</span>
@@ -783,17 +787,28 @@
     ).join("");
   }
 
+  function fillEditStatusSelect(cur) {
+    const sel = document.getElementById("eStatus");
+    if (!sel) return;
+    const allowClose = cur === "已完成" || cur === "已关闭";
+    const opts = ["未开始", "进行中", "关注", "延期", "已完成"].concat(allowClose ? ["已关闭"] : []);
+    sel.innerHTML = opts.map((s) => `<option>${s}</option>`).join("");
+    sel.value = opts.includes(cur) ? cur : "进行中";
+  }
+
   function openEditCp(id) {
     const cp = BMS4.COMPANY_PLANS.find((c) => c.id === id);
     if (!cp) return;
+    if (cp.status === "已关闭") return BMSUI.toast("已关闭后不可修改", false);
     document.getElementById("eKind").value = "company";
     document.getElementById("eId").value = id;
     document.getElementById("editTitle").textContent = "编辑公司计划";
     document.getElementById("eName").value = cp.name || "";
     document.getElementById("ePrio").value = cp.priority || "P1";
-    document.getElementById("eStatus").value = cp.status || "进行中";
+    fillEditStatusSelect(cp.status || "进行中");
     document.getElementById("eStart").value = cp.startDate || "";
     document.getElementById("eEnd").value = cp.endDate || "";
+    document.getElementById("eEnd").disabled = false;
     document.getElementById("ePct").value = String(BMS4.clampPct(cp.progressPct));
     document.getElementById("eProg").value = cp.progress || "";
     document.getElementById("eOwnerWrap").classList.add("hidden");
@@ -803,14 +818,18 @@
   function openEditPlan(id) {
     const p = BMS4.planById(id);
     if (!p) return;
+    if ((BMS4.resolvePlanStatus ? BMS4.resolvePlanStatus(p) : p.status) === "已关闭") {
+      return BMSUI.toast("已关闭后不可修改", false);
+    }
     document.getElementById("eKind").value = "dept";
     document.getElementById("eId").value = id;
     document.getElementById("editTitle").textContent = "编辑部门计划";
     document.getElementById("eName").value = p.name || "";
     document.getElementById("ePrio").value = p.priority || "P1";
-    document.getElementById("eStatus").value = p.status || "进行中";
+    fillEditStatusSelect(BMS4.resolvePlanStatus ? BMS4.resolvePlanStatus(p) : p.status || "进行中");
     document.getElementById("eStart").value = p.startDate || "";
     document.getElementById("eEnd").value = p.endDate || "";
+    document.getElementById("eEnd").disabled = false;
     document.getElementById("ePct").value = String(BMS4.clampPct(p.progressPct));
     document.getElementById("eProg").value = p.progress || "";
     document.getElementById("eOwnerWrap").classList.remove("hidden");
@@ -828,7 +847,7 @@
     if (startDate && endDate && endDate < startDate) return BMSUI.toast("结束日期不能早于开始日期", false);
     let status = document.getElementById("eStatus").value;
     let progressPct = BMS4.clampPct(document.getElementById("ePct").value);
-    if (status === "已完成") progressPct = 100;
+    if (status === "已完成" || status === "已关闭") progressPct = 100;
     const patch = {
       name,
       priority: document.getElementById("ePrio").value,
@@ -839,10 +858,12 @@
       progress: document.getElementById("eProg").value.trim(),
     };
     if (kind === "company") {
-      BMS4.updateCompanyPlan(id, patch);
+      const r = BMS4.updateCompanyPlan(id, patch);
+      if (r && r.ok === false) return BMSUI.toast(r.reason || "保存失败", false);
     } else {
       patch.ownerId = document.getElementById("eOwner").value;
-      BMS4.updatePlan(id, patch);
+      const r = BMS4.updatePlan(id, patch);
+      if (r && r.ok === false) return BMSUI.toast(r.reason || "保存失败", false);
     }
     BMSUI.closeModal("modalEdit");
     BMSUI.toast("已保存");

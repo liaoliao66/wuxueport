@@ -63,6 +63,10 @@
     .chip { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px; font-size: 11px; background: #eef2f7; color: #64748b; border: 1px solid #e2e8f0; white-space: nowrap; }
     .date-stack { line-height: 1.35; }
     .date-stack .date-end { color: #94a3b8; margin-top: 2px; }
+    .ms-wrap { position: relative; }
+    .ms-btn { max-width: 13.5rem; }
+    .ms-panel { position: absolute; right: 0; top: calc(100% + 4px); z-index: 40; min-width: 10.5rem; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px; box-shadow: 0 8px 20px rgba(15,23,42,0.08); }
+    .ms-panel label { display: flex; align-items: center; gap: 6px; padding: 4px 6px; font-size: 13px; color: #334155; cursor: pointer; white-space: nowrap; }
     /* 全屏表视图：隐藏壳菜单，保留筛选/搜索 + 表 */
     body.is-sheet-fs { overflow: hidden; }
     body.is-sheet-fs #app-root > div > aside,
@@ -128,6 +132,14 @@
       </div>
       <div class="flex items-center gap-2">
         <select id="fDept" class="border border-slate-200 rounded-xl px-3 py-1.5 text-sm max-w-[10rem] bg-white text-slate-700" title="按部门筛选"></select>
+        <div class="ms-wrap">
+          <button type="button" id="btnCpStatus" class="ms-btn border border-slate-200 rounded-xl px-3 py-1.5 text-sm bg-white text-slate-700 truncate" title="公司计划状态，可多选">公司计划：进行中、已完成</button>
+          <div id="panelCpStatus" class="ms-panel hidden"></div>
+        </div>
+        <div class="ms-wrap">
+          <button type="button" id="btnDeptStatus" class="ms-btn border border-slate-200 rounded-xl px-3 py-1.5 text-sm bg-white text-slate-700 truncate" title="部门计划状态，可多选">部门计划：进行中、已完成</button>
+          <div id="panelDeptStatus" class="ms-panel hidden"></div>
+        </div>
         <input type="search" id="kw" placeholder="请输入" class="border border-slate-200 rounded-xl px-3 py-1.5 text-sm w-44" />
         <button type="button" id="btnSheetFs" class="text-sm px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 inline-flex items-center gap-1.5" title="全屏表视图">
           <i class="fa-solid fa-expand" id="btnSheetFsIcon"></i><span id="btnSheetFsLabel">全屏</span>
@@ -266,10 +278,125 @@
     return (n / 1024 / 1024).toFixed(1) + " MB";
   }
 
-  function visibleRootPlans() {
+  const PLAN_STATUS_FILTER_OPTS = ["未开始", "进行中", "关注", "延期", "已完成", "已关闭"];
+  const DEFAULT_PLAN_STATUS_FILTER = ["进行中", "已完成"];
+  let cpStatusFilter = DEFAULT_PLAN_STATUS_FILTER.slice();
+  let deptPlanStatusFilter = DEFAULT_PLAN_STATUS_FILTER.slice();
+
+  function scopedRootPlans() {
     let list = canEdit ? BMS4.rootDeptPlansForUser(user) : BMS4.rootDeptPlans();
     if (deptFilter) list = list.filter((p) => p.dept === deptFilter);
     return list;
+  }
+
+  function deptPlanStatusOf(pl) {
+    return BMS4.resolvePlanStatus ? BMS4.resolvePlanStatus(pl) : (pl && pl.status) || "进行中";
+  }
+
+  function matchesPlanStatusFilter(pl) {
+    if (!pl) return false;
+    const cp = companyPlanById(pl.companyPlanId);
+    if (!cp) return false;
+    const cpSt = cp.status || "进行中";
+    const deptSt = deptPlanStatusOf(pl);
+    return cpStatusFilter.indexOf(cpSt) >= 0 && deptPlanStatusFilter.indexOf(deptSt) >= 0;
+  }
+
+  function visibleRootPlans() {
+    return scopedRootPlans().filter(matchesPlanStatusFilter);
+  }
+
+  function reportMatchesPlanStatus(r) {
+    const pl = BMS4.planById(r.deptPlanId || r.companyPlanId);
+    return matchesPlanStatusFilter(pl);
+  }
+
+  function statusFilterLabel(prefix, selected) {
+    if (!selected.length) return prefix + "：未选";
+    if (selected.length === PLAN_STATUS_FILTER_OPTS.length) return prefix + "：全部";
+    return prefix + "：" + selected.join("、");
+  }
+
+  function renderStatusFilterPanel(panelId, selected, onToggle) {
+    const panel = document.getElementById(panelId);
+    if (!panel) return;
+    panel.innerHTML = PLAN_STATUS_FILTER_OPTS.map(
+      (st) =>
+        `<label><input type="checkbox" value="${st}" ${selected.indexOf(st) >= 0 ? "checked" : ""} /> ${st}</label>`
+    ).join("");
+    panel.querySelectorAll("input").forEach((inp) => {
+      inp.onchange = () => onToggle(inp.value, inp.checked);
+    });
+  }
+
+  function syncStatusFilterButtons() {
+    const btnCp = document.getElementById("btnCpStatus");
+    const btnDept = document.getElementById("btnDeptStatus");
+    if (btnCp) btnCp.textContent = statusFilterLabel("公司计划", cpStatusFilter);
+    if (btnDept) btnDept.textContent = statusFilterLabel("部门计划", deptPlanStatusFilter);
+  }
+
+  function bindStatusFilters() {
+    const closeAll = () => {
+      ["panelCpStatus", "panelDeptStatus"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add("hidden");
+      });
+    };
+    const togglePanel = (panelId) => {
+      const panel = document.getElementById(panelId);
+      if (!panel) return;
+      const open = panel.classList.contains("hidden");
+      closeAll();
+      if (open) panel.classList.remove("hidden");
+    };
+    const btnCp = document.getElementById("btnCpStatus");
+    const btnDept = document.getElementById("btnDeptStatus");
+    if (btnCp) {
+      btnCp.onclick = (e) => {
+        e.stopPropagation();
+        togglePanel("panelCpStatus");
+      };
+    }
+    if (btnDept) {
+      btnDept.onclick = (e) => {
+        e.stopPropagation();
+        togglePanel("panelDeptStatus");
+      };
+    }
+    if (!window.__bmsStatusFilterDocBound) {
+      window.__bmsStatusFilterDocBound = true;
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest(".ms-wrap")) closeAll();
+      });
+    }
+    const refresh = () => {
+      syncStatusFilterButtons();
+      render();
+    };
+    const onCpToggle = (st, on) => {
+      cpStatusFilter = on
+        ? cpStatusFilter.concat(cpStatusFilter.indexOf(st) >= 0 ? [] : [st])
+        : cpStatusFilter.filter((x) => x !== st);
+      renderStatusFilterPanel("panelCpStatus", cpStatusFilter, onCpToggle);
+      refresh();
+    };
+    const onDeptToggle = (st, on) => {
+      deptPlanStatusFilter = on
+        ? deptPlanStatusFilter.concat(deptPlanStatusFilter.indexOf(st) >= 0 ? [] : [st])
+        : deptPlanStatusFilter.filter((x) => x !== st);
+      renderStatusFilterPanel("panelDeptStatus", deptPlanStatusFilter, onDeptToggle);
+      refresh();
+    };
+    renderStatusFilterPanel("panelCpStatus", cpStatusFilter, onCpToggle);
+    renderStatusFilterPanel("panelDeptStatus", deptPlanStatusFilter, onDeptToggle);
+    syncStatusFilterButtons();
+  }
+
+  function resetStatusFilters() {
+    cpStatusFilter = DEFAULT_PLAN_STATUS_FILTER.slice();
+    deptPlanStatusFilter = DEFAULT_PLAN_STATUS_FILTER.slice();
+    bindStatusFilters();
   }
 
   function reportMatchesDept(r) {
@@ -282,7 +409,7 @@
 
   function loadDraft() {
     draft = {};
-    visibleRootPlans().forEach((pl) => {
+    scopedRootPlans().forEach((pl) => {
       const r = canEdit ? BMS4.getPeriodReport(user.id, periodType, periodKey(), pl.id) : null;
       draft[pl.id] = {
         planText: r ? r.planText || "" : "",
@@ -343,6 +470,7 @@
     else if (s === "关注") cls = "background:#fef7e0;color:#e37400";
     else if (s === "延期") cls = "background:#fce8e6;color:#c5221f";
     else if (s === "已完成") cls = "background:#e6f4ea;color:#137333";
+    else if (s === "已关闭") cls = "background:#f1f3f4;color:#80868b";
     return `<span class="tag" style="${cls}">${escapeHtml(s)}</span>`;
   }
 
@@ -672,6 +800,7 @@
     const reps = BMS4.periodReports
       .filter((r) => r.periodType === periodType && r.periodKey === periodKey())
       .filter(reportMatchesDept)
+      .filter(reportMatchesPlanStatus)
       .filter((r) => {
         if (!kw) return true;
         const u = BMS4.userById(r.userId);
@@ -1057,6 +1186,7 @@
       BMS4.periodReports
         .filter((r) => r.periodType === periodType && r.periodKey === periodKey())
         .filter(reportMatchesDept)
+        .filter(reportMatchesPlanStatus)
         .forEach((r) => peopleExpanded.add(r.userId));
       if (viewMode === "cards") renderPeopleList();
     };
@@ -1068,6 +1198,7 @@
       }
       const kwEl = document.getElementById("kw");
       if (kwEl) kwEl.value = "";
+      resetStatusFilters();
       loadDraft();
       render();
       BMSUI.toast("已重置为已保存内容");
@@ -1109,6 +1240,7 @@
       }
     }
 
+    bindStatusFilters();
     loadDraft();
     render();
   });

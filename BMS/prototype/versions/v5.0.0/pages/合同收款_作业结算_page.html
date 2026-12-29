@@ -115,7 +115,7 @@
       <div class="px-5 py-3 border-t text-sm text-slate-500">共 <span id="listCount">0</span> 条</div>
     </div>
 
-    <!-- 新增 / 查看 -->
+    <!-- 新增 / 编辑 / 查看 -->
     <div id="modal-form" data-modal class="fixed inset-0 z-50 hidden items-center justify-center p-4">
       <div class="absolute inset-0 bg-slate-900/40" onclick="closeForm()"></div>
       <div class="relative bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.14)] w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col">
@@ -198,7 +198,7 @@
                   <p class="text-[11px] text-slate-400 mt-1 hidden" id="cAmountHint"></p>
                 </div>
               </div>
-              <!-- 新增：应付日（确认时用）；查看：状态+应付日 -->
+              <!-- 新增/编辑：应付日（确认时用）；查看：状态+应付日 -->
               <div id="createDueBlock" class="mt-3 pt-3 border-t border-teal-100/80">
                 <div id="dueDateWrap" class="max-w-xs">
                   <label class="block text-xs text-slate-500 mb-1">应付日</label>
@@ -844,7 +844,8 @@
     function opsHtml(o) {
       let html = '<button type="button" class="text-teal-700 hover:underline mr-2" onclick="openDetail(\'' + esc(o.id) + '\')">查看</button>';
       if (o.status === '待确认') {
-        html += '<button type="button" class="text-teal-700 hover:underline mr-2" onclick="openConfirm(\'' + esc(o.id) + '\')">确认</button>'
+        html += '<button type="button" class="text-teal-700 hover:underline mr-2" onclick="openEdit(\'' + esc(o.id) + '\')">编辑</button>'
+          + '<button type="button" class="text-teal-700 hover:underline mr-2" onclick="openConfirm(\'' + esc(o.id) + '\')">确认</button>'
           + '<button type="button" class="text-slate-400 hover:text-rose-600" onclick="removeOrder(\'' + esc(o.id) + '\')">删除</button>';
       }
       return html;
@@ -1075,7 +1076,7 @@
       const o = orders.find(function (x) { return x.id === id; });
       if (!o) return;
       formMode = 'view';
-      editingId = '';
+      editingId = o.id;
       document.getElementById('formTitle').textContent = '查看作业结算';
       document.getElementById('formSub').textContent = o.id;
       fillOrderForm(o);
@@ -1085,6 +1086,32 @@
       document.getElementById('formFooterHint').classList.add('hidden');
       document.getElementById('btnOpenVol').classList.remove('hidden');
       document.getElementById('btnOpenVolLabel').textContent = '查看已选';
+      BMS.openModal('modal-form');
+    }
+
+    function openEdit(id) {
+      const o = orders.find(function (x) { return x.id === id; });
+      if (!o) return;
+      if (o.status !== '待确认') {
+        BMS.toast('仅待确认可编辑', 'warn');
+        return;
+      }
+      formMode = 'edit';
+      editingId = o.id;
+      dueDateManual = true;
+      document.getElementById('formTitle').textContent = '编辑作业结算';
+      document.getElementById('formSub').textContent = o.id;
+      document.getElementById('formBody').querySelectorAll('input, select').forEach(function (el) {
+        if (el.type === 'radio') return;
+        el.disabled = false;
+      });
+      fillOrderForm(o);
+      setFormReadonly(false);
+      document.getElementById('createDueBlock').classList.remove('hidden');
+      document.getElementById('viewStatusBlock').classList.add('hidden');
+      document.getElementById('formFooterHint').classList.remove('hidden');
+      document.getElementById('btnOpenVol').classList.remove('hidden');
+      document.getElementById('btnOpenVolLabel').textContent = '选择作业量';
       BMS.openModal('modal-form');
     }
 
@@ -1412,8 +1439,8 @@
       }
 
       wrap.classList.remove('opacity-60');
-      // 新增弹窗：应付日可填，供「确认」直接使用
-      if (formMode === 'create') {
+      // 新增/编辑弹窗：应付日可填，供「确认」直接使用
+      if (formMode === 'create' || formMode === 'edit') {
         dueEl.disabled = false;
         if (!keepValue && !dueDateManual) {
           dueEl.value = calcDueDate('月结', settleDate, ct ? ct.payDays : 30, '已确认');
@@ -1462,7 +1489,7 @@
       const cust = document.getElementById('vCustomer').value;
       const code = document.getElementById('vContract').value;
       const month = document.getElementById('vMonth').value;
-      const excludeId = formMode === 'edit' ? editingId : '';
+      const excludeId = (formMode === 'edit' || formMode === 'view' || formMode === 'confirm') ? editingId : '';
       MONTHLY_VOL = loadMonthlyVol();
       return MONTHLY_VOL.filter(function (r) {
         const customer = r.customer || r.owner || '';
@@ -1528,8 +1555,8 @@
     }
 
     function selectedVolList() {
-      const excludeId = (formMode === 'edit' || formMode === 'confirm') ? editingId : '';
-      const curOrder = (formMode === 'confirm' && editingId)
+      const excludeId = (formMode === 'edit' || formMode === 'view' || formMode === 'confirm') ? editingId : '';
+      const curOrder = ((formMode === 'edit' || formMode === 'view' || formMode === 'confirm') && editingId)
         ? orders.find(function (x) { return x.id === editingId; })
         : null;
       const prevMap = (curOrder && curOrder.volAllocs) ? curOrder.volAllocs : {};
@@ -1649,7 +1676,7 @@
         saveOrders();
         closeForm();
         renderList();
-        BMS.toast('已更新 ' + row.id);
+        BMS.toast(doConfirm ? ('已确认 ' + row.id) : ('已更新 ' + row.id));
         return;
       }
       row = Object.assign({

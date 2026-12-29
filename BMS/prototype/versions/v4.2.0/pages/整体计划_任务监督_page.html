@@ -210,16 +210,23 @@ function fillOwnerSelect(selectedId) {
 function openEditTask(id) {
   const t = BMS4.taskItems.find((x) => x.id === id);
   if (!t) return;
+  if (t.status === "已关闭") return BMSUI.toast("已关闭后不可修改", false);
+  const user = BMS4.getRoleUser();
   document.getElementById("eKind").value = "task";
   document.getElementById("eId").value = id;
   document.getElementById("editTitle").textContent = "编辑任务";
   document.getElementById("eName").value = t.name || "";
   document.getElementById("ePrio").value = t.priority || "P1";
-  document.getElementById("eStatus").innerHTML = ["未开始", "进行中", "已完成", "已关闭", "延期"]
+  const stOpts =
+    t.status === "已完成" || t.status === "已关闭"
+      ? ["未开始", "进行中", "已完成", "已关闭", "延期"]
+      : ["未开始", "进行中", "已完成", "延期"];
+  document.getElementById("eStatus").innerHTML = stOpts
     .map((s) => `<option ${s === t.status ? "selected" : ""}>${s}</option>`)
     .join("");
   document.getElementById("eStart").value = BMS4.taskStartDate(t) || "";
   document.getElementById("eEnd").value = BMS4.taskEndDate(t) || "";
+  document.getElementById("eEnd").disabled = false;
   document.getElementById("eNote").value = t.remark || "";
   fillOwnerSelect(t.ownerId);
   BMSUI.openModal("modalEdit");
@@ -237,6 +244,7 @@ function openEditSup(id) {
     .join("");
   document.getElementById("eStart").value = m.startDate || "";
   document.getElementById("eEnd").value = m.endDate || "";
+  document.getElementById("eEnd").disabled = false;
   document.getElementById("eNote").value = m.note || "";
   fillOwnerSelect(m.ownerId);
   BMSUI.openModal("modalEdit");
@@ -405,7 +413,7 @@ function render() {
             return `<tr class="border-t row-hover"><td class="px-4 py-3"><span class="inline-flex items-center flex-wrap gap-0.5">${BMSUI.taskNameLink(t.name, {
               id: t.id,
             })}${flag ? ` <span class="text-[11px] text-rose-600">[${flag}]</span>` : ""}${BMSUI.rowOpsHtml([
-              { label: "编辑", attrs: `data-edit-task="${t.id}"` },
+              t.status !== "已关闭" ? { label: "编辑", attrs: `data-edit-task="${t.id}"` } : null,
               t.status !== "已完成" && t.status !== "已关闭"
                 ? {
                     label: "催办",
@@ -438,8 +446,10 @@ function render() {
       el.onclick = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        BMSUI.openTaskDetail(el.getAttribute("data-task-detail"), {
-          canEdit: true,
+        const tid = el.getAttribute("data-task-detail");
+        const tt = BMS4.taskItems.find((x) => x.id === tid);
+        BMSUI.openTaskDetail(tid, {
+          canEdit: !(tt && tt.status === "已关闭"),
           onSaved: () => render(),
         });
       };
@@ -447,8 +457,10 @@ function render() {
     document.querySelectorAll("[data-edit-task]").forEach((btn) => {
       btn.onclick = (e) => {
         e.stopPropagation();
-        BMSUI.openTaskDetail(btn.getAttribute("data-edit-task"), {
-          canEdit: true,
+        const tid = btn.getAttribute("data-edit-task");
+        const tt = BMS4.taskItems.find((x) => x.id === tid);
+        BMSUI.openTaskDetail(tid, {
+          canEdit: !(tt && tt.status === "已关闭"),
           onSaved: () => render(),
         });
       };

@@ -1237,8 +1237,9 @@
     );
   }
 
-  function tdCanEdit(opts) {
+  function tdCanEdit(opts, t) {
     if (opts && opts.canEdit === false) return false;
+    if (t && t.status === "已关闭") return false;
     return !!(BMS4 && typeof BMS4.updateTask === "function");
   }
 
@@ -1299,7 +1300,11 @@
     } else if (field === "priority") {
       opts = TD_PRIOS.map((x) => ({ value: x, label: x }));
     } else if (field === "status") {
-      opts = TD_STATUSES.map((x) => ({ value: x, label: x }));
+      const list =
+        t.status === "已完成" || t.status === "已关闭"
+          ? TD_STATUSES
+          : TD_STATUSES.filter((x) => x !== "已关闭");
+      opts = list.map((x) => ({ value: x, label: x }));
     } else if (field === "ownerId") {
       opts = tdOwnerOptions(t);
       cur = t.ownerId;
@@ -1490,7 +1495,8 @@
     const kids = BMS4.taskItems.filter((x) => x.parentId === t.id);
     const atts = Array.isArray(t.attachments) ? t.attachments : [];
     const hours = BMS4.taskWorkHours ? BMS4.taskWorkHours(t) : 0;
-    const canEdit = tdCanEdit(opts);
+    const canEdit = tdCanEdit(opts, t);
+    const canEditEnd = canEdit;
     const keepEdit = _tdCtx.id === t.id ? _tdCtx.editingField : null;
     const keepFollow = _tdCtx.id === t.id ? !!_tdCtx.followComposing : false;
     _tdCtx = { id: t.id, opts: opts, editingField: keepEdit, followComposing: keepFollow };
@@ -1515,7 +1521,7 @@
       (canEdit ? " · 点击字段可原地编辑" : "");
 
     let actions = "";
-    if (canEdit || typeof opts.onDelete === "function") {
+    if (canEdit && typeof opts.onDelete === "function") {
       actions += `<button type="button" class="text-sm px-3 py-1.5 rounded-xl border border-rose-100 bg-white text-rose-600" id="bms4-td-del"><i class="fa-regular fa-trash-can mr-1"></i>删除</button>`;
     }
     document.getElementById("bms4-td-actions").innerHTML = actions;
@@ -1558,7 +1564,7 @@
         ${tdEditableMeta("状态", t, "status", canEdit)}
         ${tdEditableMeta("处理人", t, "ownerId", canEdit)}
         ${tdEditableMeta("开始日", t, "startDate", canEdit)}
-        ${tdEditableMeta("结束日", t, "endDate", canEdit)}
+        ${tdEditableMeta("结束日", t, "endDate", canEditEnd)}
         ${taskMetaItem("耗费工时", hours ? hours + "h" : "—")}
         ${taskMetaItem("创建时间", escapeHtmlLite(t.createdAt || "—"))}
       </div>
