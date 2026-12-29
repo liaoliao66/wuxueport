@@ -7,29 +7,89 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
+    .btn-cta { background:#0f766e; } .btn-cta:hover { background:#0d9488; }
     .grid-table { border-collapse: collapse; width: 100%; font-size: 13px; }
     .grid-table th, .grid-table td { border: 1px solid #e8eaed; padding: 8px 10px; vertical-align: middle; }
     .grid-table thead th { background: #f5f6f8; color: #5f6368; font-weight: 500; white-space: nowrap; position: sticky; top: 0; z-index: 1; }
     .grid-table tbody tr:hover { background: #fafbfc; }
+    .col-ops {
+      position: sticky; right: 0; z-index: 4; background: #fff;
+      white-space: nowrap; min-width: 196px;
+      box-shadow: -6px 0 10px -8px rgba(15,23,42,0.16);
+    }
+    thead .col-ops { z-index: 9; background: #f5f6f8; }
+    .grid-table tbody tr:hover .col-ops { background: #fafbfc; }
     .tag { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 4px; font-size: 12px; line-height: 20px; border: 1px solid #e8eaed; background: #f1f3f4; color: #5f6368; white-space: nowrap; }
-    .tree-btn { width: 100%; text-align: left; padding: 6px 8px; border-radius: 8px; font-size: 13px; color: #334155; }
+    .tree-row { display: flex; align-items: center; gap: 4px; }
+    .tree-btn { flex: 1; text-align: left; padding: 6px 8px; border-radius: 8px; font-size: 13px; color: #334155; }
     .tree-btn:hover { background: #f8fafc; }
     .tree-btn.active { background: #f0fdfa; color: #0f766e; font-weight: 600; }
+    .icon-btn { width: 24px; height: 24px; border-radius: 6px; color: #64748b; }
+    .icon-btn:hover { background: #f1f5f9; color: #0f766e; }
+    .form-label { display: block; font-size: 12px; color: #64748b; margin-bottom: 6px; }
+    .form-ctrl { width: 100%; border: 1px solid #e2e8f0; border-radius: 10px; padding: 9px 12px; font-size: 13px; color: #0f172a; background: #fff; }
+    .name-link { color: #0f766e; cursor: pointer; }
+    .name-link:hover { text-decoration: underline; }
+    #modalPreview { padding: 0 !important; align-items: stretch !important; }
+    #modalPreview .pv-panel {
+      width: 100%; max-width: none; height: 100%; max-height: none;
+      border-radius: 0; border: none;
+    }
+    #modalPreview [data-bms4-modal-fs] { display: none !important; }
+    .ai-panel { position: fixed; inset: 0; z-index: 70; }
+    .ai-mask { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.28); }
+    .ai-drawer {
+      position: absolute; top: 0; right: 0; bottom: 0;
+      width: min(420px, 100%);
+      background: #fff;
+      border-left: 1px solid #e2e8f0;
+      box-shadow: -12px 0 32px rgba(15, 23, 42, 0.12);
+      display: flex; flex-direction: column;
+    }
+    .ai-panel.is-fs .ai-mask { background: rgba(15, 23, 42, 0.45); }
+    .ai-panel.is-fs .ai-drawer {
+      top: 12px; right: 12px; bottom: 12px; left: 12px;
+      width: auto;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2);
+    }
+    .ai-panel.is-fs #aiLog { max-width: 920px; width: 100%; margin: 0 auto; }
+    .ai-log-item { white-space: pre-wrap; line-height: 1.6; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800" data-page="archives" data-title="档案管理">
   <div id="app-root"></div>
   <div id="page-main" class="hidden">
-    <div class="mb-3 text-xs rounded-xl border border-slate-200 bg-white text-slate-500 px-3 py-2">
-      本版仅查阅。演示分类与编号仅供核对列表字段，正式规则见 PRD【待确认】。
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <div class="flex flex-wrap gap-2 items-center">
+        <button type="button" id="btnNewArchive" class="hidden btn-cta text-white text-sm px-3 py-2 rounded-xl">
+          <i class="fa-solid fa-plus mr-1"></i>新增档案
+        </button>
+        <a href="标签管理_page.html" id="linkTags" class="text-sm px-3 py-2 rounded-xl border border-slate-200 bg-white">标签管理</a>
+        <input type="search" id="kw" placeholder="搜索编号/名称/概述/标签/创建人" class="border border-slate-200 rounded-xl px-3 py-1.5 w-64 text-sm" />
+        <select id="fDept" class="border border-slate-200 rounded-xl px-3 py-1.5 bg-white text-sm">
+          <option value="">全部部门</option>
+        </select>
+        <select id="fTag" class="border border-slate-200 rounded-xl px-3 py-1.5 bg-white text-sm">
+          <option value="">全部标签</option>
+        </select>
+      </div>
+      <button type="button" id="btnAi" class="text-sm px-3 py-2 rounded-xl border border-teal-200 bg-teal-50 text-teal-900">
+        <i class="fa-solid fa-robot mr-1"></i>智能助手
+      </button>
     </div>
-    <div class="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-4">
+
+    <div class="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-4">
       <aside class="bg-white border border-slate-200 rounded-xl p-3 min-h-[420px]">
-        <div class="text-xs text-slate-400 mb-2 px-1">档案分类</div>
+        <div class="flex items-center justify-between mb-2 px-1">
+          <div class="text-xs text-slate-400">档案分类</div>
+          <button type="button" id="btnAddRoot" class="hidden text-xs text-teal-700">新建分类</button>
+        </div>
         <div id="archiveTree"></div>
       </aside>
       <section class="bg-white overflow-auto border border-[#e8eaed] rounded-lg shadow-[0_1px_2px_rgba(60,64,67,0.08)]">
-        <table class="grid-table min-w-[1080px]">
+        <table class="grid-table min-w-[1180px]">
           <thead>
             <tr>
               <th>编号</th>
@@ -39,6 +99,7 @@
               <th>创建人</th>
               <th>创建部门</th>
               <th>创建时间</th>
+              <th class="col-ops">操作</th>
             </tr>
           </thead>
           <tbody id="archiveTbody"></tbody>
@@ -47,98 +108,218 @@
       </section>
     </div>
   </div>
+
+  <div id="modalCat" class="fixed inset-0 z-50 hidden items-center justify-center p-3">
+    <div class="absolute inset-0 bg-slate-900/45" onclick="BMSUI.closeModal('modalCat')"></div>
+    <div class="relative bg-white rounded-2xl w-full max-w-md border border-slate-200 shadow-2xl p-5">
+      <h3 class="text-lg font-semibold mb-3" id="catTitle">分类</h3>
+      <input type="hidden" id="catMode" />
+      <input type="hidden" id="catId" />
+      <input type="hidden" id="catParentId" />
+      <label class="form-label">分类名称</label>
+      <input id="catName" class="form-ctrl mb-4" />
+      <div class="flex justify-end gap-2">
+        <button type="button" class="text-sm px-4 py-2 rounded-xl border" onclick="BMSUI.closeModal('modalCat')">取消</button>
+        <button type="button" id="btnSaveCat" class="btn-cta text-white text-sm px-4 py-2 rounded-xl">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalArchive" class="fixed inset-0 z-50 hidden items-center justify-center p-3">
+    <div class="absolute inset-0 bg-slate-900/45" onclick="BMSUI.closeModal('modalArchive')"></div>
+    <div class="relative bg-white rounded-2xl w-full max-w-xl max-h-[92vh] overflow-hidden flex flex-col border border-slate-200 shadow-2xl">
+      <div class="px-5 py-4 border-b flex items-center justify-between">
+        <h3 class="text-lg font-semibold" id="archiveModalTitle">档案</h3>
+        <button type="button" onclick="BMSUI.closeModal('modalArchive')" class="w-9 h-9 rounded-xl border text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="flex-1 overflow-y-auto px-5 py-4 space-y-3">
+        <input type="hidden" id="arId" />
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="form-label">编号</label><input id="arCode" class="form-ctrl" /></div>
+          <div><label class="form-label">分类</label><select id="arCat" class="form-ctrl"></select></div>
+        </div>
+        <div><label class="form-label">文件名称</label><input id="arName" class="form-ctrl" /></div>
+        <div><label class="form-label">文件概述</label><textarea id="arSummary" rows="3" class="form-ctrl"></textarea></div>
+        <div><label class="form-label">文件标签</label><div id="arTags" class="flex flex-wrap gap-2"></div></div>
+        <div><label class="form-label">文档内容（预览/下载用）</label><textarea id="arContent" rows="6" class="form-ctrl"></textarea></div>
+        <div>
+          <label class="form-label">上传文件</label>
+          <input type="file" id="arFile" class="text-sm" />
+          <p class="text-xs text-slate-400 mt-1" id="arFileHint">未选择文件时，按文档内容生成演示文件。</p>
+        </div>
+      </div>
+      <div class="px-5 py-3 border-t flex justify-end gap-2">
+        <button type="button" class="text-sm px-4 py-2 rounded-xl border" onclick="BMSUI.closeModal('modalArchive')">取消</button>
+        <button type="button" id="btnSaveArchive" class="btn-cta text-white text-sm px-4 py-2 rounded-xl">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalView" class="fixed inset-0 z-50 hidden items-center justify-center p-3">
+    <div class="absolute inset-0 bg-slate-900/45" onclick="BMSUI.closeModal('modalView')"></div>
+    <div class="relative bg-white rounded-2xl w-full max-w-xl max-h-[92vh] overflow-hidden flex flex-col border border-slate-200 shadow-2xl">
+      <div class="px-5 py-4 border-b flex items-center justify-between">
+        <h3 class="text-lg font-semibold">查看档案</h3>
+        <button type="button" onclick="BMSUI.closeModal('modalView')" class="w-9 h-9 rounded-xl border text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="flex-1 overflow-y-auto px-5 py-4 space-y-3 text-sm">
+        <div class="grid grid-cols-2 gap-3">
+          <div><div class="form-label">编号</div><div id="vwCode" class="text-slate-800"></div></div>
+          <div><div class="form-label">分类</div><div id="vwCat" class="text-slate-800"></div></div>
+        </div>
+        <div>
+          <div class="form-label">文件名称</div>
+          <button type="button" id="vwName" class="name-link font-medium text-left"></button>
+          <p class="text-xs text-slate-400 mt-1">点击文件名称全屏预览文档</p>
+        </div>
+        <div><div class="form-label">文件概述</div><div id="vwSummary" class="text-slate-700 whitespace-pre-wrap"></div></div>
+        <div><div class="form-label">文件标签</div><div id="vwTags"></div></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><div class="form-label">创建人</div><div id="vwCreator" class="text-slate-800"></div></div>
+          <div><div class="form-label">创建部门</div><div id="vwDept" class="text-slate-800"></div></div>
+        </div>
+        <div><div class="form-label">创建时间</div><div id="vwTime" class="text-slate-800"></div></div>
+      </div>
+      <div class="px-5 py-3 border-t flex justify-end gap-2">
+        <button type="button" id="btnVwDownload" class="text-sm px-4 py-2 rounded-xl border">下载</button>
+        <button type="button" class="btn-cta text-white text-sm px-4 py-2 rounded-xl" onclick="BMSUI.closeModal('modalView')">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalPreview" class="fixed inset-0 z-[60] hidden items-stretch justify-stretch p-0">
+    <div class="absolute inset-0 bg-slate-900/45" onclick="BMSUI.closeModal('modalPreview')"></div>
+    <div class="relative pv-panel bg-white overflow-hidden flex flex-col shadow-2xl">
+      <div class="px-5 py-4 border-b flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-semibold" id="pvTitle">预览</h3>
+          <p class="text-xs text-slate-500 mt-1" id="pvSub"></p>
+        </div>
+        <button type="button" onclick="BMSUI.closeModal('modalPreview')" class="w-9 h-9 rounded-xl border text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="flex-1 overflow-y-auto px-5 py-4">
+        <pre id="pvBody" class="whitespace-pre-wrap text-sm text-slate-700 leading-6"></pre>
+      </div>
+      <div class="px-5 py-3 border-t flex justify-end gap-2">
+        <button type="button" id="btnPvDownload" class="text-sm px-4 py-2 rounded-xl border">下载</button>
+        <button type="button" class="btn-cta text-white text-sm px-4 py-2 rounded-xl" onclick="BMSUI.closeModal('modalPreview')">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="aiPanel" class="ai-panel hidden">
+    <div class="ai-mask" id="aiMask"></div>
+    <div class="ai-drawer">
+      <div class="px-4 py-3 border-b flex items-center justify-between gap-2 shrink-0">
+        <div>
+          <div class="text-sm font-medium">知识库智能助手</div>
+          <div class="text-[11px] text-slate-400 mt-0.5" id="aiModeHint">侧窗对话</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" id="btnAiFs" class="w-9 h-9 rounded-xl border border-slate-200 text-slate-400 hover:text-slate-600" title="全屏对话">
+            <i class="fa-solid fa-expand"></i>
+          </button>
+          <button type="button" id="btnAiClose" class="w-9 h-9 rounded-xl border border-slate-200 text-slate-400 hover:text-slate-600" title="关闭">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+      <div class="px-4 py-2 text-xs text-slate-500 border-b shrink-0">基于当前筛选结果中的档案做演示问答与摘要，非正式大模型。</div>
+      <div id="aiLog" class="flex-1 overflow-y-auto px-4 py-3 space-y-2 text-sm min-h-0"></div>
+      <div class="px-4 py-2 flex gap-2 border-t shrink-0">
+        <button type="button" id="btnAiSummary" class="text-xs px-2.5 py-1.5 rounded-lg border">文档摘要</button>
+        <button type="button" id="btnAiDoc" class="text-xs px-2.5 py-1.5 rounded-lg border">生成纪要</button>
+      </div>
+      <div class="px-4 py-3 border-t flex gap-2 shrink-0">
+        <input id="aiInput" class="form-ctrl" placeholder="询问当前知识库内容…" />
+        <button type="button" id="btnAiSend" class="btn-cta text-white text-sm px-3 py-2 rounded-xl">发送</button>
+      </div>
+    </div>
+  </div>
+
   <script src="../assets/store.js"></script>
   <script src="../assets/common.js"></script>
   <script>
 (function () {
+  let user;
+  let canMaintain = false;
   let selectedId = "ac_all";
+  let previewId = "";
+  let pendingFile = { name: "", content: "" };
 
-  function cats() {
-    return BMS4.archiveCategories || [];
-  }
-  function items() {
-    return BMS4.archiveItems || [];
-  }
-  function childrenOf(id) {
-    return cats().filter((c) => c.parentId === id);
-  }
+  function cats() { return BMS4.archiveCategories || []; }
+  function items() { return BMS4.archiveItems || []; }
+  function tags() { return BMS4.archiveTags || []; }
+  function childrenOf(id) { return cats().filter((c) => c.parentId === id); }
   function descendantIds(id) {
     const out = [id];
     childrenOf(id).forEach((c) => out.push.apply(out, descendantIds(c.id)));
     return out;
   }
   function escapeHtml(s) {
-    return String(s == null ? "" : s)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function catOptions(selected) {
+    return cats()
+      .filter((c) => c.id !== "ac_all")
+      .map((c) => '<option value="' + c.id + '"' + (c.id === selected ? " selected" : "") + ">" + escapeHtml(c.name) + "</option>")
+      .join("");
+  }
+  function fillFilters() {
+    const deptEl = document.getElementById("fDept");
+    const tagEl = document.getElementById("fTag");
+    const keepDept = deptEl.value;
+    const keepTag = tagEl.value;
+    const depts = [];
+    items().forEach((it) => {
+      if (it.creatorDept && depts.indexOf(it.creatorDept) < 0) depts.push(it.creatorDept);
+    });
+    deptEl.innerHTML =
+      '<option value="">全部部门</option>' + depts.map((d) => "<option>" + escapeHtml(d) + "</option>").join("");
+    tagEl.innerHTML =
+      '<option value="">全部标签</option>' + tags().map((t) => "<option>" + escapeHtml(t.name) + "</option>").join("");
+    deptEl.value = keepDept;
+    tagEl.value = keepTag;
+  }
+  function filteredItems() {
+    const kw = (document.getElementById("kw").value || "").trim().toLowerCase();
+    const dept = document.getElementById("fDept").value;
+    const tag = document.getElementById("fTag").value;
+    let rows = items();
+    if (selectedId && selectedId !== "ac_all") {
+      const ids = descendantIds(selectedId);
+      rows = rows.filter((it) => ids.indexOf(it.categoryId) >= 0);
+    }
+    if (dept) rows = rows.filter((it) => it.creatorDept === dept);
+    if (tag) rows = rows.filter((it) => (it.tags || []).indexOf(tag) >= 0);
+    if (kw) {
+      rows = rows.filter((it) => {
+        const blob = [it.code, it.name, it.summary, (it.tags || []).join(" "), it.creator, it.creatorDept].join(" ").toLowerCase();
+        return blob.indexOf(kw) >= 0;
+      });
+    }
+    return rows;
   }
   function renderTreeNode(node, depth) {
     const kids = childrenOf(node.id);
-    const pad = 8 + depth * 14;
+    const pad = 4 + depth * 12;
     const active = node.id === selectedId ? " active" : "";
-    let html =
-      '<button type="button" class="tree-btn' +
-      active +
-      '" data-cat="' +
-      node.id +
-      '" style="padding-left:' +
-      pad +
-      'px">' +
-      escapeHtml(node.name) +
-      "</button>";
-    kids.forEach((k) => {
-      html += renderTreeNode(k, depth + 1);
-    });
-    return html;
-  }
-  function filteredItems() {
-    if (!selectedId || selectedId === "ac_all") return items();
-    const ids = descendantIds(selectedId);
-    return items().filter((it) => ids.indexOf(it.categoryId) >= 0);
-  }
-  function renderList() {
-    const rows = filteredItems();
-    const tbody = document.getElementById("archiveTbody");
-    const empty = document.getElementById("archiveEmpty");
-    if (!rows.length) {
-      tbody.innerHTML = "";
-      empty.classList.remove("hidden");
-      return;
+    let ops = "";
+    if (canMaintain) {
+      ops =
+        '<button type="button" class="icon-btn" data-add-child="' + node.id + '" title="创建子集"><i class="fa-solid fa-plus text-[11px]"></i></button>' +
+        (node.id === "ac_all"
+          ? ""
+          : '<button type="button" class="icon-btn" data-edit-cat="' + node.id + '" title="编辑"><i class="fa-solid fa-pen text-[11px]"></i></button>' +
+            '<button type="button" class="icon-btn" data-del-cat="' + node.id + '" title="删除"><i class="fa-solid fa-trash text-[11px]"></i></button>');
     }
-    empty.classList.add("hidden");
-    tbody.innerHTML = rows
-      .map((it) => {
-        const tags = (it.tags || [])
-          .map((t) => '<span class="tag mr-1">' + escapeHtml(t) + "</span>")
-          .join("");
-        return (
-          "<tr>" +
-          '<td class="whitespace-nowrap text-slate-600">' +
-          escapeHtml(it.code) +
-          "</td>" +
-          '<td class="font-medium text-slate-800">' +
-          escapeHtml(it.name) +
-          "</td>" +
-          '<td class="text-slate-600">' +
-          escapeHtml(it.summary || "—") +
-          "</td>" +
-          "<td>" +
-          (tags || "—") +
-          "</td>" +
-          '<td class="whitespace-nowrap">' +
-          escapeHtml(it.creator || "—") +
-          "</td>" +
-          '<td class="whitespace-nowrap">' +
-          escapeHtml(it.creatorDept || "—") +
-          "</td>" +
-          '<td class="whitespace-nowrap text-slate-500">' +
-          escapeHtml(it.createdAt || "—") +
-          "</td>" +
-          "</tr>"
-        );
-      })
-      .join("");
+    let html =
+      '<div class="tree-row" style="padding-left:' + pad + 'px">' +
+      '<button type="button" class="tree-btn' + active + '" data-cat="' + node.id + '">' + escapeHtml(node.name) + "</button>" +
+      ops +
+      "</div>";
+    kids.forEach((k) => { html += renderTreeNode(k, depth + 1); });
+    return html;
   }
   function renderTree() {
     const root = cats().find((c) => c.id === "ac_all") || cats()[0];
@@ -150,11 +331,334 @@
         renderList();
       };
     });
+    document.querySelectorAll("[data-add-child]").forEach((btn) => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        openCatModal("add", "", btn.getAttribute("data-add-child"));
+      };
+    });
+    document.querySelectorAll("[data-edit-cat]").forEach((btn) => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        openCatModal("edit", btn.getAttribute("data-edit-cat"));
+      };
+    });
+    document.querySelectorAll("[data-del-cat]").forEach((btn) => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const id = btn.getAttribute("data-del-cat");
+        if (!confirm("确认删除该分类？")) return;
+        const r = BMS4.removeArchiveCategory(id);
+        if (!r.ok) return BMSUI.toast(r.reason, false);
+        if (selectedId === id) selectedId = "ac_all";
+        BMSUI.toast("分类已删除");
+        renderAll();
+      };
+    });
+  }
+  function renderList() {
+    const rows = filteredItems();
+    const tbody = document.getElementById("archiveTbody");
+    const empty = document.getElementById("archiveEmpty");
+    if (!rows.length) {
+      tbody.innerHTML = "";
+      empty.classList.remove("hidden");
+      return;
+    }
+    empty.classList.add("hidden");
+    tbody.innerHTML = rows.map((it) => {
+      const tagHtml = (it.tags || []).map((t) => '<span class="tag mr-1">' + escapeHtml(t) + "</span>").join("") || "—";
+      const ops = [
+        '<button type="button" class="text-teal-700 mr-2" data-view="' + it.id + '">查看</button>',
+        '<button type="button" class="text-teal-700 mr-2" data-download="' + it.id + '">下载</button>',
+      ];
+      if (canMaintain) {
+        ops.push('<button type="button" class="text-slate-600 mr-2" data-edit="' + it.id + '">编辑</button>');
+        ops.push('<button type="button" class="text-rose-600" data-del="' + it.id + '">删除</button>');
+      }
+      return (
+        "<tr>" +
+        '<td class="whitespace-nowrap text-slate-600">' + escapeHtml(it.code) + "</td>" +
+        '<td><button type="button" class="name-link font-medium" data-preview="' + it.id + '">' + escapeHtml(it.name) + "</button></td>" +
+        '<td class="text-slate-600">' + escapeHtml(it.summary || "—") + "</td>" +
+        "<td>" + tagHtml + "</td>" +
+        '<td class="whitespace-nowrap">' + escapeHtml(it.creator || "—") + "</td>" +
+        '<td class="whitespace-nowrap">' + escapeHtml(it.creatorDept || "—") + "</td>" +
+        '<td class="whitespace-nowrap text-slate-500">' + escapeHtml(it.createdAt || "—") + "</td>" +
+        '<td class="col-ops">' + ops.join("") + "</td>" +
+        "</tr>"
+      );
+    }).join("");
+    bindRowOps();
+  }
+  function findItem(id) { return items().find((x) => x.id === id); }
+  function downloadItem(it) {
+    const blob = new Blob([it.fileContent || it.summary || it.name], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = it.fileName || (it.name + ".txt");
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+  function catName(id) {
+    const cur = cats().find((c) => c.id === id);
+    return cur ? cur.name : "—";
+  }
+  function openPreview(id) {
+    const it = findItem(id);
+    if (!it) return;
+    previewId = id;
+    document.getElementById("pvTitle").textContent = it.name;
+    document.getElementById("pvSub").textContent = (it.code || "") + " · " + (it.fileName || "") + " · " + (it.creatorDept || "");
+    document.getElementById("pvBody").textContent = (it.summary ? "概述：" + it.summary + "\n\n" : "") + (it.fileContent || "暂无文档正文");
+    BMSUI.openModal("modalPreview");
+    const overlay = document.getElementById("modalPreview");
+    const panel = overlay.querySelector(".pv-panel");
+    overlay.classList.add("is-modal-fs-host");
+    if (panel) panel.classList.add("is-modal-fs");
+  }
+  function openView(id) {
+    const it = findItem(id);
+    if (!it) return;
+    previewId = id;
+    document.getElementById("vwCode").textContent = it.code || "—";
+    document.getElementById("vwCat").textContent = catName(it.categoryId);
+    document.getElementById("vwName").textContent = it.name || "—";
+    document.getElementById("vwSummary").textContent = it.summary || "—";
+    document.getElementById("vwTags").innerHTML = (it.tags || []).map((t) => '<span class="tag mr-1">' + escapeHtml(t) + "</span>").join("") || "—";
+    document.getElementById("vwCreator").textContent = it.creator || "—";
+    document.getElementById("vwDept").textContent = it.creatorDept || "—";
+    document.getElementById("vwTime").textContent = it.createdAt || "—";
+    document.getElementById("vwName").onclick = () => openPreview(id);
+    BMSUI.openModal("modalView");
+  }
+  function bindRowOps() {
+    document.querySelectorAll("[data-preview]").forEach((btn) => {
+      btn.onclick = () => openPreview(btn.getAttribute("data-preview"));
+    });
+    document.querySelectorAll("[data-download]").forEach((btn) => {
+      btn.onclick = () => {
+        const it = findItem(btn.getAttribute("data-download"));
+        if (it) downloadItem(it);
+      };
+    });
+    document.querySelectorAll("[data-view]").forEach((btn) => {
+      btn.onclick = () => openView(btn.getAttribute("data-view"));
+    });
+    document.querySelectorAll("[data-edit]").forEach((btn) => {
+      btn.onclick = () => openArchiveModal(btn.getAttribute("data-edit"));
+    });
+    document.querySelectorAll("[data-del]").forEach((btn) => {
+      btn.onclick = () => {
+        if (!confirm("确认删除该档案？")) return;
+        const r = BMS4.removeArchive(btn.getAttribute("data-del"));
+        if (!r.ok) return BMSUI.toast(r.reason, false);
+        BMSUI.toast("档案已删除");
+        renderAll();
+      };
+    });
+  }
+  function openCatModal(mode, id, parentId) {
+    document.getElementById("catMode").value = mode;
+    document.getElementById("catId").value = id || "";
+    document.getElementById("catParentId").value = parentId || selectedId || "ac_all";
+    document.getElementById("catTitle").textContent = mode === "edit" ? "编辑分类" : "创建子集";
+    const cur = cats().find((c) => c.id === id);
+    document.getElementById("catName").value = cur ? cur.name : "";
+    BMSUI.openModal("modalCat");
+  }
+  function fillTagChecks(selected) {
+    const picked = selected || [];
+    document.getElementById("arTags").innerHTML = tags()
+      .map((t) => {
+        const on = picked.indexOf(t.name) >= 0 ? " checked" : "";
+        return '<label class="text-sm text-slate-600"><input type="checkbox" value="' + escapeHtml(t.name) + '"' + on + " /> " + escapeHtml(t.name) + "</label>";
+      })
+      .join("");
+  }
+  function openArchiveModal(id) {
+    pendingFile = { name: "", content: "" };
+    document.getElementById("arFile").value = "";
+    document.getElementById("arCat").innerHTML = catOptions(selectedId !== "ac_all" ? selectedId : "");
+    if (!id) {
+      document.getElementById("archiveModalTitle").textContent = "新增档案";
+      document.getElementById("arId").value = "";
+      document.getElementById("arCode").value = "";
+      document.getElementById("arName").value = "";
+      document.getElementById("arSummary").value = "";
+      document.getElementById("arContent").value = "";
+      fillTagChecks([]);
+    } else {
+      const it = findItem(id);
+      if (!it) return;
+      document.getElementById("archiveModalTitle").textContent = "编辑档案";
+      document.getElementById("arId").value = it.id;
+      document.getElementById("arCode").value = it.code || "";
+      document.getElementById("arCat").value = it.categoryId || "";
+      document.getElementById("arName").value = it.name || "";
+      document.getElementById("arSummary").value = it.summary || "";
+      document.getElementById("arContent").value = it.fileContent || "";
+      fillTagChecks(it.tags || []);
+    }
+    BMSUI.openModal("modalArchive");
+  }
+  function selectedTagNames() {
+    return Array.from(document.querySelectorAll("#arTags input:checked")).map((el) => el.value);
+  }
+  function knowledgeRows() { return filteredItems(); }
+  function appendAi(role, text) {
+    const log = document.getElementById("aiLog");
+    const div = document.createElement("div");
+    div.className = role === "user"
+      ? "ai-log-item text-right text-slate-700"
+      : "ai-log-item text-slate-600 bg-slate-50 rounded-xl px-3 py-2";
+    div.textContent = text;
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+  }
+  function aiAnswer(q) {
+    const rows = knowledgeRows();
+    if (!rows.length) return "当前筛选结果没有可引用的档案。";
+    const hit = rows.filter((it) => {
+      const blob = [it.name, it.summary, it.fileContent, (it.tags || []).join(" ")].join(" ");
+      return !q || blob.indexOf(q) >= 0;
+    });
+    const use = hit.length ? hit : rows.slice(0, 3);
+    return "根据知识库中 " + use.length + " 份档案：\n" + use.map((it) => "· " + it.name + "：" + (it.summary || "")).join("\n");
+  }
+  function renderAll() {
+    fillFilters();
+    renderTree();
+    renderList();
   }
 
   document.addEventListener("DOMContentLoaded", () => {
-    renderTree();
-    renderList();
+    user = BMS4.getRoleUser();
+    canMaintain = !!(BMS4.canMaintainArchives && BMS4.canMaintainArchives(user));
+    if (canMaintain) {
+      document.getElementById("btnNewArchive").classList.remove("hidden");
+      document.getElementById("btnAddRoot").classList.remove("hidden");
+    }
+    renderAll();
+    ["kw", "fDept", "fTag"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", renderList);
+      document.getElementById(id).addEventListener("change", renderList);
+    });
+    document.getElementById("btnAddRoot").onclick = () => openCatModal("add", "", "ac_all");
+    document.getElementById("btnNewArchive").onclick = () => openArchiveModal("");
+    document.getElementById("btnSaveCat").onclick = () => {
+      const mode = document.getElementById("catMode").value;
+      const name = document.getElementById("catName").value;
+      const r = mode === "edit"
+        ? BMS4.updateArchiveCategory(document.getElementById("catId").value, { name: name })
+        : BMS4.addArchiveCategory({ name: name, parentId: document.getElementById("catParentId").value });
+      if (!r.ok) return BMSUI.toast(r.reason, false);
+      BMSUI.closeModal("modalCat");
+      BMSUI.toast("分类已保存");
+      renderAll();
+    };
+    document.getElementById("arFile").onchange = (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        pendingFile = { name: f.name, content: String(reader.result || "") };
+        document.getElementById("arFileHint").textContent = "已选择：" + f.name;
+        if (!document.getElementById("arName").value) document.getElementById("arName").value = f.name.replace(/\.[^.]+$/, "");
+        if (!document.getElementById("arContent").value) document.getElementById("arContent").value = pendingFile.content.slice(0, 4000);
+      };
+      reader.readAsText(f);
+    };
+    document.getElementById("btnSaveArchive").onclick = () => {
+      const payload = {
+        code: document.getElementById("arCode").value,
+        name: document.getElementById("arName").value,
+        summary: document.getElementById("arSummary").value,
+        categoryId: document.getElementById("arCat").value,
+        tags: selectedTagNames(),
+        fileName: pendingFile.name || (document.getElementById("arName").value + ".txt"),
+        fileContent: document.getElementById("arContent").value || pendingFile.content,
+      };
+      const id = document.getElementById("arId").value;
+      const r = id ? BMS4.updateArchive(id, payload) : BMS4.addArchive(payload);
+      if (!r.ok) return BMSUI.toast(r.reason, false);
+      BMSUI.closeModal("modalArchive");
+      BMSUI.toast("档案已保存");
+      renderAll();
+    };
+    document.getElementById("btnPvDownload").onclick = () => {
+      const it = findItem(previewId);
+      if (it) downloadItem(it);
+    };
+    document.getElementById("btnVwDownload").onclick = () => {
+      const it = findItem(previewId);
+      if (it) downloadItem(it);
+    };
+    const aiPanel = document.getElementById("aiPanel");
+    const btnAiFs = document.getElementById("btnAiFs");
+    function syncAiFsUi() {
+      const on = aiPanel.classList.contains("is-fs");
+      const icon = btnAiFs.querySelector("i");
+      if (icon) icon.className = on ? "fa-solid fa-compress" : "fa-solid fa-expand";
+      btnAiFs.title = on ? "退出全屏" : "全屏对话";
+      document.getElementById("aiModeHint").textContent = on ? "全屏对话" : "侧窗对话";
+    }
+    function openAiPanel() {
+      aiPanel.classList.remove("hidden");
+      if (!document.getElementById("aiLog").childNodes.length) {
+        appendAi("bot", "已接入当前知识库，可提问、生成摘要或纪要。");
+      }
+      document.getElementById("aiInput").focus();
+    }
+    function closeAiPanel() {
+      aiPanel.classList.add("hidden");
+      aiPanel.classList.remove("is-fs");
+      syncAiFsUi();
+    }
+    function sendAi() {
+      const q = document.getElementById("aiInput").value.trim();
+      if (!q) return;
+      appendAi("user", q);
+      appendAi("bot", aiAnswer(q));
+      document.getElementById("aiInput").value = "";
+    }
+    document.getElementById("btnAi").onclick = () => openAiPanel();
+    document.getElementById("btnAiClose").onclick = () => closeAiPanel();
+    document.getElementById("aiMask").onclick = () => {
+      if (aiPanel.classList.contains("is-fs")) {
+        aiPanel.classList.remove("is-fs");
+        syncAiFsUi();
+      } else {
+        closeAiPanel();
+      }
+    };
+    btnAiFs.onclick = () => {
+      aiPanel.classList.toggle("is-fs");
+      syncAiFsUi();
+      document.getElementById("aiInput").focus();
+    };
+    document.getElementById("btnAiSend").onclick = () => sendAi();
+    document.getElementById("aiInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") sendAi();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || aiPanel.classList.contains("hidden")) return;
+      if (aiPanel.classList.contains("is-fs")) {
+        aiPanel.classList.remove("is-fs");
+        syncAiFsUi();
+        return;
+      }
+      closeAiPanel();
+    });
+    syncAiFsUi();
+    document.getElementById("btnAiSummary").onclick = () => {
+      const rows = knowledgeRows();
+      appendAi("bot", rows.length ? "文档摘要：\n" + rows.map((it) => "· " + it.name + "：" + (it.summary || "无概述")).join("\n") : "当前没有可摘要的档案。");
+    };
+    document.getElementById("btnAiDoc").onclick = () => {
+      const rows = knowledgeRows();
+      appendAi("bot", rows.length ? "AI 文档（纪要草稿）：\n主题：档案知识库摘编\n范围：" + rows.length + " 份\n要点：\n" + rows.map((it, i) => (i + 1) + ". " + it.name + "——" + (it.summary || "")).join("\n") : "当前没有可生成的档案。");
+    };
   });
 })();
   </script>

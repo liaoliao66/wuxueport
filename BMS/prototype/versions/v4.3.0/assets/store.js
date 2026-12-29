@@ -1484,8 +1484,38 @@
   }
 
   /** 演示数据持久化：切换角色/刷新后保留编辑结果 */
-  const DATA_KEY = "bms_v4_demo_data_v430a";
-  const DATA_VER = 10;
+  const DATA_KEY = "bms_v4_demo_data_v430b";
+  const DATA_VER = 11;
+
+  let archiveCategories = [
+    { id: "ac_all", name: "全部档案", parentId: null },
+    { id: "ac_rule", name: "制度文件", parentId: "ac_all" },
+    { id: "ac_rule_co", name: "公司制度", parentId: "ac_rule" },
+    { id: "ac_rule_dept", name: "部门制度", parentId: "ac_rule" },
+    { id: "ac_meet", name: "会议材料", parentId: "ac_all" },
+    { id: "ac_guide", name: "作业指导书", parentId: "ac_all" },
+  ];
+  let archiveTags = [
+    { id: "tg_safe", name: "安全", remark: "安全环保类档案" },
+    { id: "tg_rule", name: "制度", remark: "制度文件" },
+    { id: "tg_prod", name: "生产", remark: "生产作业" },
+    { id: "tg_work", name: "作业", remark: "现场作业" },
+    { id: "tg_eq", name: "设备", remark: "设备技术" },
+    { id: "tg_check", name: "点检", remark: "点检保养" },
+    { id: "tg_meet", name: "会议", remark: "会议材料" },
+    { id: "tg_biz", name: "经营", remark: "经营管理" },
+    { id: "tg_mkt", name: "市场", remark: "市场商务" },
+    { id: "tg_pay", name: "回款", remark: "回款催收" },
+    { id: "tg_emg", name: "应急", remark: "应急预案" },
+  ];
+  let archiveItems = [
+    { id: "ar1", code: "DA-2026-001", name: "安全生产责任制", summary: "明确各级人员安全生产职责与考核要求。", tags: ["安全", "制度"], creator: "张凯", creatorDept: "综合管理部", createdAt: "2026-03-12 09:20", categoryId: "ac_rule_co", fileName: "安全生产责任制.txt", fileContent: "一、目的\n明确公司各级人员安全生产责任。\n二、适用范围\n公司各部门及外协单位。\n三、职责\n总经理对安全生产全面负责；部门长对本部门安全负责。" },
+    { id: "ar2", code: "DA-2026-002", name: "昼夜作业交接规范", summary: "规范班组交接内容、时点与异常上报。", tags: ["生产", "作业"], creator: "刘伟松", creatorDept: "生产操作部", createdAt: "2026-04-08 14:05", categoryId: "ac_rule_dept", fileName: "昼夜作业交接规范.txt", fileContent: "交接须覆盖船期、设备状态、未完成事项与安全风险。异常须即时上报调度。" },
+    { id: "ar3", code: "DA-2026-003", name: "设备点检作业指导书", summary: "皮带机、门机日常点检步骤与记录口径。", tags: ["设备", "点检"], creator: "解运富", creatorDept: "设备技术部", createdAt: "2026-05-16 10:40", categoryId: "ac_guide", fileName: "设备点检作业指导书.txt", fileContent: "点检项目包括皮带跑偏、托辊异响、制动与限位。异常停机并登记。" },
+    { id: "ar4", code: "DA-2026-004", name: "8月经营分析会纪要", summary: "吞吐、回款与安全整改事项纪要归档。", tags: ["会议", "经营"], creator: "张凯", creatorDept: "综合管理部", createdAt: "2026-08-12 16:30", categoryId: "ac_meet", fileName: "8月经营分析会纪要.txt", fileContent: "会议明确8月吞吐盯控、祥云回款节点和安全整改闭环责任。" },
+    { id: "ar5", code: "DA-2026-005", name: "客户回款催收台账说明", summary: "重点客户到账节点与催收动作说明。", tags: ["市场", "回款"], creator: "洪佳伟", creatorDept: "市场开发部", createdAt: "2026-07-22 11:15", categoryId: "ac_rule_dept", fileName: "客户回款催收台账说明.txt", fileContent: "按客户列出开票、到账节点与催收动作，逾期升级至部门长。" },
+    { id: "ar6", code: "DA-2026-006", name: "应急预案备案材料", summary: "应急预案文本、备案回执与演练记录。", tags: ["安全", "应急"], creator: "钱旦", creatorDept: "安全监督部", createdAt: "2026-02-28 08:50", categoryId: "ac_rule_co", fileName: "应急预案备案材料.txt", fileContent: "含综合应急预案、备案回执及年度演练记录。" },
+  ];
 
   function deepClone(v) {
     return JSON.parse(JSON.stringify(v));
@@ -1509,6 +1539,9 @@
     meetingMinutes: deepClone(meetingMinutes),
     urges: deepClone(urges),
     todoArchive: deepClone(todoArchive),
+    archiveCategories: deepClone(archiveCategories),
+    archiveTags: deepClone(archiveTags),
+    archiveItems: deepClone(archiveItems),
   };
 
   function applySnapshot(snap) {
@@ -1526,6 +1559,9 @@
     meetingMinutes = deepClone(snap.meetingMinutes || []).map(normalizeMeetingMinute);
     urges = deepClone(snap.urges || []);
     todoArchive = deepClone(snap.todoArchive || []);
+    if (Array.isArray(snap.archiveCategories)) archiveCategories = deepClone(snap.archiveCategories);
+    if (Array.isArray(snap.archiveTags)) archiveTags = deepClone(snap.archiveTags);
+    if (Array.isArray(snap.archiveItems)) archiveItems = deepClone(snap.archiveItems);
   }
 
   function persistDemoData() {
@@ -1547,6 +1583,9 @@
           meetingMinutes,
           urges,
           todoArchive,
+          archiveCategories,
+          archiveTags,
+          archiveItems,
         })
       );
     } catch (e) {
@@ -2273,22 +2312,145 @@
       const u = user || this.getRoleUser();
       return !!(u && u.id && u.id === this.taskCreatorId(task));
     },
-    archiveCategories: [
-      { id: "ac_all", name: "全部档案", parentId: null },
-      { id: "ac_rule", name: "制度文件", parentId: "ac_all" },
-      { id: "ac_rule_co", name: "公司制度", parentId: "ac_rule" },
-      { id: "ac_rule_dept", name: "部门制度", parentId: "ac_rule" },
-      { id: "ac_meet", name: "会议材料", parentId: "ac_all" },
-      { id: "ac_guide", name: "作业指导书", parentId: "ac_all" },
-    ],
-    archiveItems: [
-      { id: "ar1", code: "DA-2026-001", name: "安全生产责任制", summary: "明确各级人员安全生产职责与考核要求。", tags: ["安全", "制度"], creator: "张凯", creatorDept: "综合管理部", createdAt: "2026-03-12 09:20", categoryId: "ac_rule_co" },
-      { id: "ar2", code: "DA-2026-002", name: "昼夜作业交接规范", summary: "规范班组交接内容、时点与异常上报。", tags: ["生产", "作业"], creator: "刘伟松", creatorDept: "生产操作部", createdAt: "2026-04-08 14:05", categoryId: "ac_rule_dept" },
-      { id: "ar3", code: "DA-2026-003", name: "设备点检作业指导书", summary: "皮带机、门机日常点检步骤与记录口径。", tags: ["设备", "点检"], creator: "解运富", creatorDept: "设备技术部", createdAt: "2026-05-16 10:40", categoryId: "ac_guide" },
-      { id: "ar4", code: "DA-2026-004", name: "8月经营分析会纪要", summary: "吞吐、回款与安全整改事项纪要归档。", tags: ["会议", "经营"], creator: "张凯", creatorDept: "综合管理部", createdAt: "2026-08-12 16:30", categoryId: "ac_meet" },
-      { id: "ar5", code: "DA-2026-005", name: "客户回款催收台账说明", summary: "重点客户到账节点与催收动作说明。", tags: ["市场", "回款"], creator: "洪佳伟", creatorDept: "市场开发部", createdAt: "2026-07-22 11:15", categoryId: "ac_rule_dept" },
-      { id: "ar6", code: "DA-2026-006", name: "应急预案备案材料", summary: "应急预案文本、备案回执与演练记录。", tags: ["安全", "应急"], creator: "钱旦", creatorDept: "安全监督部", createdAt: "2026-02-28 08:50", categoryId: "ac_rule_co" },
-    ],
+    get archiveCategories() {
+      return archiveCategories;
+    },
+    get archiveItems() {
+      return archiveItems;
+    },
+    get archiveTags() {
+      return archiveTags;
+    },
+    canMaintainArchives(user) {
+      return this.isPlanAdmin(user);
+    },
+    addArchiveCategory(payload) {
+      if (!this.canMaintainArchives()) return { ok: false, reason: "仅计划管理员可维护档案分类" };
+      const name = String((payload && payload.name) || "").trim();
+      const parentId = (payload && payload.parentId) || "ac_all";
+      if (!name) return { ok: false, reason: "请填写分类名称" };
+      if (!archiveCategories.some((c) => c.id === parentId)) return { ok: false, reason: "上级分类不存在" };
+      const item = { id: "ac_" + Date.now(), name: name, parentId: parentId };
+      archiveCategories = archiveCategories.concat([item]);
+      persistDemoData();
+      return { ok: true, item: item };
+    },
+    updateArchiveCategory(id, payload) {
+      if (!this.canMaintainArchives()) return { ok: false, reason: "仅计划管理员可维护档案分类" };
+      if (id === "ac_all") return { ok: false, reason: "根分类不可编辑" };
+      const name = String((payload && payload.name) || "").trim();
+      if (!name) return { ok: false, reason: "请填写分类名称" };
+      const cur = archiveCategories.find((c) => c.id === id);
+      if (!cur) return { ok: false, reason: "分类不存在" };
+      archiveCategories = archiveCategories.map((c) => (c.id === id ? Object.assign({}, c, { name: name }) : c));
+      persistDemoData();
+      return { ok: true };
+    },
+    removeArchiveCategory(id) {
+      if (!this.canMaintainArchives()) return { ok: false, reason: "仅计划管理员可维护档案分类" };
+      if (id === "ac_all") return { ok: false, reason: "根分类不可删除" };
+      if (archiveCategories.some((c) => c.parentId === id)) return { ok: false, reason: "请先删除下级分类" };
+      if (archiveItems.some((it) => it.categoryId === id)) return { ok: false, reason: "该分类下仍有档案，无法删除" };
+      archiveCategories = archiveCategories.filter((c) => c.id !== id);
+      persistDemoData();
+      return { ok: true };
+    },
+    addArchiveTag(payload) {
+      if (!this.canMaintainArchives()) return { ok: false, reason: "仅计划管理员可维护标签" };
+      const name = String((payload && payload.name) || "").trim();
+      if (!name) return { ok: false, reason: "请填写标签名称" };
+      if (archiveTags.some((t) => t.name === name)) return { ok: false, reason: "标签名称已存在" };
+      const item = { id: "tg_" + Date.now(), name: name, remark: String((payload && payload.remark) || "").trim() };
+      archiveTags = archiveTags.concat([item]);
+      persistDemoData();
+      return { ok: true, item: item };
+    },
+    updateArchiveTag(id, payload) {
+      if (!this.canMaintainArchives()) return { ok: false, reason: "仅计划管理员可维护标签" };
+      const cur = archiveTags.find((t) => t.id === id);
+      if (!cur) return { ok: false, reason: "标签不存在" };
+      const name = String((payload && payload.name) || "").trim();
+      if (!name) return { ok: false, reason: "请填写标签名称" };
+      if (archiveTags.some((t) => t.name === name && t.id !== id)) return { ok: false, reason: "标签名称已存在" };
+      const oldName = cur.name;
+      archiveTags = archiveTags.map((t) =>
+        t.id === id ? Object.assign({}, t, { name: name, remark: String((payload && payload.remark) || "").trim() }) : t
+      );
+      if (oldName !== name) {
+        archiveItems = archiveItems.map((it) =>
+          Object.assign({}, it, { tags: (it.tags || []).map((x) => (x === oldName ? name : x)) })
+        );
+      }
+      persistDemoData();
+      return { ok: true };
+    },
+    removeArchiveTag(id) {
+      if (!this.canMaintainArchives()) return { ok: false, reason: "仅计划管理员可维护标签" };
+      const cur = archiveTags.find((t) => t.id === id);
+      if (!cur) return { ok: false, reason: "标签不存在" };
+      archiveTags = archiveTags.filter((t) => t.id !== id);
+      archiveItems = archiveItems.map((it) =>
+        Object.assign({}, it, { tags: (it.tags || []).filter((x) => x !== cur.name) })
+      );
+      persistDemoData();
+      return { ok: true };
+    },
+    addArchive(payload) {
+      if (!this.canMaintainArchives()) return { ok: false, reason: "仅计划管理员可维护档案" };
+      const name = String((payload && payload.name) || "").trim();
+      const categoryId = (payload && payload.categoryId) || "";
+      if (!name) return { ok: false, reason: "请填写文件名称" };
+      if (!categoryId || categoryId === "ac_all") return { ok: false, reason: "请选择档案分类" };
+      if (!archiveCategories.some((c) => c.id === categoryId)) return { ok: false, reason: "分类不存在" };
+      const actor = this.getRoleUser();
+      const item = {
+        id: "ar_" + Date.now(),
+        code: String((payload && payload.code) || "").trim() || "DA-" + Date.now(),
+        name: name,
+        summary: String((payload && payload.summary) || "").trim(),
+        tags: Array.isArray(payload && payload.tags) ? payload.tags.filter(Boolean) : [],
+        creator: (actor && actor.name) || "张凯",
+        creatorDept: (actor && actor.dept) || "公司",
+        createdAt: demoNowStamp(),
+        categoryId: categoryId,
+        fileName: String((payload && payload.fileName) || name + ".txt"),
+        fileContent: String((payload && payload.fileContent) || payload.summary || ""),
+      };
+      archiveItems = [item].concat(archiveItems);
+      persistDemoData();
+      return { ok: true, item: item };
+    },
+    updateArchive(id, payload) {
+      if (!this.canMaintainArchives()) return { ok: false, reason: "仅计划管理员可维护档案" };
+      const cur = archiveItems.find((it) => it.id === id);
+      if (!cur) return { ok: false, reason: "档案不存在" };
+      const name = String((payload && payload.name) || "").trim();
+      if (!name) return { ok: false, reason: "请填写文件名称" };
+      const categoryId = (payload && payload.categoryId) || cur.categoryId;
+      if (!categoryId || categoryId === "ac_all") return { ok: false, reason: "请选择档案分类" };
+      archiveItems = archiveItems.map((it) =>
+        it.id === id
+          ? Object.assign({}, it, {
+              code: String((payload && payload.code) || it.code).trim(),
+              name: name,
+              summary: String((payload && payload.summary) || "").trim(),
+              tags: Array.isArray(payload && payload.tags) ? payload.tags.filter(Boolean) : it.tags,
+              categoryId: categoryId,
+              fileName: String((payload && payload.fileName) || it.fileName || name),
+              fileContent: payload && payload.fileContent != null ? String(payload.fileContent) : it.fileContent,
+            })
+          : it
+      );
+      persistDemoData();
+      return { ok: true };
+    },
+    removeArchive(id) {
+      if (!this.canMaintainArchives()) return { ok: false, reason: "仅计划管理员可维护档案" };
+      if (!archiveItems.some((it) => it.id === id)) return { ok: false, reason: "档案不存在" };
+      archiveItems = archiveItems.filter((it) => it.id !== id);
+      persistDemoData();
+      return { ok: true };
+    },
     PLAN_STATUS_OPTS,
     isClosedStatus,
     tasksForUser(userId) {
@@ -2412,8 +2574,66 @@
         to: item.name,
         note: kind === "临时" ? (item.source === "下达" ? "下达临时任务" : "自建临时任务") : item.source === "下达" ? "下达关联计划任务" : "自建关联计划任务",
       });
+      persistDemoData();
       rebuildTodos();
       return item;
+    },
+    listWeekReportsForPlan(deptPlanId) {
+      return periodReports
+        .filter(
+          (r) =>
+            r.periodType === "week" &&
+            r.deptPlanId === deptPlanId &&
+            (String(r.planText || "").trim() || String(r.doneText || "").trim())
+        )
+        .slice()
+        .sort((a, b) => String(b.periodKey || "").localeCompare(String(a.periodKey || "")));
+    },
+    convertPlanToTask(planId) {
+      const actor = this.getRoleUser();
+      if (!this.canEditPlans(actor)) return { ok: false, reason: "当前角色不可将计划转为任务" };
+      const plan = planById(planId);
+      if (!plan) return { ok: false, reason: "计划不存在" };
+      if (isClosedStatus(plan.status) || resolvePlanStatus(plan) === "已关闭") {
+        return { ok: false, reason: "已关闭计划不可转为任务" };
+      }
+      if (actor.role === "部门长" && plan.dept !== actor.dept) {
+        return { ok: false, reason: "仅可转换本部门计划" };
+      }
+      if (!plan.ownerId) return { ok: false, reason: "计划缺少责任人，无法转为任务" };
+      if (!plan.startDate || !plan.endDate) return { ok: false, reason: "计划缺少起止日，无法转为任务" };
+      const typeMap = { 生产操作部: "生产作业", 设备技术部: "设备维保", 安全监督部: "安全环保", 市场开发部: "市场商务" };
+      const st = resolvePlanStatus(plan);
+      const taskStatus = ["未开始", "进行中", "已完成", "已关闭", "延期"].indexOf(st) >= 0 ? st : "进行中";
+      const item = this.addAssignTask({
+        name: plan.name,
+        annualId: plan.id,
+        taskKind: "计划",
+        ownerId: plan.ownerId,
+        parentId: null,
+        taskType: typeMap[plan.dept] || "其他",
+        priority: plan.priority || "P1",
+        remark: plan.progress || "",
+        startDate: plan.startDate,
+        endDate: plan.endDate,
+        source: actor.id === plan.ownerId ? "自建" : "下达",
+        creatorId: actor.id,
+        creatorDept: actor.dept || "",
+        week: "2026-W34",
+        dept: plan.dept,
+      });
+      if (!item) return { ok: false, reason: "任务创建失败" };
+      taskItems = taskItems.map((t) =>
+        t.id === item.id
+          ? Object.assign({}, t, {
+              status: taskStatus,
+              helperIds: Array.isArray(plan.helperIds) ? plan.helperIds.slice() : [],
+              progressPct: clampPct(plan.progressPct),
+            })
+          : t
+      );
+      persistDemoData();
+      return { ok: true, item: taskItems.find((t) => t.id === item.id) };
     },
     removeTask(id) {
       const t = taskItems.find((x) => x.id === id);

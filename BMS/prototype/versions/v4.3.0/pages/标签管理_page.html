@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>标签管理 · v4.3.0</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    .btn-cta { background:#0f766e; } .btn-cta:hover { background:#0d9488; }
+    .grid-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+    .grid-table th, .grid-table td { border: 1px solid #e8eaed; padding: 8px 10px; vertical-align: middle; }
+    .grid-table thead th { background: #f5f6f8; color: #5f6368; font-weight: 500; white-space: nowrap; position: sticky; top: 0; z-index: 1; }
+    .grid-table tbody tr:hover { background: #fafbfc; }
+    .col-ops {
+      position: sticky; right: 0; z-index: 4; background: #fff;
+      white-space: nowrap; min-width: 112px;
+      box-shadow: -6px 0 10px -8px rgba(15,23,42,0.16);
+    }
+    thead .col-ops { z-index: 9; background: #f5f6f8; }
+    .grid-table tbody tr:hover .col-ops { background: #fafbfc; }
+    .form-label { display: block; font-size: 12px; color: #64748b; margin-bottom: 6px; }
+    .form-ctrl { width: 100%; border: 1px solid #e2e8f0; border-radius: 10px; padding: 9px 12px; font-size: 13px; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800" data-page="archiveTags" data-title="标签管理">
+  <div id="app-root"></div>
+  <div id="page-main" class="hidden">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <div class="flex gap-2 items-center">
+        <button type="button" id="btnNewTag" class="hidden btn-cta text-white text-sm px-3 py-2 rounded-xl">
+          <i class="fa-solid fa-plus mr-1"></i>新建标签
+        </button>
+        <a href="档案管理_page.html" class="text-sm px-3 py-2 rounded-xl border border-slate-200 bg-white">返回档案管理</a>
+      </div>
+      <input type="search" id="tagKw" placeholder="搜索标签名称/说明" class="border border-slate-200 rounded-xl px-3 py-1.5 w-56 text-sm" />
+    </div>
+    <div id="tagReadonly" class="hidden mb-3 text-xs rounded-xl border border-slate-200 bg-white text-slate-500 px-3 py-2">当前角色仅可查看标签，维护由计划管理员负责。</div>
+    <div class="bg-white overflow-auto border border-[#e8eaed] rounded-lg">
+      <table class="grid-table min-w-[720px]">
+        <thead>
+          <tr>
+            <th>标签名称</th>
+            <th>说明</th>
+            <th>引用档案数</th>
+            <th class="col-ops">操作</th>
+          </tr>
+        </thead>
+        <tbody id="tagTbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="modalTag" class="fixed inset-0 z-50 hidden items-center justify-center p-3">
+    <div class="absolute inset-0 bg-slate-900/45" onclick="BMSUI.closeModal('modalTag')"></div>
+    <div class="relative bg-white rounded-2xl w-full max-w-md border border-slate-200 shadow-2xl p-5">
+      <h3 class="text-lg font-semibold mb-3" id="tagModalTitle">标签</h3>
+      <input type="hidden" id="tagId" />
+      <label class="form-label">标签名称</label>
+      <input id="tagName" class="form-ctrl mb-3" />
+      <label class="form-label">说明</label>
+      <textarea id="tagRemark" rows="3" class="form-ctrl mb-4"></textarea>
+      <div class="flex justify-end gap-2">
+        <button type="button" class="text-sm px-4 py-2 rounded-xl border" onclick="BMSUI.closeModal('modalTag')">取消</button>
+        <button type="button" id="btnSaveTag" class="btn-cta text-white text-sm px-4 py-2 rounded-xl">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/store.js"></script>
+  <script src="../assets/common.js"></script>
+  <script>
+(function () {
+  let canMaintain = false;
+  function escapeHtml(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function usedCount(name) {
+    return (BMS4.archiveItems || []).filter((it) => (it.tags || []).indexOf(name) >= 0).length;
+  }
+  function render() {
+    const kw = (document.getElementById("tagKw").value || "").trim();
+    const rows = (BMS4.archiveTags || []).filter((t) => !kw || (t.name + " " + (t.remark || "")).indexOf(kw) >= 0);
+    document.getElementById("tagTbody").innerHTML = rows.map((t) => {
+      const ops = canMaintain
+        ? '<button type="button" class="text-teal-700 mr-2" data-edit="' + t.id + '">编辑</button><button type="button" class="text-rose-600" data-del="' + t.id + '">删除</button>'
+        : "—";
+      return "<tr><td>" + escapeHtml(t.name) + "</td><td class='text-slate-600'>" + escapeHtml(t.remark || "—") + "</td><td>" + usedCount(t.name) + "</td><td class='col-ops'>" + ops + "</td></tr>";
+    }).join("") || '<tr><td colspan="4" class="text-center text-slate-400 py-8">暂无标签</td></tr>';
+    document.querySelectorAll("[data-edit]").forEach((btn) => {
+      btn.onclick = () => openModal(btn.getAttribute("data-edit"));
+    });
+    document.querySelectorAll("[data-del]").forEach((btn) => {
+      btn.onclick = () => {
+        if (!confirm("确认删除该标签？已引用档案将同步去掉该标签。")) return;
+        const r = BMS4.removeArchiveTag(btn.getAttribute("data-del"));
+        if (!r.ok) return BMSUI.toast(r.reason, false);
+        BMSUI.toast("标签已删除");
+        render();
+      };
+    });
+  }
+  function openModal(id) {
+    const cur = (BMS4.archiveTags || []).find((t) => t.id === id);
+    document.getElementById("tagModalTitle").textContent = id ? "编辑标签" : "新建标签";
+    document.getElementById("tagId").value = id || "";
+    document.getElementById("tagName").value = cur ? cur.name : "";
+    document.getElementById("tagRemark").value = cur ? cur.remark || "" : "";
+    BMSUI.openModal("modalTag");
+  }
+  document.addEventListener("DOMContentLoaded", () => {
+    canMaintain = !!(BMS4.canMaintainArchives && BMS4.canMaintainArchives());
+    if (canMaintain) document.getElementById("btnNewTag").classList.remove("hidden");
+    else document.getElementById("tagReadonly").classList.remove("hidden");
+    render();
+    document.getElementById("tagKw").oninput = render;
+    document.getElementById("btnNewTag").onclick = () => openModal("");
+    document.getElementById("btnSaveTag").onclick = () => {
+      const id = document.getElementById("tagId").value;
+      const payload = { name: document.getElementById("tagName").value, remark: document.getElementById("tagRemark").value };
+      const r = id ? BMS4.updateArchiveTag(id, payload) : BMS4.addArchiveTag(payload);
+      if (!r.ok) return BMSUI.toast(r.reason, false);
+      BMSUI.closeModal("modalTag");
+      BMSUI.toast("标签已保存");
+      render();
+    };
+  });
+})();
+  </script>
+</body>
+</html>

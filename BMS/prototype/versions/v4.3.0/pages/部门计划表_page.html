@@ -554,6 +554,7 @@
                         : canEdit
                         ? [
                             { label: "编辑", attrs: `data-edit-plan="${p.id}"` },
+                            { label: "计划转任务", attrs: `data-plan-to-task="${p.id}"` },
                             { label: "新建同级", attrs: `data-add-sibling="${p.id}"` },
                             { label: "新建子计划", attrs: `data-add-child="${p.id}"` },
                             { label: "催办", attrs: `data-urge-plan="${p.id}"` },
@@ -608,6 +609,13 @@
       btn.onclick = (e) => {
         e.stopPropagation();
         openEditPlan(btn.getAttribute("data-edit-plan"));
+      };
+    });
+    document.querySelectorAll("[data-plan-to-task]").forEach((btn) => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const r = BMSUI.promptConvertPlanToTask(btn.getAttribute("data-plan-to-task"));
+        if (r && r.ok) render();
       };
     });
     document.querySelectorAll("[data-add-under-cp]").forEach((btn) => {

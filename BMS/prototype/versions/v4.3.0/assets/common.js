@@ -34,7 +34,10 @@
       },
       {
         group: "查看",
-        items: [{ id: "archives", name: "档案管理", href: "档案管理_page.html", icon: "fa-folder-tree" }],
+        items: [
+          { id: "archives", name: "档案管理", href: "档案管理_page.html", icon: "fa-folder-tree" },
+          { id: "archiveTags", name: "标签管理", href: "标签管理_page.html", icon: "fa-tags" },
+        ],
       },
       // 经营一表 / 数据分析：本期不做，全角色菜单不展示
     ],
@@ -78,7 +81,10 @@
       },
       {
         group: "查看",
-        items: [{ id: "archives", name: "档案管理", href: "档案管理_page.html", icon: "fa-folder-tree" }],
+        items: [
+          { id: "archives", name: "档案管理", href: "档案管理_page.html", icon: "fa-folder-tree" },
+          { id: "archiveTags", name: "标签管理", href: "标签管理_page.html", icon: "fa-tags" },
+        ],
       },
       // 经营一表 / 数据分析：本期不做，菜单不展示（页面文件可保留）
     ],
@@ -104,6 +110,7 @@
         items: [
           { id: "meetingMinutes", name: "会议纪要", href: "会议纪要_page.html", icon: "fa-file-lines" },
           { id: "archives", name: "档案管理", href: "档案管理_page.html", icon: "fa-folder-tree" },
+          { id: "archiveTags", name: "标签管理", href: "标签管理_page.html", icon: "fa-tags" },
         ],
       },
     ],
@@ -122,6 +129,7 @@
           { id: "taskMonthReport", name: "任务月报", href: "任务月报_page.html", icon: "fa-calendar" },
           { id: "meetingMinutes", name: "会议纪要", href: "会议纪要_page.html", icon: "fa-file-lines" },
           { id: "archives", name: "档案管理", href: "档案管理_page.html", icon: "fa-folder-tree" },
+          { id: "archiveTags", name: "标签管理", href: "标签管理_page.html", icon: "fa-tags" },
         ],
       },
     ],
@@ -309,6 +317,7 @@
       root &&
       (!document.getElementById("bms4-pd-side") ||
         !document.getElementById("bms4-pd-log") ||
+        !document.getElementById("bms4-pd-week") ||
         document.getElementById("bms4-pd-tabs") ||
         document.getElementById("bms4-pd-timeline") ||
         document.getElementById("bms4-pd-follow-wrap"))
@@ -343,11 +352,15 @@
           <div class="flex flex-col lg:flex-row min-h-[280px]">
             <div class="flex-1 px-5 py-4 space-y-4 min-w-0 border-b lg:border-b-0 lg:border-r border-slate-100" id="bms4-pd-body"></div>
             <aside class="w-full lg:w-[360px] shrink-0 bg-slate-50/70 flex flex-col min-h-[240px]" id="bms4-pd-side">
-              <div class="px-4 py-3 border-b border-slate-200 shrink-0 flex flex-wrap items-center justify-between gap-2">
-                <div class="text-sm font-medium text-slate-800">操作日志</div>
-                <div class="text-[11px] text-slate-400">关键节点变更 · 时间树</div>
+              <div class="px-4 py-3 border-b border-slate-200 shrink-0">
+                <div class="flex flex-wrap gap-1.5 mb-0" id="bms4-pd-side-tabs">
+                  <button type="button" class="bms4-tab active" data-pd-side-tab="log">操作日志</button>
+                  <button type="button" class="bms4-tab hidden" data-pd-side-tab="week">周报汇总</button>
+                </div>
+                <div class="text-[11px] text-slate-400 mt-2" id="bms4-pd-side-hint">关键节点变更 · 时间树</div>
               </div>
               <div class="flex-1 overflow-y-auto px-4 py-3" id="bms4-pd-log"></div>
+              <div class="flex-1 overflow-y-auto px-4 py-3 hidden" id="bms4-pd-week"></div>
             </aside>
           </div>
         </div>
@@ -748,12 +761,90 @@
     );
   }
 
+  let _pdSideTab = "log";
+
+  function isLevel1DeptPlan(plan) {
+    return !!(plan && !plan.parentId);
+  }
+
+  function weekReportCardsHtml(planId) {
+    const rows = BMS4.listWeekReportsForPlan ? BMS4.listWeekReportsForPlan(planId) : [];
+    if (!rows.length) {
+      return `<div class="py-10 text-center text-sm text-slate-400 leading-relaxed">暂无该计划的周报<br/><span class="text-[11px] text-slate-300">部门长按一级计划填写后在此汇总</span></div>`;
+    }
+    return rows
+      .map((r) => {
+        const who = (BMS4.userById && BMS4.userById(r.userId) && BMS4.userById(r.userId).name) || "—";
+        const range = BMS4.formatWeekRange ? BMS4.formatWeekRange(r.periodKey) : r.periodKey;
+        return `<div class="rounded-xl border border-slate-200 bg-white p-3 mb-2">
+          <div class="flex items-start justify-between gap-2">
+            <div class="text-xs font-semibold text-teal-800">${escapeHtmlLite(r.periodKey || "—")}</div>
+            <div class="text-[11px] text-slate-400 shrink-0">${escapeHtmlLite(who)}</div>
+          </div>
+          <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtmlLite(range)}</div>
+          <div class="mt-2">
+            <div class="text-[11px] text-slate-400">周计划</div>
+            <div class="text-sm text-slate-700 mt-1 whitespace-pre-wrap leading-relaxed">${escapeHtmlLite(r.planText || "—")}</div>
+          </div>
+          <div class="mt-2">
+            <div class="text-[11px] text-slate-400">周总结</div>
+            <div class="text-sm text-slate-700 mt-1 whitespace-pre-wrap leading-relaxed">${escapeHtmlLite(r.doneText || "—")}</div>
+          </div>
+        </div>`;
+      })
+      .join("");
+  }
+
+  function setPlanDetailSideTab(tab) {
+    _pdSideTab = tab === "week" ? "week" : "log";
+    const logBox = document.getElementById("bms4-pd-log");
+    const weekBox = document.getElementById("bms4-pd-week");
+    const hint = document.getElementById("bms4-pd-side-hint");
+    document.querySelectorAll("[data-pd-side-tab]").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-pd-side-tab") === _pdSideTab);
+    });
+    if (logBox) logBox.classList.toggle("hidden", _pdSideTab !== "log");
+    if (weekBox) weekBox.classList.toggle("hidden", _pdSideTab !== "week");
+    if (hint) {
+      hint.textContent = _pdSideTab === "week" ? "按周倒序 · 周计划与周总结" : "关键节点变更 · 时间树";
+    }
+  }
+
   function renderPlanDetailSide() {
+    const weekBtn = document.querySelector('[data-pd-side-tab="week"]');
+    const plan = _pdCtx.kind === "dept" && BMS4.planById ? BMS4.planById(_pdCtx.id) : null;
+    const showWeek = isLevel1DeptPlan(plan);
+    if (weekBtn) weekBtn.classList.toggle("hidden", !showWeek);
+    if (!showWeek) _pdSideTab = "log";
     renderTimelineBox(
       document.getElementById("bms4-pd-log"),
       buildLogTimelineNodes(_pdCtx.id),
       `<div class="py-10 text-center text-sm text-slate-400">暂无操作日志</div>`
     );
+    const weekBox = document.getElementById("bms4-pd-week");
+    if (weekBox) weekBox.innerHTML = showWeek ? weekReportCardsHtml(_pdCtx.id) : "";
+    document.querySelectorAll("[data-pd-side-tab]").forEach((btn) => {
+      btn.onclick = () => setPlanDetailSideTab(btn.getAttribute("data-pd-side-tab"));
+    });
+    setPlanDetailSideTab(_pdSideTab);
+  }
+
+  function promptConvertPlanToTask(planId) {
+    const plan = BMS4.planById ? BMS4.planById(planId) : null;
+    if (!plan) {
+      toast("计划不存在", false);
+      return { ok: false };
+    }
+    if (!confirm("确认将计划「" + plan.name + "」转为任务？确认后将在任务管理创建对应任务，当前仍停留在计划页面。")) {
+      return { ok: false, cancelled: true };
+    }
+    const r = BMS4.convertPlanToTask ? BMS4.convertPlanToTask(planId) : { ok: false, reason: "转任务能力未就绪" };
+    if (!r.ok) {
+      toast(r.reason || "转任务失败", false);
+      return r;
+    }
+    toast("已转为任务，可在任务管理查看");
+    return r;
   }
 
   let _pdFollowCtx = { kind: "", id: "", composing: false };
@@ -954,6 +1045,7 @@
       ${planUrgeBlockHtml()}`;
     _pdCtx = { kind: "company", id: cp.id, roots: roots };
     _pdTimelineTab = "log";
+    _pdSideTab = "log";
     _pdTreeCollapsed = new Set();
     renderPlanUrgeBlock();
     renderPlanDetailSide();
@@ -1030,6 +1122,7 @@
       ${planUrgeBlockHtml()}`;
     _pdCtx = { kind: "dept", id: p.id, roots: [] };
     _pdTimelineTab = "log";
+    _pdSideTab = isLevel1DeptPlan(p) ? "week" : "log";
     _pdTreeCollapsed = new Set();
     renderPlanUrgeBlock();
     renderPlanDetailSide();
@@ -2019,6 +2112,7 @@
     planNameLink,
     openPlanDetail,
     closePlanDetail,
+    promptConvertPlanToTask,
     taskNameLink,
     openTaskDetail,
     closeTaskDetail,
