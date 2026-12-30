@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>物资计划 · 企微 H5 · v2.1.0</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body class="bg-slate-300 text-slate-800">
+  <div class="relative mx-auto min-h-screen w-full max-w-[390px] bg-slate-100 pb-24 shadow-xl">
+    <header class="sticky top-0 z-20 flex h-12 items-center gap-2 border-b border-slate-200 bg-white px-3">
+      <a href="../../index.html" class="flex h-9 w-9 items-center justify-center text-slate-600" aria-label="返回门户"><i class="fa-solid fa-chevron-left"></i></a>
+      <h1 class="flex-1 text-center text-[17px] font-semibold">物资计划</h1>
+      <span class="w-9"></span>
+    </header>
+
+    <main class="px-3 pt-3">
+      <p class="mb-3 text-xs leading-relaxed text-slate-500">编制一般计划与急件计划。登录与审批由统一基础平台处理，本页展示业务单据与回写状态。</p>
+
+      <div id="tabs" class="mb-3 flex gap-2 overflow-x-auto pb-1">
+        <button type="button" data-tab="全部" class="tab shrink-0 rounded-full bg-slate-900 px-3 py-1.5 text-xs font-medium text-white">全部</button>
+        <button type="button" data-tab="草稿" class="tab shrink-0 rounded-full bg-white px-3 py-1.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200">草稿</button>
+        <button type="button" data-tab="审核中" class="tab shrink-0 rounded-full bg-white px-3 py-1.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200">审核中</button>
+        <button type="button" data-tab="已通过" class="tab shrink-0 rounded-full bg-white px-3 py-1.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200">已通过</button>
+      </div>
+
+      <div class="mb-3 flex gap-2">
+        <select id="type-filter" class="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm">
+          <option value="全部">全部类型</option>
+          <option value="一般计划">一般计划</option>
+          <option value="急件计划">急件计划</option>
+        </select>
+        <div class="relative min-w-0 flex-1">
+          <i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
+          <input id="keyword" type="search" placeholder="计划单号、计划名称" class="h-10 w-full rounded-xl border border-slate-200 bg-white pl-8 pr-3 text-sm outline-none" />
+        </div>
+      </div>
+
+      <div id="list" class="space-y-3"></div>
+      <div id="empty" class="hidden py-16 text-center text-sm text-slate-500">
+        <i class="fa-solid fa-inbox mb-3 text-3xl text-slate-300"></i>
+        <p>无匹配数据，请调整筛选条件</p>
+      </div>
+    </main>
+
+    <div class="fixed bottom-0 left-1/2 z-20 w-full max-w-[390px] -translate-x-1/2 border-t border-slate-200 bg-white p-3">
+      <a href="wecom_apply_plan_form.html?mode=create" class="flex h-11 items-center justify-center rounded-xl bg-slate-900 text-sm font-medium text-white">新增物资计划</a>
+    </div>
+  </div>
+
+  <script src="plan-data.js"></script>
+  <script>
+    (function () {
+      var api = window.WmsPlanH5;
+      var currentTab = "全部";
+      var listEl = document.getElementById("list");
+      var emptyEl = document.getElementById("empty");
+
+      function match(plan) {
+        var kw = (document.getElementById("keyword").value || "").trim().toLowerCase();
+        var type = document.getElementById("type-filter").value;
+        if (currentTab !== "全部" && api.tabOf(plan.status) !== currentTab) return false;
+        if (type !== "全部" && plan.type !== type) return false;
+        if (kw && (plan.no + " " + plan.name).toLowerCase().indexOf(kw) === -1) return false;
+        return true;
+      }
+
+      function actions(plan) {
+        var html = '<a class="text-slate-800" href="wecom_apply_plan_detail.html?no=' + encodeURIComponent(plan.no) + '">查看</a>';
+        if (plan.status === "草稿" || plan.status === "审核失败") {
+          html += '<a class="text-slate-800" href="wecom_apply_plan_form.html?mode=edit&no=' + encodeURIComponent(plan.no) + '">编辑</a>';
+          html += '<button type="button" class="text-slate-800" data-submit="' + plan.no + '">提交</button>';
+          html += '<button type="button" class="text-rose-600" data-del="' + plan.no + '">删除</button>';
+        }
+        return html;
+      }
+
+      function render() {
+        var rows = api.loadPlans().filter(match);
+        listEl.innerHTML = rows.map(function (plan) {
+          return (
+            '<article class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">' +
+              '<div class="flex items-start justify-between gap-3">' +
+                '<div class="min-w-0">' +
+                  '<p class="truncate text-base font-semibold text-slate-900">' + plan.name + "</p>" +
+                  '<p class="mt-1 font-mono text-xs text-slate-500">' + plan.no + "</p>" +
+                "</div>" +
+                '<span class="shrink-0 rounded-lg px-2 py-0.5 text-xs ' + api.statusClass(plan.status) + '">' + plan.status + "</span>" +
+              "</div>" +
+              '<div class="mt-3 flex flex-wrap gap-2 text-xs">' +
+                '<span class="rounded-lg px-2 py-0.5 ' + api.typeClass(plan.type) + '">' + plan.type + "</span>" +
+                (plan.overdue ? '<span class="rounded-lg bg-rose-50 px-2 py-0.5 text-rose-700">领用周期超期</span>' : "") +
+              "</div>" +
+              '<p class="mt-3 text-xs text-slate-500">最早需求日 ' + api.earliestDate(plan.lines) + " · 创建 " + plan.createdAt + "</p>" +
+              '<div class="mt-3 flex flex-wrap gap-4 border-t border-slate-100 pt-3 text-sm">' + actions(plan) + "</div>" +
+            "</article>"
+          );
+        }).join("");
+        emptyEl.classList.toggle("hidden", rows.length > 0);
+      }
+
+      document.getElementById("tabs").addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-tab]");
+        if (!btn) return;
+        currentTab = btn.getAttribute("data-tab");
+        Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (el) {
+          var on = el.getAttribute("data-tab") === currentTab;
+          el.className = "tab shrink-0 rounded-full px-3 py-1.5 text-xs font-medium " + (on ? "bg-slate-900 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200");
+        });
+        render();
+      });
+      document.getElementById("type-filter").addEventListener("change", render);
+      document.getElementById("keyword").addEventListener("input", render);
+
+      listEl.addEventListener("click", function (e) {
+        var submitNo = e.target.getAttribute("data-submit");
+        var delNo = e.target.getAttribute("data-del");
+        if (submitNo) {
+          var plan = api.getPlan(submitNo);
+          if (!plan) return;
+          if (!plan.lines || !plan.lines.length) {
+            alert("请先补全计划明细后再提交");
+            return;
+          }
+          if (plan.type === "急件计划" && !(plan.remark || "").trim()) {
+            alert("急件计划须填写需求说明");
+            return;
+          }
+          plan.status = "审核中";
+          api.upsertPlan(plan);
+          render();
+        }
+        if (delNo) {
+          if (!confirm("确认删除该计划？删除后不可恢复。")) return;
+          api.removePlan(delNo);
+          render();
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

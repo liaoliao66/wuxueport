@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>编制物资计划 · 企微 H5 · v2.1.0</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body class="bg-slate-300 text-slate-800">
+  <div class="relative mx-auto min-h-screen w-full max-w-[390px] bg-slate-100 pb-28 shadow-xl">
+    <header class="sticky top-0 z-20 flex h-12 items-center gap-2 border-b border-slate-200 bg-white px-3">
+      <a href="wecom_apply_plan_list.html" class="flex h-9 w-9 items-center justify-center text-slate-600" aria-label="返回"><i class="fa-solid fa-chevron-left"></i></a>
+      <h1 id="page-title" class="flex-1 text-center text-[17px] font-semibold">新增物资计划</h1>
+      <span class="w-9"></span>
+    </header>
+
+    <main class="space-y-3 px-3 pt-3">
+      <p id="form-error" class="hidden rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700"></p>
+
+      <section class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+        <label class="mb-1 block text-sm font-medium"><span class="text-rose-500">*</span> 计划名称</label>
+        <input id="name" maxlength="100" class="mb-3 h-10 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none" placeholder="请输入计划名称" />
+
+        <label class="mb-1 block text-sm font-medium">计划单号</label>
+        <input id="no" readonly class="mb-3 h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-500" value="保存后自动生成" />
+
+        <label class="mb-1 block text-sm font-medium"><span class="text-rose-500">*</span> 计划类型</label>
+        <select id="type" class="mb-3 h-10 w-full rounded-xl border border-slate-200 px-3 text-sm">
+          <option>一般计划</option>
+          <option>急件计划</option>
+        </select>
+
+        <label class="mb-1 block text-sm font-medium"><span class="text-rose-500">*</span> 预估总金额（元）</label>
+        <input id="amount" type="number" min="0" step="0.01" class="mb-3 h-10 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none" placeholder="0.00" />
+
+        <label class="mb-1 block text-sm font-medium"><span id="remark-star" class="hidden text-rose-500">*</span> 需求说明</label>
+        <textarea id="remark" maxlength="500" rows="3" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none" placeholder="一般计划选填，急件计划必填"></textarea>
+      </section>
+
+      <section class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+        <div class="mb-3 flex items-center justify-between">
+          <div>
+            <p class="text-sm font-medium text-slate-900">计划明细</p>
+            <p class="text-xs text-slate-500">按编码 + 规格落行，固定单价取自物资清单</p>
+          </div>
+          <a id="pick-link" href="wecom_apply_plan_select_material.html" class="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white">选择物资</a>
+        </div>
+        <div id="lines" class="space-y-3"></div>
+        <p id="lines-empty" class="py-6 text-center text-sm text-slate-400">尚未选择物资</p>
+      </section>
+    </main>
+
+    <div class="fixed bottom-0 left-1/2 z-20 flex w-full max-w-[390px] -translate-x-1/2 gap-2 border-t border-slate-200 bg-white p-3">
+      <button id="btn-save" type="button" class="h-11 flex-1 rounded-xl bg-white text-sm font-medium text-slate-800 ring-1 ring-slate-200">保存</button>
+      <button id="btn-submit" type="button" class="h-11 flex-1 rounded-xl bg-slate-900 text-sm font-medium text-white">提交</button>
+    </div>
+  </div>
+
+  <script src="plan-data.js"></script>
+  <script>
+    (function () {
+      var api = window.WmsPlanH5;
+      var params = new URLSearchParams(location.search);
+      var mode = params.get("mode") || "create";
+      var editNo = params.get("no") || "";
+      var draft = api.loadDraft();
+
+      function showError(msg) {
+        var el = document.getElementById("form-error");
+        el.textContent = msg;
+        el.classList.remove("hidden");
+      }
+
+      function currentDraft() {
+        return {
+          mode: mode,
+          no: document.getElementById("no").value,
+          name: document.getElementById("name").value,
+          type: document.getElementById("type").value,
+          amount: document.getElementById("amount").value,
+          remark: document.getElementById("remark").value,
+          status: (draft && draft.status) || "草稿",
+          createdAt: (draft && draft.createdAt) || api.TODAY,
+          overdue: false,
+          lines: collectLines()
+        };
+      }
+
+      function collectLines() {
+        return Array.prototype.map.call(document.querySelectorAll("[data-line]"), function (card) {
+          return {
+            code: card.getAttribute("data-code"),
+            name: card.getAttribute("data-name"),
+            spec: card.getAttribute("data-spec"),
+            major: card.getAttribute("data-major"),
+            minor: card.getAttribute("data-minor"),
+            price: card.getAttribute("data-price"),
+            stock: card.getAttribute("data-stock"),
+            qty: Number(card.querySelector("[data-qty]").value || 0),
+            needDate: card.querySelector("[data-date]").value,
+            note: card.querySelector("[data-note]").value,
+            photos: Number(card.getAttribute("data-photos") || 0)
+          };
+        });
+      }
+
+      function renderLines(lines) {
+        var box = document.getElementById("lines");
+        box.innerHTML = (lines || []).map(function (line) {
+          return (
+            '<div class="rounded-xl border border-slate-200 p-3" data-line data-code="' + line.code + '" data-name="' + line.name + '" data-spec="' + line.spec + '" data-major="' + line.major + '" data-minor="' + line.minor + '" data-price="' + line.price + '" data-stock="' + line.stock + '" data-photos="' + (line.photos || 0) + '">' +
+              '<div class="flex items-start justify-between gap-2">' +
+                "<div>" +
+                  '<p class="text-sm font-medium">' + line.name + "</p>" +
+                  '<p class="font-mono text-xs text-slate-500">' + line.code + "</p>" +
+                "</div>" +
+                '<button type="button" class="text-xs text-rose-600" data-remove>删除</button>' +
+              "</div>" +
+              '<p class="mt-2 text-xs text-slate-500">规格 ' + line.spec + " · 单价 " + line.price + " · 在库 " + line.stock + "</p>" +
+              '<p class="mt-1 text-xs text-slate-400">' + line.major + " / " + line.minor + "</p>" +
+              '<div class="mt-3 grid grid-cols-2 gap-2">' +
+                '<label class="text-xs text-slate-500">计划需求数量<input data-qty type="number" min="1" value="' + (line.qty || 1) + '" class="mt-1 h-9 w-full rounded-lg border border-slate-200 px-2 text-sm" /></label>' +
+                '<label class="text-xs text-slate-500">计划需要日期<input data-date type="date" min="' + api.TODAY + '" value="' + (line.needDate || api.TODAY) + '" class="mt-1 h-9 w-full rounded-lg border border-slate-200 px-2 text-sm" /></label>' +
+              "</div>" +
+              '<label class="mt-2 block text-xs text-slate-500">备注<input data-note maxlength="200" value="' + (line.note || "") + '" class="mt-1 h-9 w-full rounded-lg border border-slate-200 px-2 text-sm" /></label>' +
+              '<p class="mt-2 text-xs text-slate-400">图片 ' + ((line.photos || 0) ? line.photos + " 张" : "—") + "（原型演示，最多 9 张）</p>" +
+            "</div>"
+          );
+        }).join("");
+        document.getElementById("lines-empty").classList.toggle("hidden", (lines || []).length > 0);
+      }
+
+      function fill(data) {
+        document.getElementById("name").value = data.name || "";
+        document.getElementById("no").value = data.no && data.no.indexOf("保存") === -1 ? data.no : (data.no || "保存后自动生成");
+        document.getElementById("type").value = data.type || "一般计划";
+        document.getElementById("amount").value = data.amount || "";
+        document.getElementById("remark").value = data.remark || "";
+        renderLines(data.lines || []);
+        toggleRemark();
+      }
+
+      function toggleRemark() {
+        var urgent = document.getElementById("type").value === "急件计划";
+        document.getElementById("remark-star").classList.toggle("hidden", !urgent);
+      }
+
+      function mergePicked(data) {
+        var picked = api.loadPicked();
+        if (!picked.length) return data;
+        var exist = {};
+        (data.lines || []).forEach(function (line) { exist[api.lineKey(line)] = true; });
+        picked.forEach(function (key) {
+          if (exist[key]) return;
+          var item = api.CATALOG.filter(function (row) { return api.lineKey(row) === key; })[0];
+          if (!item) return;
+          data.lines = data.lines || [];
+          data.lines.push({
+            code: item.code, name: item.name, spec: item.spec, major: item.major, minor: item.minor,
+            price: item.price, stock: item.stock, qty: 1, needDate: api.TODAY, note: "", photos: 0
+          });
+        });
+        api.savePicked([]);
+        return data;
+      }
+
+      if (mode === "edit" && editNo) {
+        document.getElementById("page-title").textContent = "编辑物资计划";
+        var plan = api.getPlan(editNo);
+        if (!plan || (plan.status !== "草稿" && plan.status !== "审核失败")) {
+          location.replace("wecom_apply_plan_detail.html?no=" + encodeURIComponent(editNo || ""));
+          return;
+        }
+        if (!draft || draft.no !== editNo) draft = plan;
+      } else if (!draft || draft.mode !== "create") {
+        draft = { mode: "create", no: "", name: "", type: "一般计划", amount: "", remark: "", status: "草稿", createdAt: api.TODAY, lines: [] };
+        api.clearDraft();
+      }
+
+      draft = mergePicked(draft);
+      fill(draft);
+      api.saveDraft(currentDraft());
+
+      document.getElementById("type").addEventListener("change", toggleRemark);
+      document.getElementById("pick-link").addEventListener("click", function () {
+        api.saveDraft(currentDraft());
+      });
+      document.getElementById("lines").addEventListener("click", function (e) {
+        if (!e.target.getAttribute("data-remove") && e.target.getAttribute("data-remove") !== "") return;
+        if (!e.target.hasAttribute("data-remove")) return;
+        var cards = document.querySelectorAll("[data-line]");
+        if (cards.length <= 1) {
+          showError("至少保留 1 行明细");
+          return;
+        }
+        e.target.closest("[data-line]").remove();
+        document.getElementById("lines-empty").classList.toggle("hidden", document.querySelectorAll("[data-line]").length > 0);
+      });
+
+      function validate(forSubmit) {
+        var data = currentDraft();
+        if (!data.name.trim() || data.name.trim().length > 100) return "请填写 1–100 字的计划名称";
+        if (data.amount === "" || Number(data.amount) < 0 || isNaN(Number(data.amount))) return "请填写合法的预估总金额";
+        if (data.type === "急件计划" && !data.remark.trim()) return "急件计划须填写需求说明";
+        if (forSubmit && (!data.lines || !data.lines.length)) return "请至少选择 1 行计划明细";
+        for (var i = 0; i < data.lines.length; i++) {
+          var line = data.lines[i];
+          if (!(line.qty > 0) || Math.floor(line.qty) !== line.qty) return "计划需求数量须为大于 0 的整数";
+          if (!line.needDate || line.needDate < api.TODAY) return "计划需要日期不得早于今天";
+        }
+        return "";
+      }
+
+      function persist(status) {
+        var data = currentDraft();
+        var plan = {
+          no: (data.no && (data.no.indexOf("JH") === 0 || data.no.indexOf("JJJH") === 0)) ? data.no : api.nextNo(data.type),
+          name: data.name.trim(),
+          type: data.type,
+          amount: Number(data.amount).toFixed(2),
+          remark: data.remark.trim(),
+          status: status,
+          createdAt: data.createdAt || api.TODAY,
+          overdue: false,
+          lines: data.lines
+        };
+        api.upsertPlan(plan);
+        api.clearDraft();
+        location.href = "wecom_apply_plan_list.html";
+      }
+
+      document.getElementById("btn-save").addEventListener("click", function () {
+        var err = validate(false);
+        if (err) { showError(err); return; }
+        persist("草稿");
+      });
+      document.getElementById("btn-submit").addEventListener("click", function () {
+        var err = validate(true);
+        if (err) { showError(err); return; }
+        persist("审核中");
+      });
+    })();
+  </script>
+</body>
+</html>

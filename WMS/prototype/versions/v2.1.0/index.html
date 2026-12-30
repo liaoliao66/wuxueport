@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>物资管理系统 · v2.1.0 原型门户</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900">
+  <div class="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+    <header class="mb-8 flex items-start gap-4">
+      <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 text-lg font-bold text-white">W</div>
+      <div>
+        <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">物资管理系统</h1>
+        <p class="mt-1 text-sm text-slate-500">
+          <span class="inline-flex rounded-lg bg-slate-900 px-2 py-0.5 text-xs font-medium text-white">v2.1.0</span>
+          <span class="ml-2">物资计划企微 H5 · PC 待采列表优化 · 采购申请页签调整</span>
+        </p>
+      </div>
+    </header>
+
+    <p class="mb-6 text-sm leading-relaxed text-slate-600">
+      本版交付<strong>物资计划企微 H5</strong>，优化 PC <strong>待采物资列表</strong>，并将<strong>采购申请</strong>页签调整为：审核中、已通过、待提交、全部，默认进入审核中。
+      <a href="../../index.html" class="ml-1 font-medium text-slate-800 hover:underline">返回全局总入口</a>
+    </p>
+
+    <div class="mb-6 grid gap-4 md:grid-cols-2">
+      <a id="pc" href="pages/purchase_pending_list.html" class="block rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 hover:ring-slate-300">
+        <div class="flex items-start gap-4">
+          <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-800">
+            <i class="fa-solid fa-desktop text-2xl"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <h2 class="text-xl font-semibold">PC 端 · 待采物资</h2>
+            <p class="mt-2 text-sm leading-relaxed text-slate-500">列表不再展示状态、物资大类、物资子类；填报人、填报部门放在操作列前。Tab 仍按待申请 / 已申请筛选。</p>
+            <span class="mt-5 inline-flex items-center gap-2 text-sm font-medium text-slate-900">进入待采物资 <i class="fa-solid fa-arrow-right text-xs"></i></span>
+          </div>
+        </div>
+      </a>
+
+      <a id="wecom" href="pages/wecom/wecom_apply_plan_list.html" class="block rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 hover:ring-slate-300">
+        <div class="flex items-start gap-4">
+          <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-800">
+            <i class="fa-brands fa-weixin text-2xl"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <h2 class="text-xl font-semibold">企微 H5 · 物资计划</h2>
+            <p class="mt-2 text-sm leading-relaxed text-slate-500">列表筛选、新增/编辑、按规格选物资、保存草稿、提交审核、按状态查看详情。</p>
+            <span class="mt-5 inline-flex items-center gap-2 text-sm font-medium text-slate-900">进入物资计划 H5 <i class="fa-solid fa-arrow-right text-xs"></i></span>
+          </div>
+        </div>
+      </a>
+    </div>
+
+    <div class="grid gap-3 sm:grid-cols-2">
+      <a href="pages/purchase_pending_list.html" class="rounded-xl bg-white px-4 py-3 text-sm shadow-sm ring-1 ring-slate-200 hover:bg-slate-50">
+        <i class="fa-solid fa-cart-shopping mr-2 text-slate-400"></i>待采物资列表
+      </a>
+      <a href="pages/purchase_request_list.html" class="rounded-xl bg-white px-4 py-3 text-sm shadow-sm ring-1 ring-slate-200 hover:bg-slate-50">
+        <i class="fa-solid fa-file-invoice mr-2 text-slate-400"></i>采购申请列表
+      </a>
+      <a href="pages/wecom/wecom_apply_plan_list.html" class="rounded-xl bg-white px-4 py-3 text-sm shadow-sm ring-1 ring-slate-200 hover:bg-slate-50">
+        <i class="fa-solid fa-clipboard-list mr-2 text-slate-400"></i>物资计划 H5 列表
+      </a>
+      <a href="../../../docs/versions/v2.1.0/prd.html" class="rounded-xl bg-white px-4 py-3 text-sm shadow-sm ring-1 ring-slate-200 hover:bg-slate-50">
+        <i class="fa-solid fa-file-lines mr-2 text-slate-400"></i>v2.1.0 PRD 阅读页
+      </a>
+      <a href="../../index.html" class="rounded-xl bg-white px-4 py-3 text-sm shadow-sm ring-1 ring-slate-200 hover:bg-slate-50">
+        <i class="fa-solid fa-layer-group mr-2 text-slate-400"></i>全局总入口
+      </a>
+    </div>
+  </div>
+</body>
+</html>

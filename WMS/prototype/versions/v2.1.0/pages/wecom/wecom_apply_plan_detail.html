@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>物资计划详情 · 企微 H5 · v2.1.0</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body class="bg-slate-300 text-slate-800">
+  <div class="relative mx-auto min-h-screen w-full max-w-[390px] bg-slate-100 pb-24 shadow-xl">
+    <header class="sticky top-0 z-20 flex h-12 items-center gap-2 border-b border-slate-200 bg-white px-3">
+      <a href="wecom_apply_plan_list.html" class="flex h-9 w-9 items-center justify-center text-slate-600" aria-label="返回"><i class="fa-solid fa-chevron-left"></i></a>
+      <h1 class="flex-1 text-center text-[17px] font-semibold">计划详情</h1>
+      <span class="w-9"></span>
+    </header>
+    <main id="main" class="space-y-3 px-3 pt-3"></main>
+    <div id="foot" class="fixed bottom-0 left-1/2 z-20 hidden w-full max-w-[390px] -translate-x-1/2 border-t border-slate-200 bg-white p-3"></div>
+  </div>
+
+  <script src="plan-data.js"></script>
+  <script>
+    (function () {
+      var api = window.WmsPlanH5;
+      var no = new URLSearchParams(location.search).get("no") || "";
+      var plan = api.getPlan(no);
+      var main = document.getElementById("main");
+      if (!plan) {
+        main.innerHTML = '<p class="py-16 text-center text-sm text-slate-500">未找到该计划，请返回列表重试。</p>';
+        return;
+      }
+
+      var nextHint = plan.status !== "审核通过"
+        ? ""
+        : (plan.type === "一般计划"
+          ? "审核通过后作为领用依据，并生成待采物资。下游执行请在 PC 端继续。"
+          : "审核通过后作为领用依据，并生成物资采购待执行单。下游执行请在 PC 端继续。");
+
+      main.innerHTML =
+        '<section class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">' +
+          '<div class="flex items-start justify-between gap-3">' +
+            '<div><p class="text-base font-semibold">' + plan.name + '</p><p class="mt-1 font-mono text-xs text-slate-500">' + plan.no + "</p></div>" +
+            '<span class="rounded-lg px-2 py-0.5 text-xs ' + api.statusClass(plan.status) + '">' + plan.status + "</span>" +
+          "</div>" +
+          '<div class="mt-3 flex flex-wrap gap-2 text-xs">' +
+            '<span class="rounded-lg px-2 py-0.5 ' + api.typeClass(plan.type) + '">' + plan.type + "</span>" +
+            (plan.overdue ? '<span class="rounded-lg bg-rose-50 px-2 py-0.5 text-rose-700">领用周期超期</span>' : "") +
+          "</div>" +
+          '<dl class="mt-4 space-y-2 text-sm">' +
+            '<div class="flex justify-between gap-3"><dt class="text-slate-500">预估总金额</dt><dd>' + plan.amount + " 元</dd></div>" +
+            '<div class="flex justify-between gap-3"><dt class="text-slate-500">最早需求日</dt><dd>' + api.earliestDate(plan.lines) + "</dd></div>" +
+            '<div class="flex justify-between gap-3"><dt class="text-slate-500">创建时间</dt><dd>' + plan.createdAt + "</dd></div>" +
+            '<div><dt class="text-slate-500">需求说明</dt><dd class="mt-1">' + (plan.remark || "—") + "</dd></div>" +
+          "</dl>" +
+          (nextHint ? '<p class="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-600">' + nextHint + "</p>" : "") +
+          (plan.status === "审核失败" ? '<p class="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-700">平台已回写审核失败。可返回编辑后再次提交。驳回原因展示待确认。</p>' : "") +
+          (plan.status === "审核中" ? '<p class="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-700">已提交统一基础平台审批，本页仅展示回写状态。</p>' : "") +
+        "</section>" +
+        '<section class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">' +
+          '<p class="mb-3 text-sm font-medium">计划明细</p>' +
+          plan.lines.map(function (line) {
+            return (
+              '<div class="mb-3 rounded-xl border border-slate-200 p-3 last:mb-0">' +
+                '<p class="text-sm font-medium">' + line.name + "</p>" +
+                '<p class="font-mono text-xs text-slate-500">' + line.code + "</p>" +
+                '<p class="mt-2 text-xs text-slate-500">规格 ' + line.spec + " · 单价 " + line.price + " · 在库 " + line.stock + "</p>" +
+                '<p class="mt-1 text-xs text-slate-500">数量 ' + line.qty + " · 需求日 " + line.needDate + "</p>" +
+                '<p class="mt-1 text-xs text-slate-500">备注 ' + (line.note || "—") + " · 图片 " + (line.photos ? line.photos + " 张" : "—") + "</p>" +
+              "</div>"
+            );
+          }).join("") +
+        "</section>";
+
+      if (plan.status === "草稿" || plan.status === "审核失败") {
+        var foot = document.getElementById("foot");
+        foot.classList.remove("hidden");
+        foot.innerHTML = '<a href="wecom_apply_plan_form.html?mode=edit&no=' + encodeURIComponent(plan.no) + '" class="flex h-11 items-center justify-center rounded-xl bg-slate-900 text-sm font-medium text-white">编辑计划</a>';
+      }
+    })();
+  </script>
+</body>
+</html>
