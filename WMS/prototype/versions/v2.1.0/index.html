@@ -15,13 +15,13 @@
         <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">物资管理系统</h1>
         <p class="mt-1 text-sm text-slate-500">
           <span class="inline-flex rounded-lg bg-slate-900 px-2 py-0.5 text-xs font-medium text-white">v2.1.0</span>
-          <span class="ml-2">物资计划企微 H5 · PC 待采列表优化 · 采购申请页签调整 · 计量单位小数位数</span>
+          <span class="ml-2">物资计划企微 H5 · PC 待采列表优化 · 采购申请页签调整 · 计划/领用页签调整 · 计量单位小数位数 · 已完成计划打印</span>
         </p>
       </div>
     </header>
 
     <p class="mb-6 text-sm leading-relaxed text-slate-600">
-      本版交付<strong>物资计划企微 H5</strong>，优化 PC <strong>待采物资列表</strong>，并将<strong>采购申请</strong>页签调整为：审核中、已通过、待提交、全部，默认进入审核中。同时为计量单位增加<strong>小数位数</strong>，仓储入库数量按位数直接截取。
+      本版交付<strong>物资计划企微 H5</strong>，优化 PC <strong>待采物资列表</strong>，并将<strong>采购申请</strong>页签调整为：审核中、已通过、待提交、全部，默认进入审核中。PC 与 H5 <strong>物资计划</strong>、PC <strong>领用申请</strong>页签调整为：审核中、已完成、草稿、全部，默认进入审核中。同时为计量单位增加<strong>小数位数</strong>，仓储入库数量按位数直接截取。PC 端审核通过的物资计划可打印<strong>物资需求计划表</strong>，并展示计划单号。
       <a href="../../index.html" class="ml-1 font-medium text-slate-800 hover:underline">返回全局总入口</a>
     </p>
 
@@ -33,7 +33,7 @@
           </div>
           <div class="min-w-0 flex-1">
             <h2 class="text-xl font-semibold">PC 端 · 待采物资</h2>
-            <p class="mt-2 text-sm leading-relaxed text-slate-500">列表不再展示状态、物资大类、物资子类；填报人、填报部门放在操作列前。Tab 仍按待申请 / 已申请筛选。</p>
+            <p class="mt-2 text-sm leading-relaxed text-slate-500">采购日期后依次展示状态、物资大类、物资子类、填报人、填报部门；操作列保持在最后。Tab 仍按待申请 / 已申请筛选。</p>
             <span class="mt-5 inline-flex items-center gap-2 text-sm font-medium text-slate-900">进入待采物资 <i class="fa-solid fa-arrow-right text-xs"></i></span>
           </div>
         </div>
@@ -65,6 +65,12 @@
       </a>
       <a href="pages/warehouse_inbound_like_form.html?acceptNo=GH2025009-YS01&back=warehouse_inbound_list.html" class="rounded-xl bg-white px-4 py-3 text-sm shadow-sm ring-1 ring-slate-200 hover:bg-slate-50">
         <i class="fa-solid fa-arrow-down-to-bracket mr-2 text-slate-400"></i>类资产入库数量截取演示
+      </a>
+      <a href="pages/apply_plan_list.html" class="rounded-xl bg-white px-4 py-3 text-sm shadow-sm ring-1 ring-slate-200 hover:bg-slate-50">
+        <i class="fa-solid fa-clipboard-list mr-2 text-slate-400"></i>PC 物资计划列表（已完成可打印）
+      </a>
+      <a href="pages/apply_requisition_list.html" class="rounded-xl bg-white px-4 py-3 text-sm shadow-sm ring-1 ring-slate-200 hover:bg-slate-50">
+        <i class="fa-solid fa-hand-holding mr-2 text-slate-400"></i>PC 领用申请列表
       </a>
       <a href="pages/wecom/wecom_apply_plan_list.html" class="rounded-xl bg-white px-4 py-3 text-sm shadow-sm ring-1 ring-slate-200 hover:bg-slate-50">
         <i class="fa-solid fa-clipboard-list mr-2 text-slate-400"></i>物资计划 H5 列表

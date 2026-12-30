@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>物资计划详情 · 物资管理系统</title>
+  <link rel="stylesheet" href="../css/tailwind.css" />
+  <link rel="stylesheet" href="../css/custom.css" />
+  <link rel="stylesheet" href="../vendor/fontawesome/css/all.min.css" />
+  <style>
+    [data-plan-print][hidden] { display: none !important; }
+  </style>
+</head>
+<body data-page="apply_plan_list" data-title="物资计划详情" data-breadcrumb="物资申请 / 物资计划详情" data-plan-page="view">
+  <div id="main-content">
+    <div data-wms-modal data-modal-back="apply_plan_list.html" data-modal-size="xl">
+      <div data-plan-missing class="hidden rounded-xl border border-slate-200 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">未找到该物资计划，请返回列表。</div>
+      <div data-plan-view>
+        <h4 class="mb-3 text-sm font-semibold text-slate-900">基础信息</h4>
+        <dl class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 text-sm">
+          <div><dt class="text-slate-500">计划名称</dt><dd class="mt-1 font-semibold text-slate-900" data-plan-field="name">—</dd></div>
+          <div><dt class="text-slate-500">计划单号</dt><dd class="mt-1 font-mono text-slate-800" data-plan-field="no">—</dd></div>
+          <div><dt class="text-slate-500">计划类型</dt><dd class="mt-1 text-slate-800" data-plan-field="type">—</dd></div>
+          <div><dt class="text-slate-500">审批状态</dt><dd class="mt-1 text-slate-800" data-plan-field="status">—</dd></div>
+          <div><dt class="text-slate-500">填报人</dt><dd class="mt-1 text-slate-800" data-plan-field="reporter">—</dd></div>
+          <div><dt class="text-slate-500">填报部门</dt><dd class="mt-1 text-slate-800" data-plan-field="department">—</dd></div>
+          <div><dt class="text-slate-500">申请日期</dt><dd class="mt-1 text-slate-800" data-plan-field="applyDate">—</dd></div>
+          <div><dt class="text-slate-500">最早需求日</dt><dd class="mt-1 text-slate-800" data-plan-field="needDate">—</dd></div>
+          <div class="sm:col-span-2 lg:col-span-4"><dt class="text-slate-500">需求说明</dt><dd class="mt-1 text-slate-700" data-plan-field="remark">—</dd></div>
+        </dl>
+        <h4 class="mb-3 text-sm font-semibold text-slate-900">计划明细</h4>
+        <div class="mb-6 overflow-hidden rounded-xl border border-slate-200">
+          <div class="overflow-x-auto wms-modal-table-wrap">
+            <table class="min-w-full text-sm">
+              <thead class="bg-slate-50/80">
+                <tr>
+                  <th class="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 whitespace-nowrap">序号</th>
+                  <th class="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 whitespace-nowrap">物资名称</th>
+                  <th class="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 whitespace-nowrap">规格</th>
+                  <th class="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 whitespace-nowrap">单位</th>
+                  <th class="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 whitespace-nowrap">计划需求数量</th>
+                  <th class="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 whitespace-nowrap">备注</th>
+                </tr>
+              </thead>
+              <tbody data-plan-lines></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="wms-modal-footer">
+        <a href="apply_plan_list.html" class="wms-btn wms-btn-secondary" data-plan-back>返回</a>
+        <a href="apply_plan_print.html" class="wms-btn wms-btn-primary" data-plan-print hidden>打印</a>
+      </div>
+    </div>
+  </div>
+  <script src="../js/layout.js?v=20251129a" charset="UTF-8"></script>
+  <script src="../js/apply-plan-print.js?v=20261230print" charset="UTF-8"></script>
+</body>
+</html>

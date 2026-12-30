@@ -142,10 +142,15 @@
     return type === "急件计划" ? "bg-rose-50 text-rose-700" : "bg-slate-100 text-slate-700";
   }
 
+  function displayStatus(status) {
+    if (status === "审核通过") return "已完成";
+    return status;
+  }
+
   function tabOf(status) {
     if (status === "草稿") return "草稿";
     if (status === "审核中") return "审核中";
-    if (status === "审核通过") return "已通过";
+    if (status === "审核通过") return "已完成";
     return "全部";
   }
 
@@ -191,6 +196,7 @@
     earliestDate: earliestDate,
     lineKey: lineKey,
     statusClass: statusClass,
+    displayStatus: displayStatus,
     typeClass: typeClass,
     tabOf: tabOf,
     saveDraft: saveDraft,
