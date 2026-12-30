@@ -829,21 +829,298 @@
     setPlanDetailSideTab(_pdSideTab);
   }
 
-  function promptConvertPlanToTask(planId) {
+  let _convertPlanTaskCtx = { planId: "", onDone: null, createMode: "self", attachments: [] };
+
+  function canAssignConvertTasks(user) {
+    return !!(user && (user.role === "部门长" || (BMS4.isPlanAdmin && BMS4.isPlanAdmin(user))));
+  }
+
+  function ensureConvertTaskModal() {
+    if (document.getElementById("bms4-convert-task-modal")) return;
+    if (!document.getElementById("bms4-convert-task-style")) {
+      const style = document.createElement("style");
+      style.id = "bms4-convert-task-style";
+      style.textContent = `
+        #bms4-convert-task-modal .form-section { border: 1px solid #e8eaed; border-radius: 12px; overflow: hidden; background: #fff; }
+        #bms4-convert-task-modal .form-section-hd { padding: 10px 14px; background: #f8fafc; border-bottom: 1px solid #f1f5f9; font-size: 13px; font-weight: 600; color: #1e293b; }
+        #bms4-convert-task-modal .form-section-bd { padding: 14px; }
+        #bms4-convert-task-modal .form-label { display: block; font-size: 12px; color: #64748b; margin-bottom: 6px; }
+        #bms4-convert-task-modal .form-label .req { color: #ef4444; margin-left: 2px; }
+        #bms4-convert-task-modal .form-ctrl { width: 100%; border: 1px solid #e2e8f0; border-radius: 10px; padding: 9px 12px; font-size: 13px; color: #0f172a; background: #fff; }
+        #bms4-convert-task-modal .form-ctrl:focus { outline: none; border-color: #0f766e; box-shadow: 0 0 0 3px rgba(15,118,110,0.12); }
+        #bms4-convert-task-modal textarea.form-ctrl { resize: vertical; min-height: 72px; line-height: 1.5; }
+        #bms4-convert-task-modal .seg { display: inline-flex; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; background: #fff; }
+        #bms4-convert-task-modal .seg button { padding: 8px 14px; font-size: 13px; border: none; cursor: pointer; background: transparent; color: #64748b; }
+        #bms4-convert-task-modal .seg button + button { border-left: 1px solid #e2e8f0; }
+        #bms4-convert-task-modal .seg .mode-on { background: #0f766e; color: #fff; }
+        #bms4-convert-task-modal .seg .mode-off { background: #fff; color: #64748b; }
+        #bms4-convert-task-modal .btn-ghost { border: 1px solid #e2e8f0; background: #fff; color: #64748b; border-radius: 10px; padding: 8px 16px; font-size: 13px; }
+        #bms4-convert-task-modal .btn-cta { background:#0f766e; color:#fff; border:none; border-radius:10px; padding:8px 16px; font-size:13px; }
+        #bms4-convert-task-modal .attach-zone { display:flex; align-items:center; gap:6px; padding:12px 10px; border:1px dashed #cbd5e1; border-radius:10px; background:#f8fafc; cursor:pointer; }
+        #bms4-convert-task-modal .attach-chip { display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:8px; background:#fff; border:1px solid #e2e8f0; font-size:12px; color:#475569; }
+      `;
+      document.head.appendChild(style);
+    }
+    const modal = document.createElement("div");
+    modal.id = "bms4-convert-task-modal";
+    modal.className = "fixed inset-0 z-[80] hidden items-center justify-center p-3 sm:p-6";
+    modal.innerHTML = `
+      <div class="absolute inset-0 bg-slate-900/45" data-cvt-close></div>
+      <div class="relative bg-white rounded-2xl w-full max-w-5xl max-h-[92vh] overflow-hidden flex flex-col border border-slate-200 shadow-2xl">
+        <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3 shrink-0">
+          <div class="min-w-0">
+            <h3 class="text-lg font-semibold text-slate-900 leading-snug" id="cvtModalTitle">新建计划任务</h3>
+            <p class="text-xs text-slate-500 mt-1" id="cvtModalSub">已按计划预填，处理人默认是你，可改派给他人</p>
+          </div>
+          <button type="button" class="w-9 h-9 rounded-xl border border-slate-200 text-slate-400 hover:text-slate-600" data-cvt-close title="关闭">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="flex-1 overflow-y-auto px-5 py-4 bg-slate-50/50 space-y-3">
+          <div class="form-section"><div class="form-section-bd">
+            <label class="form-label">任务名称 <span class="req">*</span></label>
+            <input id="cvtName" class="form-ctrl" placeholder="请输入任务名称" />
+          </div></div>
+          <div class="form-section" id="cvtModeWrap">
+            <div class="form-section-hd">创建方式</div>
+            <div class="form-section-bd flex flex-wrap items-end gap-3">
+              <div class="seg">
+                <button type="button" id="cvtModeSelf" class="mode-on">自建（给我）</button>
+                <button type="button" id="cvtModeAssign" class="mode-off">下达给他人</button>
+              </div>
+              <div id="cvtOwnerWrap" class="hidden flex-1 min-w-[12rem]">
+                <label class="form-label">处理人 <span class="req">*</span></label>
+                <select id="cvtOwner" class="form-ctrl"></select>
+              </div>
+            </div>
+          </div>
+          <div class="form-section">
+            <div class="form-section-hd">基本信息</div>
+            <div class="form-section-bd grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div><label class="form-label">任务类型</label>
+                <select id="cvtType" class="form-ctrl"><option>生产作业</option><option>设备维保</option><option>安全环保</option><option>市场商务</option><option>其他</option></select>
+              </div>
+              <div><label class="form-label">优先级</label>
+                <select id="cvtPrio" class="form-ctrl"><option>P0</option><option>P1</option><option>P2</option></select>
+              </div>
+              <div><label class="form-label">开始时间 <span class="req">*</span></label><input type="date" id="cvtStart" class="form-ctrl" /></div>
+              <div><label class="form-label">结束时间 <span class="req">*</span></label><input type="date" id="cvtEnd" class="form-ctrl" /></div>
+            </div>
+          </div>
+          <div class="form-section">
+            <div class="form-section-hd">计划与归属</div>
+            <div class="form-section-bd grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div><label class="form-label">关联计划 <span class="req">*</span></label><select id="cvtAnnual" class="form-ctrl"></select></div>
+              <div><label class="form-label">上级任务</label><select id="cvtParent" class="form-ctrl"><option value="">无</option></select></div>
+            </div>
+          </div>
+          <div class="form-section">
+            <div class="form-section-hd">备注与附件</div>
+            <div class="form-section-bd space-y-3">
+              <div><label class="form-label">备注</label><textarea id="cvtRemark" rows="2" class="form-ctrl" placeholder="可选"></textarea></div>
+              <div>
+                <label class="form-label">附件</label>
+                <label class="attach-zone" for="cvtAttach"><i class="fa-solid fa-cloud-arrow-up text-slate-400"></i><span class="text-sm text-slate-600">点击添加附件</span>
+                  <input type="file" id="cvtAttach" class="hidden" multiple />
+                </label>
+                <div id="cvtAttachList" class="flex flex-wrap gap-2 mt-2"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="px-5 py-3 border-t border-slate-100 flex justify-end gap-2 shrink-0 bg-slate-50/80">
+          <button type="button" class="btn-ghost" data-cvt-close>取消</button>
+          <button type="button" class="btn-cta" id="cvtSaveBtn">保存</button>
+        </div>
+      </div>`;
+    document.body.appendChild(modal);
+    modal.querySelectorAll("[data-cvt-close]").forEach((el) => {
+      el.addEventListener("click", closeConvertPlanToTaskModal);
+    });
+    document.getElementById("cvtModeSelf").onclick = () => setConvertCreateMode("self");
+    document.getElementById("cvtModeAssign").onclick = () => setConvertCreateMode("assign");
+    document.getElementById("cvtAnnual").onchange = fillConvertParentOptions;
+    document.getElementById("cvtAttach").onchange = function () {
+      Array.from(this.files || []).forEach((f) => _convertPlanTaskCtx.attachments.push({ name: f.name }));
+      this.value = "";
+      renderConvertAttachList();
+    };
+    document.getElementById("cvtSaveBtn").onclick = saveConvertPlanToTask;
+  }
+
+  function renderConvertAttachList() {
+    const box = document.getElementById("cvtAttachList");
+    if (!box) return;
+    box.innerHTML = _convertPlanTaskCtx.attachments
+      .map(
+        (a, i) =>
+          `<span class="attach-chip">${escapeHtmlLite(a.name)}<button type="button" data-cvt-rm="${i}">×</button></span>`
+      )
+      .join("");
+    box.querySelectorAll("[data-cvt-rm]").forEach((btn) => {
+      btn.onclick = () => {
+        _convertPlanTaskCtx.attachments.splice(Number(btn.getAttribute("data-cvt-rm")), 1);
+        renderConvertAttachList();
+      };
+    });
+  }
+
+  function fillConvertOwnerOptions() {
+    const sel = document.getElementById("cvtOwner");
+    const user = BMS4.getRoleUser();
+    if (!sel || !user) return;
+    sel.innerHTML = "";
+    const plan = BMS4.planById(document.getElementById("cvtAnnual").value);
+    if (BMS4.isPlanAdmin(user)) {
+      BMS4.USERS.filter((x) => x.role !== "总经理").forEach((x) => {
+        const o = document.createElement("option");
+        o.value = x.id;
+        o.textContent = x.role + " · " + x.name + "（" + x.dept + "）" + (x.id === user.id ? "（我）" : "");
+        sel.appendChild(o);
+      });
+    } else {
+      BMS4.USERS.filter((x) => x.dept === user.dept && x.role !== "总经理").forEach((x) => {
+        const o = document.createElement("option");
+        o.value = x.id;
+        o.textContent = "本部门 · " + x.name + (x.id === user.id ? "（我）" : "");
+        sel.appendChild(o);
+      });
+      if (plan && plan.companyPlanId) {
+        BMS4.PLAN_ITEMS.filter((x) => x.companyPlanId === plan.companyPlanId && x.dept !== user.dept).forEach((x) => {
+          const h = BMS4.USERS.find((uu) => uu.dept === x.dept && uu.role === "部门长");
+          if (h && ![...sel.options].some((op) => op.value === h.id)) {
+            const o = document.createElement("option");
+            o.value = h.id;
+            o.textContent = "关联部门长 · " + h.name + "（" + h.dept + "）";
+            sel.appendChild(o);
+          }
+        });
+      }
+    }
+    if ([...sel.options].some((op) => op.value === user.id)) sel.value = user.id;
+  }
+
+  function fillConvertParentOptions() {
+    const user = BMS4.getRoleUser();
+    const ann = document.getElementById("cvtAnnual");
+    const psel = document.getElementById("cvtParent");
+    if (!ann || !psel || !user) return;
+    psel.innerHTML = '<option value="">无</option>';
+    const pool = BMS4.isPlanAdmin(user) ? BMS4.taskItems : BMS4.tasksForDept(user.dept);
+    (pool || [])
+      .filter((t) => t.annualId === ann.value)
+      .forEach((t) => {
+        const o = document.createElement("option");
+        o.value = t.id;
+        o.textContent = t.name;
+        psel.appendChild(o);
+      });
+    if (_convertPlanTaskCtx.createMode === "assign") fillConvertOwnerOptions();
+  }
+
+  function fillConvertAnnualOptions(planId) {
+    const user = BMS4.getRoleUser();
+    const ann = document.getElementById("cvtAnnual");
+    if (!ann || !user) return;
+    const plans = BMS4.isPlanAdmin(user)
+      ? BMS4.PLAN_ITEMS.slice().sort((a, b) => (a.dept || "").localeCompare(b.dept || "", "zh") || (a.name || "").localeCompare(b.name || "", "zh"))
+      : BMS4.plansForDept(user.dept);
+    ann.innerHTML = "";
+    plans.forEach((a) => {
+      const o = document.createElement("option");
+      o.value = a.id;
+      o.textContent = (BMS4.isPlanAdmin(user) ? a.dept + " · " : "") + BMS4.planPathLabel(a.id);
+      ann.appendChild(o);
+    });
+    if (planId) ann.value = planId;
+    fillConvertParentOptions();
+  }
+
+  function setConvertCreateMode(mode) {
+    const user = BMS4.getRoleUser();
+    const canAssign = canAssignConvertTasks(user);
+    _convertPlanTaskCtx.createMode = mode === "assign" && canAssign ? "assign" : "self";
+    const selfBtn = document.getElementById("cvtModeSelf");
+    const assignBtn = document.getElementById("cvtModeAssign");
+    if (selfBtn) selfBtn.className = _convertPlanTaskCtx.createMode === "self" ? "mode-on" : "mode-off";
+    if (assignBtn) assignBtn.className = _convertPlanTaskCtx.createMode === "assign" ? "mode-on" : "mode-off";
+    const wrap = document.getElementById("cvtOwnerWrap");
+    if (wrap) wrap.classList.toggle("hidden", _convertPlanTaskCtx.createMode !== "assign");
+    document.getElementById("cvtModalTitle").textContent =
+      _convertPlanTaskCtx.createMode === "assign" ? "下达计划任务" : "新建计划任务";
+    if (_convertPlanTaskCtx.createMode === "assign") fillConvertOwnerOptions();
+  }
+
+  function closeConvertPlanToTaskModal() {
+    closeModal("bms4-convert-task-modal");
+  }
+
+  function promptConvertPlanToTask(planId, onDone) {
     const plan = BMS4.planById ? BMS4.planById(planId) : null;
     if (!plan) {
       toast("计划不存在", false);
       return { ok: false };
     }
-    if (!confirm("确认将计划「" + plan.name + "」转为任务？确认后将在任务管理创建对应任务，当前仍停留在计划页面。")) {
-      return { ok: false, cancelled: true };
+    const user = BMS4.getRoleUser && BMS4.getRoleUser();
+    if (!user || !(BMS4.canEditPlans && BMS4.canEditPlans(user))) {
+      toast("当前角色不可将计划转为任务", false);
+      return { ok: false };
     }
-    const r = BMS4.convertPlanToTask ? BMS4.convertPlanToTask(planId) : { ok: false, reason: "转任务能力未就绪" };
+    if (BMS4.resolvePlanStatus && BMS4.resolvePlanStatus(plan) === "已关闭") {
+      toast("已关闭计划不可转为任务", false);
+      return { ok: false };
+    }
+    if (user.role === "部门长" && plan.dept !== user.dept) {
+      toast("仅可转换本部门计划", false);
+      return { ok: false };
+    }
+    ensureConvertTaskModal();
+    _convertPlanTaskCtx = { planId: plan.id, onDone: typeof onDone === "function" ? onDone : null, createMode: "self", attachments: [] };
+    const typeMap = { 生产操作部: "生产作业", 设备技术部: "设备维保", 安全监督部: "安全环保", 市场开发部: "市场商务" };
+    document.getElementById("cvtName").value = plan.name || "";
+    document.getElementById("cvtType").value = typeMap[plan.dept] || "其他";
+    document.getElementById("cvtPrio").value = plan.priority || "P1";
+    document.getElementById("cvtStart").value = plan.startDate || "";
+    document.getElementById("cvtEnd").value = plan.endDate || "";
+    document.getElementById("cvtRemark").value = plan.progress || "";
+    fillConvertAnnualOptions(plan.id);
+    const canAssign = canAssignConvertTasks(user);
+    document.getElementById("cvtModeWrap").classList.toggle("hidden", !canAssign);
+    setConvertCreateMode("self");
+    renderConvertAttachList();
+    openModal("bms4-convert-task-modal");
+    setTimeout(() => {
+      const nameEl = document.getElementById("cvtName");
+      if (nameEl) nameEl.focus();
+    }, 40);
+    return { ok: false, pending: true };
+  }
+
+  function saveConvertPlanToTask() {
+    const user = BMS4.getRoleUser();
+    const isAssign = _convertPlanTaskCtx.createMode === "assign" && canAssignConvertTasks(user);
+    const ownerId = isAssign ? document.getElementById("cvtOwner").value : user.id;
+    const r = BMS4.convertPlanToTask
+      ? BMS4.convertPlanToTask(_convertPlanTaskCtx.planId, {
+          name: document.getElementById("cvtName").value,
+          ownerId: ownerId,
+          annualId: document.getElementById("cvtAnnual").value,
+          parentId: document.getElementById("cvtParent").value || null,
+          taskType: document.getElementById("cvtType").value,
+          priority: document.getElementById("cvtPrio").value,
+          startDate: document.getElementById("cvtStart").value,
+          endDate: document.getElementById("cvtEnd").value,
+          remark: document.getElementById("cvtRemark").value.trim(),
+          attachments: _convertPlanTaskCtx.attachments.slice(),
+        })
+      : { ok: false, reason: "转任务能力未就绪" };
     if (!r.ok) {
       toast(r.reason || "转任务失败", false);
       return r;
     }
-    toast("已转为任务，可在任务管理查看");
+    closeConvertPlanToTaskModal();
+    toast("已创建任务，可在任务管理查看");
+    if (_convertPlanTaskCtx.onDone) _convertPlanTaskCtx.onDone(r);
     return r;
   }
 
@@ -2012,6 +2289,9 @@
         box-shadow: 0 8px 24px rgba(15,23,42,0.12); padding: 6px; display: none;
       }
       .row-ops-more.is-open .row-ops-menu { display: block; }
+      .row-ops-menu.is-portal {
+        position: fixed; display: block; z-index: 90; min-width: 140px;
+      }
       .row-ops-menu-item {
         width: 100%; text-align: left; border: none; background: transparent; border-radius: 8px;
         padding: 8px 10px; font-size: 13px; color: #334155; cursor: pointer; display: block;
@@ -2033,10 +2313,59 @@
     document.head.appendChild(style);
     if (!window.__bms4RowOpsDocBound) {
       window.__bms4RowOpsDocBound = true;
-      document.addEventListener("click", () => {
-        document.querySelectorAll(".row-ops-more.is-open").forEach((el) => el.classList.remove("is-open"));
-      });
+      document.addEventListener("click", () => closeAllRowOpsMenus());
+      window.addEventListener("resize", () => closeAllRowOpsMenus());
+      window.addEventListener("scroll", () => closeAllRowOpsMenus(), true);
     }
+  }
+
+  function restoreOpsMenu(wrap) {
+    if (!wrap) return;
+    const menu = wrap._opsMenu || wrap.querySelector(".row-ops-menu");
+    if (!menu) return;
+    menu.classList.remove("is-portal");
+    menu.style.left = "";
+    menu.style.top = "";
+    menu.style.right = "";
+    if (menu.parentNode !== wrap) wrap.appendChild(menu);
+    wrap._opsMenu = menu;
+  }
+
+  function closeAllRowOpsMenus() {
+    document.querySelectorAll(".row-ops-more.is-open").forEach((el) => {
+      el.classList.remove("is-open");
+      restoreOpsMenu(el);
+    });
+    document.querySelectorAll(".row-ops-menu.is-portal").forEach((menu) => {
+      const wrap = menu._opsWrap;
+      if (wrap) {
+        wrap.classList.remove("is-open");
+        restoreOpsMenu(wrap);
+      } else if (menu.parentNode === document.body) {
+        menu.remove();
+      }
+    });
+  }
+
+  function placeOpsMenu(wrap) {
+    const btn = wrap.querySelector("[data-ops-toggle]");
+    const menu = wrap.querySelector(".row-ops-menu") || wrap._opsMenu;
+    if (!btn || !menu) return;
+    wrap._opsMenu = menu;
+    menu._opsWrap = wrap;
+    document.body.appendChild(menu);
+    menu.classList.add("is-portal");
+    menu.onclick = function (ev) { ev.stopPropagation(); };
+    const br = btn.getBoundingClientRect();
+    const mw = Math.max(menu.offsetWidth, 140);
+    const mh = menu.offsetHeight || 40;
+    let left = br.right - mw;
+    if (left < 8) left = 8;
+    if (left + mw > window.innerWidth - 8) left = Math.max(8, window.innerWidth - mw - 8);
+    let top = br.bottom + 4;
+    if (top + mh > window.innerHeight - 8) top = Math.max(8, br.top - mh - 4);
+    menu.style.left = left + "px";
+    menu.style.top = top + "px";
   }
 
   /**
@@ -2065,6 +2394,7 @@
 
   function bindRowOps(root) {
     ensureRowOpsStyles();
+    closeAllRowOpsMenus();
     const scope = root || document;
     scope.querySelectorAll("[data-ops-toggle]").forEach((btn) => {
       btn.onclick = (e) => {
@@ -2072,16 +2402,17 @@
         const wrap = btn.closest("[data-ops-more]");
         if (!wrap) return;
         const open = wrap.classList.contains("is-open");
-        document.querySelectorAll(".row-ops-more.is-open").forEach((el) => el.classList.remove("is-open"));
-        if (!open) wrap.classList.add("is-open");
+        closeAllRowOpsMenus();
+        if (!open) {
+          wrap.classList.add("is-open");
+          placeOpsMenu(wrap);
+        }
       };
     });
-    // 菜单项点击后收起
     scope.querySelectorAll(".row-ops-menu-item").forEach((btn) => {
-      const prev = btn.onclick;
-      btn.addEventListener("click", () => {
-        const wrap = btn.closest("[data-ops-more]");
-        if (wrap) wrap.classList.remove("is-open");
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        closeAllRowOpsMenus();
       });
     });
   }

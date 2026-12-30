@@ -19,7 +19,7 @@
     <div class="bg-white rounded-2xl border border-slate-200 px-4 py-3 text-xs text-slate-600 leading-relaxed">
       <p class="font-medium text-slate-800 mb-1.5">配置顺序（核心）</p>
       <ol class="list-decimal list-inside space-y-1 text-slate-500">
-        <li><strong class="text-slate-700">先定推送类型</strong>：在「①是否推送」勾选本类消息要不要发（M01、M02、M04–M11，不含 M03）。</li>
+        <li><strong class="text-slate-700">先定推送类型</strong>：在「①是否推送」勾选本类消息要不要发（M01、M02、M04–M12，不含 M03）。</li>
         <li><strong class="text-slate-700">再选推送渠道</strong>：仅对已勾选推送的类型，在「②推送渠道」勾选<strong>群消息</strong>或<strong>智能机器人</strong>（可单选；两通道彼此独立）。</li>
         <li>渠道凭证在「通道配置」页填写；仅勾了智能机器人的类型才需要配智能机器人。</li>
       </ol>
@@ -124,6 +124,21 @@
               <select class="tpl-week-day border border-slate-200 rounded-lg px-2 py-1 text-xs bg-white" data-code="${code}">${opts}</select>
               <input type="time" class="tpl-week-time border border-slate-200 rounded-lg px-2 py-1 text-xs bg-white" data-code="${code}" value="${escapeHtml(schedule.weekTime || '17:00')}" />
             </div>
+          </div>`;
+      }
+      if (kind === 'weekTask') {
+        const opts = WEEK_OPTS.map((o) =>
+          `<option value="${o.v}" ${String(schedule.taskWeekDay) === o.v ? 'selected' : ''}>${o.l}</option>`
+        ).join('');
+        return `
+          <div class="space-y-2 text-xs text-slate-600">
+            <p class="text-slate-500 leading-snug">${tip}</p>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-slate-400 shrink-0">每周</span>
+              <select class="tpl-task-week-day border border-slate-200 rounded-lg px-2 py-1 text-xs bg-white" data-code="${code}">${opts}</select>
+              <input type="time" class="tpl-task-week-time border border-slate-200 rounded-lg px-2 py-1 text-xs bg-white" data-code="${code}" value="${escapeHtml(schedule.taskWeekTime || '08:00')}" />
+            </div>
+            <p class="text-slate-400">默认每周一 08:00。原型只配置模板，不模拟真实推送。</p>
           </div>`;
       }
       if (kind === 'month') {
@@ -235,6 +250,12 @@
         if (day) patch.weekDay = day.value;
         if (time) patch.weekTime = time.value || '17:00';
       }
+      if (kind === 'weekTask') {
+        const day = document.querySelector(`select.tpl-task-week-day[data-code="${code}"]`);
+        const time = document.querySelector(`input.tpl-task-week-time[data-code="${code}"]`);
+        if (day) patch.taskWeekDay = day.value;
+        if (time) patch.taskWeekTime = time.value || '08:00';
+      }
       if (kind === 'month') {
         const el = document.querySelector(`input.tpl-month-days[data-code="${code}"]`);
         if (el) patch.monthLastDays = Math.max(1, Math.min(15, Number(el.value) || 3));
@@ -277,7 +298,7 @@
       BMS410.saveTemplate(code, row);
       /* 临期天数全局共用：保存后刷新其它临期行展示 */
       if (row.schedule && row.schedule.nearDueDays != null) render();
-      else if (row.schedule && (row.schedule.weekDay != null || row.schedule.monthLastDays != null)) {
+      else if (row.schedule && (row.schedule.weekDay != null || row.schedule.monthLastDays != null || row.schedule.taskWeekDay != null)) {
         /* 周报/月报仅本行，不必整表重绘；仍刷新以同步提示 */
         render();
       }

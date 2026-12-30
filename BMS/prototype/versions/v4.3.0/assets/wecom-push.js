@@ -2,14 +2,16 @@
 (function (global) {
   const KEY = "bms_v410_wecom_push_v2";
 
-  const TPL_CODES = ["M01", "M02", "M04", "M05", "M06", "M07", "M08", "M09", "M10", "M11"];
+  const TPL_CODES = ["M01", "M02", "M04", "M05", "M06", "M07", "M08", "M09", "M10", "M11", "M12"];
 
-  /** 与消息模板「触发说明」列共用的触发参数（周报/月报/临期） */
+  /** 与消息模板「触发说明」列共用的触发参数（周报/月报/临期/周一任务） */
   const SCHEDULE_DEFAULT = {
     weekDay: "5",
     weekTime: "17:00",
     monthLastDays: 3,
     nearDueDays: 3,
+    taskWeekDay: "1",
+    taskWeekTime: "08:00",
   };
 
   const DEFAULT = {
@@ -139,6 +141,17 @@
         body:
           "【任务转派】{姓名}，您好：\n任务「{标题}」已转派给您，请及时接手并推进。\n原责任人：{原责任人}\n{链接}\n—— 经营管理系统",
       },
+      M12: {
+        code: "M12",
+        name: "本周任务待创建提醒",
+        priority: "P0",
+        trigger: "每周一 08:00 检查：负责人名下未关闭部门计划及本人临时任务均无本周覆盖任务时提醒创建本周任务",
+        triggerKind: "weekTask",
+        enabled: true,
+        channels: { group: false, smart: true },
+        body:
+          "【本周任务】{姓名}，您好：\n{周次}您负责的部门计划尚未安排覆盖本周的任务，请尽快创建本周任务。\n部门：{部门}\n{链接}\n—— 经营管理系统",
+      },
     },
   };
 
@@ -149,6 +162,8 @@
       weekTime: s.weekTime || SCHEDULE_DEFAULT.weekTime,
       monthLastDays: Math.max(1, Math.min(15, Number(s.monthLastDays) || 3)),
       nearDueDays: Math.max(1, Math.min(30, Number(s.nearDueDays) || 3)),
+      taskWeekDay: String(s.taskWeekDay != null ? s.taskWeekDay : SCHEDULE_DEFAULT.taskWeekDay),
+      taskWeekTime: s.taskWeekTime || SCHEDULE_DEFAULT.taskWeekTime,
     };
   }
 

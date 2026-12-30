@@ -743,8 +743,9 @@
     document.querySelectorAll("[data-plan-to-task]").forEach((btn) => {
       btn.onclick = (e) => {
         e.stopPropagation();
-        const r = BMSUI.promptConvertPlanToTask(btn.getAttribute("data-plan-to-task"));
-        if (r && r.ok) render();
+        BMSUI.promptConvertPlanToTask(btn.getAttribute("data-plan-to-task"), function (r) {
+          if (r && r.ok) render();
+        });
       };
     });
     document.querySelectorAll("[data-add-under-cp]").forEach((btn) => {

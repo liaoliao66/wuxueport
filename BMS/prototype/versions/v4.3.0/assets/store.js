@@ -2589,7 +2589,8 @@
         .slice()
         .sort((a, b) => String(b.periodKey || "").localeCompare(String(a.periodKey || "")));
     },
-    convertPlanToTask(planId) {
+    convertPlanToTask(planId, extra) {
+      extra = extra || {};
       const actor = this.getRoleUser();
       if (!this.canEditPlans(actor)) return { ok: false, reason: "当前角色不可将计划转为任务" };
       const plan = planById(planId);
@@ -2600,27 +2601,35 @@
       if (actor.role === "部门长" && plan.dept !== actor.dept) {
         return { ok: false, reason: "仅可转换本部门计划" };
       }
-      if (!plan.ownerId) return { ok: false, reason: "计划缺少责任人，无法转为任务" };
-      if (!plan.startDate || !plan.endDate) return { ok: false, reason: "计划缺少起止日，无法转为任务" };
+      const ownerId = extra.ownerId || actor.id;
+      if (!ownerId) return { ok: false, reason: "请选择处理人" };
+      const startDate = extra.startDate || plan.startDate;
+      const endDate = extra.endDate || plan.endDate;
+      if (!startDate || !endDate) return { ok: false, reason: "请填写开始与结束时间" };
+      if (endDate < startDate) return { ok: false, reason: "结束时间不能早于开始时间" };
+      const name = String(extra.name != null ? extra.name : plan.name || "").trim();
+      if (!name) return { ok: false, reason: "请填写任务名称" };
       const typeMap = { 生产操作部: "生产作业", 设备技术部: "设备维保", 安全监督部: "安全环保", 市场开发部: "市场商务" };
       const st = resolvePlanStatus(plan);
       const taskStatus = ["未开始", "进行中", "已完成", "已关闭", "延期"].indexOf(st) >= 0 ? st : "进行中";
+      const owner = userById(ownerId);
       const item = this.addAssignTask({
-        name: plan.name,
-        annualId: plan.id,
+        name: name,
+        annualId: extra.annualId || plan.id,
         taskKind: "计划",
-        ownerId: plan.ownerId,
-        parentId: null,
-        taskType: typeMap[plan.dept] || "其他",
-        priority: plan.priority || "P1",
-        remark: plan.progress || "",
-        startDate: plan.startDate,
-        endDate: plan.endDate,
-        source: actor.id === plan.ownerId ? "自建" : "下达",
+        ownerId: ownerId,
+        parentId: extra.parentId || null,
+        taskType: extra.taskType || typeMap[plan.dept] || "其他",
+        priority: extra.priority || plan.priority || "P1",
+        remark: extra.remark != null ? extra.remark : plan.progress || "",
+        attachments: extra.attachments || [],
+        startDate: startDate,
+        endDate: endDate,
+        source: actor.id === ownerId ? "自建" : "下达",
         creatorId: actor.id,
         creatorDept: actor.dept || "",
         week: "2026-W34",
-        dept: plan.dept,
+        dept: (owner && owner.dept) || plan.dept,
       });
       if (!item) return { ok: false, reason: "任务创建失败" };
       taskItems = taskItems.map((t) =>
