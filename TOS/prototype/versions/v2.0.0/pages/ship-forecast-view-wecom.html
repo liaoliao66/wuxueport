@@ -6,8 +6,9 @@
   <title>预报详情 · 企微H5 · v2.0.0</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
-  <script src="../assets/ship-forecast-demo.js"></script>
-  <script src="../assets/ship-dispatch-demo.js"></script>
+  <script src="../assets/port-demo.js?v=20261230t"></script>
+  <script src="../assets/ship-forecast-demo.js?v=20261230t"></script>
+  <script src="../assets/ship-dispatch-demo.js?v=20261230r"></script>
   <style>
     :root { --brand: #0f766e; }
     body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif; line-height: 1.6; font-size: 14px; -webkit-tap-highlight-color: transparent; }
@@ -50,16 +51,14 @@
       <div class="phone-scroll px-4 py-3">
         <div id="missBox" class="hidden py-16 text-center text-slate-400">预报单不存在</div>
         <div id="detailBox">
-          <div class="text-[12px] text-slate-400 mb-2">只读查看 · 确报后进入调度未入港</div>
           <div class="text-[12px] text-slate-400 mb-2">船舶与合同</div>
           <div class="cell-bar" id="shipCells"></div>
           <div class="text-[12px] text-slate-400 mt-3 mb-2">港口与航次</div>
           <div class="cell-bar" id="portCells"></div>
           <div class="text-[12px] text-slate-400 mt-3 mb-2">单据信息</div>
           <div class="cell-bar" id="contactCells"></div>
-          <div class="text-[12px] text-slate-400 mt-3 mb-2">货物明细</div>
-          <div class="cell-bar mb-2" id="cargoHeadCells"></div>
-          <div id="lineCells" class="space-y-2"></div>
+          <div class="text-[12px] text-slate-400 mt-3 mb-2">货物信息</div>
+          <div class="cell-bar" id="cargoHeadCells"></div>
         </div>
       </div>
       <div class="bottom-bar hidden" id="actionBar"></div>
@@ -125,20 +124,15 @@
         cell('起运港（装货港口）', r.originPort) +
         cell('到达港', r.destPort);
       document.getElementById('contactCells').innerHTML =
-        cell('创建时间', D.fmtTime(r.createdAt)) +
-        cell('更新时间', D.fmtTime(r.updatedAt));
+        cell('委托单号', r.forecastNo) +
+        cell('创建时间', D.fmtTime(r.createdAt));
+      var line = (r.lines && r.lines.length) ? r.lines[0] : {};
       document.getElementById('cargoHeadCells').innerHTML =
         cell('船舶装卸', r.loadType) +
-        cell('吨位合计', Number(D.tonnageTotal(r)).toFixed(2) + ' 吨');
-      document.getElementById('lineCells').innerHTML = (r.lines || []).map(function (line, i) {
-        return '<div class="cell-bar">' +
-          cell('明细', '第' + (i + 1) + '行') +
-          cell('作业过程', line.process) +
-          cell('货类', line.cargoClass) +
-          cell('货种', line.cargoName) +
-          cell('吨数', line.tonnage != null && line.tonnage !== '' ? Number(line.tonnage).toFixed(2) + ' 吨' : '—') +
-          '</div>';
-      }).join('') || '<div class="text-[13px] text-slate-400">暂无明细</div>';
+        cell('作业过程', line.process) +
+        cell('货类', line.cargoClass) +
+        cell('货种', line.cargoName) +
+        cell('吨数', line.tonnage != null && line.tonnage !== '' ? Number(line.tonnage).toFixed(2) + ' 吨' : '—');
       var bar = document.getElementById('actionBar');
       if (r.status === 'forecast') {
         bar.classList.remove('hidden');
@@ -150,7 +144,7 @@
         bar.classList.remove('hidden');
         bar.innerHTML =
           '<button type="button" class="btn border border-slate-200 bg-white flex-1 py-3 text-[15px] text-rose-600" onclick="askVoid()">作废</button>' +
-          '<button type="button" class="btn btn-brand flex-1 py-3 text-[15px]" onclick="goEdit()">编辑</button>';
+          (D.canEditPlanQty(r) ? '<button type="button" class="btn btn-brand flex-1 py-3 text-[15px]" onclick="goEdit()">编辑</button>' : '');
       } else {
         bar.classList.add('hidden');
         bar.innerHTML = '';

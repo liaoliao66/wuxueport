@@ -6,8 +6,9 @@
   <title>船舶调度 · v2.0.0</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
-  <script src="../assets/ship-forecast-demo.js"></script>
-  <script src="../assets/ship-dispatch-demo.js"></script>
+  <script src="../assets/ship-forecast-demo.js?v=20261230m"></script>
+  <script src="../assets/ship-dispatch-demo.js?v=20261230m"></script>
+  <script src="../assets/work-stat-sheet-store.js?v=20261230m"></script>
   <style>
     :root { --brand: #0f766e; --brand-hover: #0d9488; }
     body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif; line-height: 1.6; }
@@ -39,10 +40,12 @@
     .badge-off { background: #e2e8f0; color: #64748b; }
     .tab-btn { border-radius: 999px; padding: 6px 14px; font-size: 13px; border: 1px solid #e2e8f0; background: #fff; color: #64748b; }
     .tab-btn.active { background: #0f766e; border-color: #0f766e; color: #fff; }
+    .tab-count { margin-left: 4px; font-variant-numeric: tabular-nums; }
     .toast { position: fixed; top: 24px; right: 24px; z-index: 90; min-width: 240px; border-radius: 16px; box-shadow: 0 12px 40px rgba(0,0,0,0.12); }
     .fade-in { animation: fadeIn .2s ease; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
     .modal-mask { position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 80; display: none; align-items: center; justify-content: center; padding: 24px 16px; overflow: auto; }
+    .confirm-mask { z-index: 95; }
     .modal-mask.open { display: flex; }
     .req { color: #f43f5e; }
     input, select, textarea { font-size: 14px; }
@@ -64,10 +67,46 @@
     .act-foot .btn { border-radius: 8px; min-width: 76px; }
     .sec-title { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #0f172a; margin: 0 0 16px; }
     .sec-title::before { content: ''; width: 3px; height: 14px; border-radius: 2px; background: #0f766e; }
-    .ship-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 32px; margin-bottom: 26px; }
-    .ship-item { display: grid; grid-template-columns: 72px 1fr; gap: 8px; font-size: 13px; line-height: 1.7; }
+    .ship-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 32px; margin-bottom: 14px; }
+    .ship-item { display: grid; grid-template-columns: 96px 1fr; gap: 8px; font-size: 13px; line-height: 1.7; }
     .ship-item .k { color: #64748b; white-space: nowrap; }
     .ship-item .v { color: #0f172a; }
+    .ship-cargo { margin-bottom: 26px; }
+    .equip-block { border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; background: #f8fafc; }
+    .equip-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .equip-title { font-size: 13px; font-weight: 600; color: #0f172a; }
+    .equip-row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 1.1fr) 52px; gap: 8px; margin-bottom: 8px; align-items: center; }
+    .equip-row.conv { grid-template-columns: minmax(0, 1fr) 52px; }
+    .equip-row:last-child { margin-bottom: 0; }
+    .equip-check { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 10px; align-items: center; padding: 8px 10px; margin-bottom: 8px; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; }
+    .equip-check:last-child { margin-bottom: 0; }
+    .equip-check.belt { grid-template-columns: 1fr; }
+    .equip-check:has(.load-use:checked), .equip-check:has(.belt-use:checked) { border-color: #99f6e4; background: #f0fdfa; }
+    .equip-check-main { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #0f172a; cursor: pointer; }
+    .equip-check.is-off .driver-multi { pointer-events: none; }
+    .equip-check.is-off .driver-trigger { background: #f8fafc; color: #94a3b8; cursor: not-allowed; }
+    .ui-check { position: relative; width: 16px; height: 16px; flex-shrink: 0; }
+    .ui-check input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+    .ui-check span { display: block; position: relative; width: 16px; height: 16px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; }
+    .ui-check input:checked + span { background: #0f766e; border-color: #0f766e; }
+    .ui-check input:checked + span::after { content: ''; position: absolute; left: 5px; top: 1px; width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+    .ui-check input:focus-visible + span { box-shadow: 0 0 0 3px rgba(15,118,110,0.12); }
+    .btn-text { border: 0; background: transparent; color: #0f766e; font-size: 13px; cursor: pointer; padding: 0; }
+    .btn-text.danger { color: #e11d48; }
+    .echo-table { margin-top: 4px; }
+    .driver-multi { position: relative; min-width: 0; }
+    .driver-trigger { appearance: none; -webkit-appearance: none; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; padding-right: 28px; color: #0f172a; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E") right 8px center / 14px no-repeat; }
+    .driver-trigger.is-placeholder { color: #94a3b8; }
+    .driver-multi.open .driver-trigger { border-color: #0f766e; box-shadow: 0 0 0 3px rgba(15,118,110,0.12); }
+    .driver-panel { display: none; position: absolute; left: 0; right: 0; top: 40px; z-index: 20; max-height: 228px; overflow: hidden; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 8px 20px rgba(15,23,42,0.12); padding: 8px; }
+    .driver-multi.open .driver-panel { display: flex; flex-direction: column; }
+    .driver-search { width: 100%; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 10px; height: 34px; font-size: 13px; margin-bottom: 6px; background: #fff; }
+    .driver-search:focus { outline: none; border-color: #0f766e; box-shadow: 0 0 0 3px rgba(15,118,110,0.12); }
+    .driver-list { overflow: auto; max-height: 168px; }
+    .driver-empty { display: none; padding: 10px 8px; font-size: 12px; color: #94a3b8; text-align: center; }
+    .driver-opt { display: flex; align-items: center; gap: 8px; padding: 7px 8px; font-size: 13px; color: #334155; cursor: pointer; border-radius: 6px; }
+    .driver-opt:hover { background: #f8fafc; }
+    .driver-opt:has(input:checked) { background: #f0fdfa; color: #0f766e; }
     .step { display: grid; grid-template-columns: 28px 1fr; gap: 12px; position: relative; padding-bottom: 22px; }
     .step:last-child { padding-bottom: 0; }
     .step-rail { display: flex; flex-direction: column; align-items: center; }
@@ -80,6 +119,7 @@
     .step-first, .step-rest { min-width: 0; }
     .step-rest { padding-left: 56px; margin-top: 12px; display: flex; flex-direction: column; gap: 12px; }
     .pair-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 28px; }
+    .triple-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 20px; }
     .field { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .field.full { grid-column: 1 / -1; align-items: flex-start; width: 100%; }
     .field.full > *:last-child { flex: 1; min-width: 0; }
@@ -87,11 +127,16 @@
     .field .form-ctrl { flex: 1; min-width: 0; }
     .done-text { font-size: 13px; color: #334155; line-height: 34px; min-width: 0; }
     .done-text .k { color: #64748b; margin-right: 6px; }
+    .done-text.equip-inline-row { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 4px 0; }
+    .equip-inline { display: inline-flex; flex-wrap: wrap; align-items: center; row-gap: 4px; min-width: 0; }
+    .equip-inline-item { white-space: nowrap; }
+    .equip-inline-sep { color: #94a3b8; padding: 0 20px; flex-shrink: 0; }
     .form-ctrl { width: 100%; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 10px; background: #fff; height: 34px; }
     .form-ctrl:focus { outline: none; border-color: #0f766e; box-shadow: 0 0 0 3px rgba(15,118,110,0.12); }
+    .echo-val { flex: 1; min-width: 0; line-height: 34px; color: #0f172a; font-size: 13px; }
     .hint { font-size: 13px; color: #64748b; }
     @media (max-width: 800px) {
-      .ship-grid, .pair-row, .step-line { grid-template-columns: 1fr; }
+      .ship-grid, .pair-row, .triple-row, .step-line { grid-template-columns: 1fr; }
       .step-name { line-height: 1.4; }
       .step-rest { padding-left: 0; }
     }
@@ -112,6 +157,19 @@
         <a href="ship-dispatch-pc.html" class="mt-1 flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm bg-slate-700 text-white">
           <i class="fa-solid fa-ship w-5 text-center text-xs"></i><span>船舶调度</span>
         </a>
+        <a href="work-stat-edit-pc.html" class="mt-1 flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-slate-700 hover:text-white">
+          <i class="fa-solid fa-table w-5 text-center text-xs"></i><span>工班作业</span>
+        </a>
+        <a href="work-stat-records-pc.html" class="mt-1 flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-slate-700 hover:text-white">
+          <i class="fa-solid fa-clipboard-check w-5 text-center text-xs"></i><span>司机作业记录</span>
+        </a>
+        <a href="ship-work-record-pc.html" class="mt-1 flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-slate-700 hover:text-white">
+          <i class="fa-solid fa-clipboard-list w-5 text-center text-xs"></i><span>船舶作业记录</span>
+        </a>
+        <div class="px-4 pt-4 pb-1 text-xs tracking-wide text-slate-500">主数据</div>
+        <a href="port-mgmt-pc.html" class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-slate-700 hover:text-white">
+          <i class="fa-solid fa-anchor w-5 text-center text-xs"></i><span>港口管理</span>
+        </a>
       </nav>
       <div class="p-4 text-xs text-slate-500 border-t border-slate-700"><a href="../index.html" class="hover:text-slate-300">返回版本入口</a></div>
     </aside>
@@ -119,20 +177,19 @@
       <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8">
         <div>
           <h1 class="text-lg font-semibold page-title">船舶调度</h1>
-          <p class="text-xs text-slate-500 page-sub">确报自动进入未入港 · 靠泊 → 开工 → 完工 → 离泊 · 本版不做停工</p>
         </div>
       </header>
       <main class="flex-1 p-6 overflow-auto">
         <div class="max-w-7xl mx-auto space-y-4">
           <div class="card p-5 space-y-4">
             <div class="tab-bar" id="tabs">
-              <button type="button" class="tab-btn active" data-tab="pending" onclick="switchTab('pending')">未入港</button>
-              <button type="button" class="tab-btn" data-tab="berthed" onclick="switchTab('berthed')">靠泊</button>
-              <button type="button" class="tab-btn" data-tab="working" onclick="switchTab('working')">开工</button>
-              <button type="button" class="tab-btn" data-tab="finished" onclick="switchTab('finished')">完工</button>
-              <button type="button" class="tab-btn" data-tab="departed" onclick="switchTab('departed')">离泊</button>
+              <button type="button" class="tab-btn active" data-tab="all" onclick="switchTab('all')">全部</button>
+              <button type="button" class="tab-btn" data-tab="pending" onclick="switchTab('pending')">未入港<span class="tab-count" data-count="pending">0</span></button>
+              <button type="button" class="tab-btn" data-tab="berthed" onclick="switchTab('berthed')">靠泊<span class="tab-count" data-count="berthed">0</span></button>
+              <button type="button" class="tab-btn" data-tab="working" onclick="switchTab('working')">开工<span class="tab-count" data-count="working">0</span></button>
+              <button type="button" class="tab-btn" data-tab="finished" onclick="switchTab('finished')">完工<span class="tab-count" data-count="finished">0</span></button>
+              <button type="button" class="tab-btn" data-tab="departed" onclick="switchTab('departed')">离泊<span class="tab-count" data-count="departed">0</span></button>
               <button type="button" class="tab-btn" data-tab="void" onclick="switchTab('void')">已作废</button>
-              <button type="button" class="tab-btn" data-tab="all" onclick="switchTab('all')">全部</button>
             </div>
             <div class="filter-bar">
               <input id="qShip" class="filter-input" placeholder="船名" />
@@ -189,6 +246,17 @@
     </div>
   </div>
 
+  <div id="startConfirmMask" class="modal-mask confirm-mask" onclick="closeStartConfirm(event)">
+    <div class="card fade-in w-full max-w-md p-6 my-auto" onclick="event.stopPropagation()">
+      <h2 class="text-lg font-semibold mb-2">确认开工</h2>
+      <p class="text-sm text-slate-600 mb-4">确认后将进入开工。开工时间、作业泊位、装卸设备、司机、皮带机、操作部门/人员不可修改。</p>
+      <div class="flex justify-end gap-2">
+        <button type="button" class="btn border border-slate-200 bg-white px-4 py-2 text-sm" onclick="closeStartConfirm()">取消</button>
+        <button type="button" class="btn btn-brand px-4 py-2 text-sm" onclick="confirmStart()">确认开工</button>
+      </div>
+    </div>
+  </div>
+
   <div id="viewMask" class="modal-mask" onclick="closeView(event)">
     <div class="act-panel fade-in my-auto" onclick="event.stopPropagation()">
       <div class="act-head">
@@ -204,11 +272,12 @@
 
   <script>
     var D = ShipDispatchDemo;
-    var tab = 'pending';
+    var tab = 'all';
     var page = 1;
     var pageSize = 10;
     var actType = '';
     var actId = '';
+    var pendingStartPayload = null;
 
     function esc(s) {
       return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
@@ -239,23 +308,46 @@
     function resetQuery() {
       document.getElementById('qShip').value = '';
       document.getElementById('qCustomer').value = '';
-      page = 1;
-      render();
+      switchTab('all');
+    }
+    function forecastConfirmed(r) {
+      var f = window.ShipForecastDemo && r && r.forecastId ? ShipForecastDemo.get(r.forecastId) : null;
+      return !!(f && f.status === 'confirmed');
     }
     function opsHtml(r) {
       var html = '<button type="button" class="text-teal-700 hover:underline" onclick="openView(\'' + r.id + '\')">查看</button>';
-      if (r.status === 'pending') html += '<button type="button" class="text-teal-700 hover:underline ml-3" onclick="openAct(\'berth\',\'' + r.id + '\')">靠泊</button>';
+      if (r.status === 'pending' && forecastConfirmed(r)) html += '<button type="button" class="text-teal-700 hover:underline ml-3" onclick="openAct(\'berth\',\'' + r.id + '\')">靠泊</button>';
       if (r.status === 'berthed') html += '<button type="button" class="text-teal-700 hover:underline ml-3" onclick="openAct(\'start\',\'' + r.id + '\')">开工</button>';
       if (r.status === 'working') html += '<button type="button" class="text-teal-700 hover:underline ml-3" onclick="openAct(\'finish\',\'' + r.id + '\')">完工</button>';
       if (r.status === 'finished') html += '<button type="button" class="text-teal-700 hover:underline ml-3" onclick="openAct(\'unberth\',\'' + r.id + '\')">离泊</button>';
       if (r.status !== 'departed' && r.status !== 'void') html += '<button type="button" class="text-rose-600 hover:underline ml-3" onclick="openAct(\'void\',\'' + r.id + '\')">作废</button>';
       return html;
     }
-    function render() {
-      var rows = D.list({
-        status: tab === 'all' ? '' : tab,
+    function queryBase() {
+      return {
         shipName: (document.getElementById('qShip').value || '').trim(),
         customer: (document.getElementById('qCustomer').value || '').trim()
+      };
+    }
+    function refreshTabCounts() {
+      var base = queryBase();
+      ['pending', 'berthed', 'working', 'finished', 'departed'].forEach(function (status) {
+        var el = document.querySelector('#tabs .tab-count[data-count="' + status + '"]');
+        if (!el) return;
+        el.textContent = String(D.list({
+          status: status,
+          shipName: base.shipName,
+          customer: base.customer
+        }).length);
+      });
+    }
+    function render() {
+      refreshTabCounts();
+      var base = queryBase();
+      var rows = D.list({
+        status: tab === 'all' ? '' : tab,
+        shipName: base.shipName,
+        customer: base.customer
       });
       var total = rows.length;
       var pages = Math.max(1, Math.ceil(total / pageSize));
@@ -303,26 +395,130 @@
         return '<option' + (b.name === keep ? ' selected' : '') + '>' + b.name + '</option>';
       }).join('');
     }
-    function deviceOptions(berth, keep) {
-      var list = D.devicesOf(berth);
-      if (!berth) return '<option value="">请先选择泊位</option>';
-      return '<option value="">请选择</option>' + list.map(function (n) {
-        return '<option' + (n === keep ? ' selected' : '') + '>' + n + '</option>';
-      }).join('');
+    var startBerthHint = '';
+    function currentStartBerth() {
+      var el = document.getElementById('aBerth');
+      return el ? el.value : startBerthHint;
     }
-    function cargoText(s) {
-      var names = [];
-      (s.lines || []).forEach(function (line) {
-        if (line.cargoName && names.indexOf(line.cargoName) < 0) names.push(line.cargoName);
+    function driversOfRow(row) {
+      if (!row) return [];
+      if (Array.isArray(row.drivers)) return row.drivers.filter(Boolean);
+      if (row.driver) return [row.driver];
+      return [];
+    }
+    function driverEcho(row) {
+      var list = driversOfRow(row);
+      return list.length ? list.join('、') : '—';
+    }
+    function uiCheckHtml(cls, extra) {
+      return '<span class="ui-check"><input type="checkbox" class="' + cls + '"' + (extra || '') + ' /><span></span></span>';
+    }
+    function driverMultiHtml(selected) {
+      selected = selected || [];
+      var label = selected.length ? selected.join('、') : '请选择司机';
+      var checks = D.drivers().map(function (n) {
+        return '<label class="driver-opt">' + uiCheckHtml('load-driver', ' value="' + esc(n) + '"' +
+          (selected.indexOf(n) >= 0 ? ' checked' : '') + ' onchange="refreshDriverLabel(this)"') + esc(n) + '</label>';
+      }).join('');
+      return '<div class="driver-multi">' +
+        '<button type="button" class="form-ctrl driver-trigger' + (selected.length ? '' : ' is-placeholder') + '" onclick="toggleDriverPanel(event, this)">' + esc(label) + '</button>' +
+        '<div class="driver-panel" onclick="event.stopPropagation()">' +
+        '<input type="text" class="driver-search" placeholder="搜索司机姓名" oninput="filterDriverList(this)" />' +
+        '<div class="driver-list">' + checks + '</div>' +
+        '<div class="driver-empty">无匹配司机</div></div></div>';
+    }
+    function selectedLoadMap(rows) {
+      var map = {};
+      (rows || []).forEach(function (row) {
+        if (row && row.device) map[row.device] = row;
       });
-      return names.length ? names.join('、') : '—';
+      return map;
+    }
+    function selectedBeltMap(rows) {
+      var map = {};
+      (rows || []).forEach(function (row) {
+        var name = typeof row === 'string' ? row : ((row && row.device) || '');
+        if (name) map[name] = true;
+      });
+      return map;
+    }
+    function firstCargo(lines) {
+      return (lines && lines.length) ? lines[0] : {};
     }
     function shipInfoHtml(s) {
-      return '<div class="sec-title">船舶信息</div><div class="ship-grid">' +
+      var line = firstCargo(s.lines);
+      var ton = line.tonnage != null && line.tonnage !== '' ? Number(line.tonnage).toFixed(2) + ' 吨' : '—';
+      return '<div class="sec-title">船舶信息</div><div class="ship-grid ship-cargo">' +
         '<div class="ship-item"><span class="k">船名：</span><span class="v">' + esc(s.shipName || '—') + '</span></div>' +
         '<div class="ship-item"><span class="k">客户：</span><span class="v">' + esc(s.customer || '—') + '</span></div>' +
         '<div class="ship-item"><span class="k">装卸：</span><span class="v">' + esc(s.loadType || '—') + '</span></div>' +
-        '<div class="ship-item"><span class="k">货种：</span><span class="v">' + esc(cargoText(s)) + '</span></div>' +
+        '<div class="ship-item"><span class="k">货类：</span><span class="v">' + esc(line.cargoClass || '—') + '</span></div>' +
+        '<div class="ship-item"><span class="k">货种：</span><span class="v">' + esc(line.cargoName || '—') + '</span></div>' +
+        '<div class="ship-item"><span class="k">计划作业量：</span><span class="v">' + esc(ton) + '</span></div>' +
+        '</div>';
+    }
+    function loadEquipEcho(list) {
+      var rows = list || [];
+      if (!rows.length) return '<div class="done-text"><span class="k">作业装卸设备：</span>未选择</div>';
+      return rows.map(function (row) {
+        return pairRow(doneText('作业装卸设备', row.device || '—'), doneText('司机', driverEcho(row)));
+      }).join('');
+    }
+    function loadEquipEchoInline(list) {
+      var rows = list || [];
+      if (!rows.length) return doneText('作业设备/司机', '未选择');
+      var html = rows.map(function (row, i) {
+        var item = '<span class="equip-inline-item">' + esc((row.device || '—') + '/' + driverEcho(row)) + '</span>';
+        return i ? '<span class="equip-inline-sep">|</span>' + item : item;
+      }).join('');
+      return '<div class="done-text equip-inline-row"><span class="k">作业设备/司机：</span><span class="equip-inline">' + html + '</span></div>';
+    }
+    function conveyorEcho(list) {
+      return (list || []).map(function (row) {
+        var name = typeof row === 'string' ? row : (row.device || '');
+        return doneText('皮带机', name || '—');
+      }).join('');
+    }
+    function beltEchoBlock(list) {
+      var html = conveyorEcho(list);
+      if (!html) return '';
+      return '<div>' + html + '</div>';
+    }
+    function loadEquipListHtml(berth, selectedRows) {
+      if (!berth) return '<p class="hint">请先选择作业泊位</p>';
+      var devices = D.loadDevicesOf(berth, '');
+      if (!devices.length) return '<p class="hint">当前泊位未绑定装卸设备</p>';
+      var selected = selectedLoadMap(selectedRows);
+      return devices.map(function (d) {
+        var row = selected[d.name];
+        var checked = !!row;
+        return '<div class="equip-check load-row' + (checked ? '' : ' is-off') + '" data-device="' + esc(d.name) + '">' +
+          '<label class="equip-check-main">' + uiCheckHtml('load-use', (checked ? ' checked' : '') + ' onchange="onLoadUseChange(this)"') + esc(d.name) + '</label>' +
+          driverMultiHtml(checked ? driversOfRow(row) : []) +
+          '</div>';
+      }).join('');
+    }
+    function beltListHtml(berth, selectedRows) {
+      if (!berth) return '<p class="hint">请先选择作业泊位</p>';
+      var list = D.conveyorsOf(berth);
+      if (!list.length) return '<p class="hint">当前泊位未绑定皮带机</p>';
+      var selected = selectedBeltMap(selectedRows);
+      return list.map(function (name) {
+        return '<div class="equip-check belt conv-row" data-device="' + esc(name) + '">' +
+          '<label class="equip-check-main">' + uiCheckHtml('belt-use', selected[name] ? ' checked' : '') + esc(name) + '</label>' +
+          '</div>';
+      }).join('');
+    }
+    function loadEquipFormHtml() {
+      return '<div class="equip-block">' +
+        '<div class="equip-head"><div class="equip-title">作业装卸设备</div></div>' +
+        '<div id="loadEquipBox">' + loadEquipListHtml(currentStartBerth(), []) + '</div>' +
+        '</div>';
+    }
+    function conveyorFormHtml() {
+      return '<div class="equip-block">' +
+        '<div class="equip-head"><div class="equip-title">皮带机</div></div>' +
+        '<div id="convEquipBox">' + beltListHtml(currentStartBerth(), []) + '</div>' +
         '</div>';
     }
     function field(label, html, req, full) {
@@ -342,6 +538,16 @@
     }
     function remarkItem() {
       return field('备注', '<input id="aRemark" class="form-ctrl" placeholder="请输入备注" />', false, true);
+    }
+    function echoField(label, value) {
+      return '<div class="field"><label>' + label + '：</label><span class="echo-val">' + esc(value) + '</span></div>';
+    }
+    function planQtyText(s) {
+      return Number((s && s.planTonnage) || 0).toFixed(2) + ' 吨';
+    }
+    function driverQtyText(r) {
+      var sum = D.driverQtySum(r);
+      return sum == null ? '—' : Number(sum).toFixed(2) + ' 吨';
     }
     function linesTable(lines) {
       var rows = (lines || []).map(function (line, i) {
@@ -363,32 +569,39 @@
       var n = r.berth || {};
       return {
         first: pairRow(doneText('靠泊时间', D.fmtTime(n.time)), doneText('作业泊位', n.berthNo || '—')),
-        rest: doneRest(n)
+        rest: '<div class="done-text"><span class="k">备注：</span>' + esc(n.remark || '—') + '</div>' +
+          '<div class="done-text"><span class="k">操作人：</span>' + esc((n.dept || '—') + ' / ' + (n.user || '—')) + '</div>'
       };
     }
-    function doneStart(r, withLines) {
+    function doneStart(r, compact) {
       var n = r.start || {};
       return {
         first: pairRow(doneText('开工时间', D.fmtTime(n.time)), doneText('作业泊位', n.berthNo || '—')),
-        rest: pairRow(doneText('起驳机械', n.craneUp || '—'), doneText('落驳机械', n.craneDown || '—')) +
-          pairRow(doneText('岸电', n.shorePower ? '是' : '否'), doneText('操作人', (n.dept || '—') + ' / ' + (n.user || '—'))) +
-          '<div class="done-text"><span class="k">备注：</span>' + esc(n.remark || '—') + '</div>' +
-          (withLines ? '<div>' + linesTable((r.snapshot || {}).lines) + '</div>' : '')
+        rest: (compact ? loadEquipEchoInline(n.loadDevices) : loadEquipEcho(n.loadDevices)) +
+          beltEchoBlock(n.conveyors) +
+          doneText('操作人', (n.dept || '—') + ' / ' + (n.user || '—'))
       };
     }
     function doneFinish(r) {
       var n = r.finish || {};
+      var s = r.snapshot || {};
       return {
-        first: pairRow(doneText('完工时间', D.fmtTime(n.time)), doneText('产量', n.qty != null && n.qty !== '' ? Number(n.qty).toFixed(2) + ' 吨' : '—')),
-        rest: pairRow(doneText('作业人数', n.workers === '' || n.workers == null ? '—' : n.workers), doneText('操作人', (n.dept || '—') + ' / ' + (n.user || '—'))) +
-          '<div class="done-text"><span class="k">备注：</span>' + esc(n.remark || '—') + '</div>'
+        first: pairRow(doneText('完工时间', D.fmtTime(n.time)), doneText('作业人数', n.workers === '' || n.workers == null ? '—' : n.workers)),
+        rest: '<div class="triple-row">' +
+          doneText('产量', n.qty != null && n.qty !== '' ? Number(n.qty).toFixed(2) + ' 吨' : '—') +
+          doneText('计划作业量', planQtyText(s)) +
+          doneText('司机作业量', driverQtyText(r)) +
+          '</div>' +
+          '<div class="done-text"><span class="k">备注：</span>' + esc(n.remark || '—') + '</div>' +
+          doneText('操作人', (n.dept || '—') + ' / ' + (n.user || '—'))
       };
     }
     function doneUnberth(r) {
       var n = r.unberth || {};
       return {
-        first: pairRow(doneText('离泊时间', D.fmtTime(n.time)), doneText('操作人', (n.dept || '—') + ' / ' + (n.user || '—'))),
-        rest: '<div class="done-text"><span class="k">备注：</span>' + esc(n.remark || '—') + '</div>'
+        first: doneText('离泊时间', D.fmtTime(n.time)),
+        rest: '<div class="done-text"><span class="k">备注：</span>' + esc(n.remark || '—') + '</div>' +
+          '<div class="done-text"><span class="k">操作人：</span>' + esc((n.dept || '—') + ' / ' + (n.user || '—')) + '</div>'
       };
     }
     function berthForm(now) {
@@ -397,40 +610,39 @@
           field('靠泊时间', '<input id="aTime" type="datetime-local" class="form-ctrl" value="' + now + '" />', true),
           field('作业泊位', '<select id="aBerth" class="form-ctrl">' + berthOptions('') + '</select>', true)
         ),
-        rest: operatorRow() + remarkItem()
+        rest: remarkItem() + operatorRow()
       };
     }
     function startForm(r, now) {
       var berth0 = (r.berth && r.berth.berthNo) || '';
+      startBerthHint = berth0;
       return {
         first: pairRow(
           field('开工时间', '<input id="aTime" type="datetime-local" class="form-ctrl" value="' + now + '" />', true),
           field('作业泊位', '<select id="aBerth" class="form-ctrl" onchange="syncStartDevices()">' + berthOptions(berth0) + '</select>', true)
         ),
-        rest: pairRow(
-          field('起驳机械', '<select id="aCraneUp" class="form-ctrl">' + deviceOptions(berth0, '') + '</select>'),
-          field('落驳机械', '<select id="aCraneDown" class="form-ctrl">' + deviceOptions(berth0, '') + '</select>')
-        ) + operatorRow() +
-          field('岸电', '<label class="inline-flex items-center gap-2 text-sm"><input id="aShore" type="checkbox" />是否接岸电</label>', false, true) +
-          field('货物明细', '<div>' + linesTable((r.snapshot || {}).lines) + '</div>', false, true) +
-          remarkItem()
+        rest: loadEquipFormHtml() + conveyorFormHtml() + operatorRow()
       };
     }
-    function finishForm(s, now) {
+    function finishForm(r, now) {
+      var s = r.snapshot || {};
       return {
         first: pairRow(
           field('完工时间', '<input id="aTime" type="datetime-local" class="form-ctrl" value="' + now + '" />', true),
-          field('产量（吨）', '<input id="aQty" type="number" min="0.01" step="0.01" class="form-ctrl" />', true)
+          field('作业人数', '<input id="aWorkers" type="number" min="0" class="form-ctrl" placeholder="非必填" />')
         ),
-        rest: '<p class="hint">计划吨位参考：' + Number(s.planTonnage || 0).toFixed(2) + ' 吨，完工产量须单独填写。</p>' +
-          pairRow(field('作业人数', '<input id="aWorkers" type="number" min="0" class="form-ctrl" placeholder="非必填" />'), '<div></div>') +
-          operatorRow() + remarkItem()
+        rest: '<div class="triple-row">' +
+          field('产量（吨）', '<input id="aQty" type="number" min="0.01" step="0.01" class="form-ctrl" />', true) +
+          echoField('计划作业量', planQtyText(s)) +
+          echoField('司机作业量', driverQtyText(r)) +
+          '</div>' +
+          remarkItem() + operatorRow()
       };
     }
     function unberthForm(now) {
       return {
         first: field('离泊时间', '<input id="aTime" type="datetime-local" class="form-ctrl" value="' + now + '" />', true),
-        rest: operatorRow() + remarkItem()
+        rest: remarkItem() + operatorRow()
       };
     }
     function addStep(n, name, block) {
@@ -443,8 +655,8 @@
       else if (r.berth && r.berth.time) html += addStep(1, '靠泊', doneBerth(r));
       else html += stepWrap(1, '靠泊', '<span class="hint">未开始</span>');
       if (type === 'start') html += addStep(2, '开工', startForm(r, now));
-      else if (type !== 'berth' && r.start && r.start.time) html += addStep(2, '开工', doneStart(r, false));
-      if (type === 'finish') html += addStep(3, '完工', finishForm(s, now));
+      else if (type !== 'berth' && r.start && r.start.time) html += addStep(2, '开工', doneStart(r, type === 'finish'));
+      if (type === 'finish') html += addStep(3, '完工', finishForm(r, now));
       else if ((type === 'unberth' || type === 'view' || type === 'void') && r.finish && r.finish.time) html += addStep(3, '完工', doneFinish(r));
       if (type === 'unberth') html += addStep(4, '离泊', unberthForm(now));
       else if ((type === 'view' || type === 'void') && r.unberth && r.unberth.time) html += addStep(4, '离泊', doneUnberth(r));
@@ -453,7 +665,7 @@
         if (r.start && r.start.time) voidNo = 3;
         if (r.finish && r.finish.time) voidNo = 4;
         if (r.unberth && r.unberth.time) voidNo = 5;
-        html += stepWrap(voidNo, '作废', '<span class="hint">作废后不可继续作业流转。</span>', operatorRow() + remarkItem());
+        html += stepWrap(voidNo, '作废', '', operatorRow() + remarkItem());
       }
       return html;
     }
@@ -462,15 +674,94 @@
       actId = id;
       var r = D.get(id);
       if (!r) return;
+      if (type === 'berth' && !forecastConfirmed(r)) { showToast('船舶未确报，不能靠泊', 'err'); return; }
       var s = r.snapshot || {};
       document.getElementById('actOk').textContent = type === 'void' ? '确认作废' : '确定';
       document.getElementById('actBody').innerHTML = shipInfoHtml(s) + '<div class="sec-title">调度信息</div>' + dispatchSteps(r, type, D.nowStamp());
       document.getElementById('actMask').classList.add('open');
     }
+    function collectLoadRows() {
+      return Array.prototype.map.call(document.querySelectorAll('#loadEquipBox .load-row'), function (row) {
+        var used = row.querySelector('.load-use');
+        if (!used || !used.checked) return null;
+        return {
+          device: row.getAttribute('data-device') || '',
+          drivers: Array.prototype.map.call(row.querySelectorAll('.load-driver:checked'), function (el) { return el.value; })
+        };
+      }).filter(Boolean);
+    }
+    function collectConvRows() {
+      return Array.prototype.map.call(document.querySelectorAll('#convEquipBox .conv-row'), function (row) {
+        var used = row.querySelector('.belt-use');
+        if (!used || !used.checked) return null;
+        return { device: row.getAttribute('data-device') || '' };
+      }).filter(Boolean);
+    }
+    function renderLoadRows(rows) {
+      var box = document.getElementById('loadEquipBox');
+      if (!box) return;
+      box.innerHTML = loadEquipListHtml(currentStartBerth(), rows || []);
+    }
+    function renderConvRows(rows) {
+      var box = document.getElementById('convEquipBox');
+      if (!box) return;
+      box.innerHTML = beltListHtml(currentStartBerth(), rows || []);
+    }
+    function onLoadUseChange(input) {
+      var row = input.closest('.load-row');
+      if (!row) return;
+      if (input.checked) row.classList.remove('is-off');
+      else {
+        row.classList.add('is-off');
+        Array.prototype.forEach.call(row.querySelectorAll('.load-driver'), function (el) { el.checked = false; });
+        var trigger = row.querySelector('.driver-trigger');
+        if (trigger) {
+          trigger.textContent = '请选择司机';
+          trigger.classList.add('is-placeholder');
+        }
+        var box = row.querySelector('.driver-multi');
+        if (box) box.classList.remove('open');
+      }
+    }
+    function toggleDriverPanel(e, btn) {
+      if (e) e.stopPropagation();
+      var box = btn.closest('.driver-multi');
+      var opened = box.classList.contains('open');
+      Array.prototype.forEach.call(document.querySelectorAll('.driver-multi.open'), function (el) { el.classList.remove('open'); });
+      if (!opened) {
+        box.classList.add('open');
+        var search = box.querySelector('.driver-search');
+        if (search) {
+          search.value = '';
+          filterDriverList(search);
+          setTimeout(function () { search.focus(); }, 0);
+        }
+      }
+    }
+    function filterDriverList(input) {
+      var kw = String(input.value || '').trim();
+      var panel = input.closest('.driver-panel');
+      if (!panel) return;
+      var shown = 0;
+      Array.prototype.forEach.call(panel.querySelectorAll('.driver-opt'), function (opt) {
+        var name = String(opt.textContent || '').replace(/\s+/g, '');
+        var hit = !kw || name.indexOf(kw) >= 0;
+        opt.style.display = hit ? 'flex' : 'none';
+        if (hit) shown += 1;
+      });
+      var empty = panel.querySelector('.driver-empty');
+      if (empty) empty.style.display = shown ? 'none' : 'block';
+    }
+    function refreshDriverLabel(input) {
+      var box = input.closest('.driver-multi');
+      var selected = Array.prototype.map.call(box.querySelectorAll('.load-driver:checked'), function (el) { return el.value; });
+      var trigger = box.querySelector('.driver-trigger');
+      trigger.textContent = selected.length ? selected.join('、') : '请选择司机';
+      trigger.classList.toggle('is-placeholder', !selected.length);
+    }
     function syncStartDevices() {
-      var berth = document.getElementById('aBerth').value;
-      document.getElementById('aCraneUp').innerHTML = deviceOptions(berth, '');
-      document.getElementById('aCraneDown').innerHTML = deviceOptions(berth, '');
+      renderLoadRows([]);
+      renderConvRows([]);
     }
     function closeAct(e) {
       if (e && e.target && e.target !== document.getElementById('actMask') && e.type === 'click') return;
@@ -480,8 +771,8 @@
       return {
         time: document.getElementById('aTime') ? document.getElementById('aTime').value : '',
         berthNo: document.getElementById('aBerth') ? document.getElementById('aBerth').value : '',
-        craneUp: document.getElementById('aCraneUp') ? document.getElementById('aCraneUp').value : '',
-        craneDown: document.getElementById('aCraneDown') ? document.getElementById('aCraneDown').value : '',
+        loadDevices: document.getElementById('loadEquipBox') ? collectLoadRows() : [],
+        conveyors: document.getElementById('convEquipBox') ? collectConvRows() : [],
         shorePower: document.getElementById('aShore') ? document.getElementById('aShore').checked : false,
         qty: document.getElementById('aQty') ? document.getElementById('aQty').value : '',
         workers: document.getElementById('aWorkers') ? document.getElementById('aWorkers').value : '',
@@ -490,9 +781,7 @@
         remark: document.getElementById('aRemark') ? document.getElementById('aRemark').value : ''
       };
     }
-    function submitAct(e) {
-      e.preventDefault();
-      var p = opPayload();
+    function applyAct(p) {
       var res = { ok: false, msg: '未知操作' };
       if (actType === 'berth') res = D.berth(actId, p);
       if (actType === 'start') res = D.start(actId, p);
@@ -500,16 +789,46 @@
       if (actType === 'unberth') res = D.unberth(actId, p);
       if (actType === 'void') res = D.voidRow(actId, p);
       if (!res.ok) { showToast(res.msg, 'err'); return false; }
+      var unitRes = null;
+      if (actType === 'start' && window.WorkStatSheetStore && WorkStatSheetStore.createUnitsFromDispatch) {
+        unitRes = WorkStatSheetStore.createUnitsFromDispatch(res.row);
+      }
+      closeStartConfirm();
       closeAct();
-      showToast(actType === 'void' ? '已作废' : '操作成功', actType === 'void' ? 'warn' : 'ok');
+      if (actType === 'void') showToast('已作废', 'warn');
+      else if (actType === 'start' && unitRes) {
+        if (unitRes.locked) showToast('开工成功；当班工班已提交，未自动创建机台表', 'warn');
+        else if (unitRes.created) showToast('开工成功，已自动创建 ' + unitRes.created + ' 张机台表', 'ok');
+        else showToast('开工成功，未创建机台表（无司机或已存在）', 'warn');
+      } else showToast('操作成功', 'ok');
       render();
+      return true;
+    }
+    function submitAct(e) {
+      e.preventDefault();
+      var p = opPayload();
+      if (actType === 'start') {
+        pendingStartPayload = p;
+        document.getElementById('startConfirmMask').classList.add('open');
+        return false;
+      }
+      applyAct(p);
       return false;
+    }
+    function closeStartConfirm(e) {
+      if (e && e.target && e.target !== document.getElementById('startConfirmMask') && e.type === 'click') return;
+      document.getElementById('startConfirmMask').classList.remove('open');
+      pendingStartPayload = null;
+    }
+    function confirmStart() {
+      if (!pendingStartPayload) return;
+      applyAct(pendingStartPayload);
     }
     function viewSteps(r) {
       var html = '';
       if (r.berth && r.berth.time) html += addStep(1, '靠泊', doneBerth(r));
       else html += stepWrap(1, '靠泊', '<div class="hint">未开始</div>');
-      if (r.start && r.start.time) html += addStep(2, '开工', doneStart(r, true));
+      if (r.start && r.start.time) html += addStep(2, '开工', doneStart(r, false));
       if (r.finish && r.finish.time) html += addStep(3, '完工', doneFinish(r));
       if (r.unberth && r.unberth.time) html += addStep(4, '离泊', doneUnberth(r));
       return html;
@@ -530,6 +849,9 @@
       if (e && e.target && e.target !== document.getElementById('viewMask') && e.type === 'click') return;
       document.getElementById('viewMask').classList.remove('open');
     }
+    document.addEventListener('click', function () {
+      Array.prototype.forEach.call(document.querySelectorAll('.driver-multi.open'), function (el) { el.classList.remove('open'); });
+    });
     document.addEventListener('DOMContentLoaded', render);
   </script>
 </body>

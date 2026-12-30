@@ -6,8 +6,9 @@
   <title>船舶预报 · 企微H5 · v2.0.0</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
-  <script src="../assets/ship-forecast-demo.js"></script>
-  <script src="../assets/ship-dispatch-demo.js"></script>
+  <script src="../assets/port-demo.js?v=20261230t"></script>
+  <script src="../assets/ship-forecast-demo.js?v=20261230t"></script>
+  <script src="../assets/ship-dispatch-demo.js?v=20261230r"></script>
   <style>
     :root { --brand: #0f766e; }
     body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif; line-height: 1.6; font-size: 14px; -webkit-tap-highlight-color: transparent; }
@@ -62,7 +63,7 @@
       <div class="search-wrap">
         <div class="search-bar">
           <i class="fa-solid fa-magnifying-glass text-slate-400 text-[14px]"></i>
-          <input id="filterKw" type="search" placeholder="搜索船名 / 客户 / 合同" oninput="onSearchInput()" />
+          <input id="filterKw" type="search" placeholder="搜索委托单号 / 船名 / 客户 / 合同" oninput="onSearchInput()" />
           <button type="button" id="btnClear" class="search-clear hidden" onclick="clearSearch()" aria-label="清除">×</button>
         </div>
         <div class="flex gap-2 mt-2 overflow-x-auto pb-1" id="statusChips">
@@ -126,9 +127,12 @@
           '</div>';
       }
       if (r.status === 'confirmed') {
+        var editBtn = D.canEditPlanQty(r)
+          ? '<button type="button" class="btn btn-brand" onclick="goEdit(event,\'' + r.id + '\')">编辑</button>'
+          : '';
         return '<div class="card-ops">' +
           '<button type="button" class="btn border border-slate-200 bg-white text-rose-600" onclick="askVoid(event,\'' + r.id + '\')">作废</button>' +
-          '<button type="button" class="btn btn-brand" onclick="goEdit(event,\'' + r.id + '\')">编辑</button>' +
+          editBtn +
           '</div>';
       }
       return '';
@@ -213,6 +217,7 @@
           '<div class="flex items-start justify-between gap-2">' +
           '<div class="font-semibold card-title">' + esc(r.shipName) + '</div>' + badge(r.status) + '</div>' +
           '<div class="mt-2 text-[13px] text-slate-600 space-y-1">' +
+          '<div>委托单号：' + esc(r.forecastNo || '—') + '</div>' +
           '<div>客户：' + esc(r.customer) + '</div>' +
           '<div>合同名称：' + esc(r.contractName || '—') + '</div>' +
           '<div>预抵时间：' + esc(D.fmtTime(D.etaValue(r))) + '</div>' +
@@ -220,7 +225,6 @@
           '<div>吨位：' + Number(D.tonnageTotal(r)).toFixed(2) + ' 吨</div>' +
           '<div>作业过程：' + esc(D.modeText(r)) + ' · 到达港：' + esc(r.destPort || '—') + '</div>' +
           '<div>创建时间：' + esc(D.fmtTime(r.createdAt)) + '</div>' +
-          '<div>更新时间：' + esc(D.fmtTime(r.updatedAt)) + '</div>' +
           '</div></a>' + cardOps(r) + '</div>';
       }).join('');
     }

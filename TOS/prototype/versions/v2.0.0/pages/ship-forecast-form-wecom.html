@@ -6,8 +6,10 @@
   <title>预报填报 · 企微H5 · v2.0.0</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
-  <script src="../assets/ship-forecast-demo.js"></script>
-  <script src="../assets/ship-forecast-fill.js"></script>
+  <script src="../assets/port-demo.js?v=20261230t"></script>
+  <script src="../assets/ship-forecast-demo.js?v=20261230t"></script>
+  <script src="../assets/ship-dispatch-demo.js?v=20261230r"></script>
+  <script src="../assets/ship-forecast-fill.js?v=20261230s"></script>
   <style>
     :root { --brand: #0f766e; }
     body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif; line-height: 1.6; font-size: 14px; -webkit-tap-highlight-color: transparent; }
@@ -98,7 +100,8 @@
         <span class="min-w-[56px]"></span>
       </header>
       <div class="phone-scroll px-4 py-3 space-y-3 pb-6">
-        <p class="text-[12px] text-slate-500">可手填，也可点底部「文字填充」。语音请按住「语音输入」说话，松开后可改字；本轮累计不超过 1 分钟。确认回填后请核对，再保存。</p>
+        <div class="sec">单据信息</div>
+        <div class="field"><label>委托单号</label><input id="fForecastNo" readonly /></div>
         <div class="sec">船舶与合同</div>
         <div class="field" data-field="customer"><label class="req">客户</label><input type="hidden" id="fCustomer" value="" /><button type="button" id="btnPickCustomer" class="picker-btn" onclick="openPicker('customer')"><span id="fCustomerText" class="placeholder">请选择客户</span><i class="fa-solid fa-chevron-right text-slate-300 text-[12px]"></i></button></div>
         <div class="field" data-field="contract"><label class="req">合同名称</label><input type="hidden" id="fContract" value="" /><button type="button" id="btnPickContract" class="picker-btn" onclick="openPicker('contract')"><span id="fContractText" class="placeholder">请先选择客户</span><i class="fa-solid fa-chevron-right text-slate-300 text-[12px]"></i></button></div>
@@ -108,13 +111,9 @@
         <div class="field" data-field="eta"><label class="req">预抵时间</label><input id="fEta" type="datetime-local" /></div>
         <div class="field" data-field="origin"><label class="req">起运港（装货港口）</label><select id="fOrigin"></select></div>
         <div class="field" data-field="dest"><label class="req">到达港</label><select id="fDest"></select></div>
-        <div class="flex items-center justify-between">
-          <div class="sec">货物明细 · 一船可多行</div>
-          <div id="lineTotal" class="text-[12px] text-teal-700">合计 0.00 吨</div>
-        </div>
+        <div class="sec">货物信息</div>
         <div class="field" data-field="loadType"><label>船舶装卸</label><select id="fLoad"><option value="">请选择</option><option>装船</option><option>卸船</option><option>装卸</option></select></div>
         <div id="lineBox" class="space-y-3"></div>
-        <button type="button" class="line-add" onclick="addLine()"><i class="fa-solid fa-plus mr-1"></i>添加一行</button>
       </div>
       <div class="bottom-bar">
         <button type="button" class="btn btn-brand btn-save" onclick="save()">保存</button>
@@ -144,7 +143,6 @@
       <div id="fillMask" class="fill-mask">
         <div class="fill-panel">
           <div class="font-semibold text-[16px] text-center">文字填充</div>
-          <div class="text-[12px] text-slate-500 mt-1 text-center">粘贴或输入一段话，确认后拆到各字段</div>
           <textarea id="fillText" class="live-text mt-3" rows="8" placeholder="例如：客户武钢物流，船舶远航168，预抵…"></textarea>
           <div class="voice-actions">
             <button type="button" class="btn border border-slate-200 bg-white" onclick="closeTextFill()">取消</button>
@@ -176,6 +174,7 @@
     var formLines = [];
     var pickerType = '';
     var shipLocked = false;
+    var qtyOnly = false;
     var snapshot = null;
     var voiceState = 'idle';
     var recTimer = null;
@@ -288,7 +287,21 @@
       box.innerHTML = html;
       renderIndex(letters);
     }
+    function lockPlanOnly() {
+      qtyOnly = true;
+      shipLocked = true;
+      ['btnPickCustomer', 'btnPickContract', 'btnPickShip'].forEach(function (id) {
+        document.getElementById(id).disabled = true;
+      });
+      ['fContact', 'fEta', 'fOrigin', 'fDest', 'fLoad'].forEach(function (id) {
+        document.getElementById(id).disabled = true;
+      });
+      document.getElementById('btnTextFill').style.display = 'none';
+      document.getElementById('btnVoice').style.display = 'none';
+      renderLines();
+    }
     function openPicker(type) {
+      if (qtyOnly) return;
       if (voiceState !== 'idle' || document.getElementById('fillMask').classList.contains('open')) {
         showToast('请先结束填充', 'err');
         return;
@@ -342,49 +355,38 @@
         return '<option' + (n === keep ? ' selected' : '') + '>' + n + '</option>';
       }).join('');
     }
-    function renderLines() {
-      document.getElementById('lineBox').innerHTML = formLines.map(function (line, i) {
-        return '<div class="line-card space-y-2" data-i="' + i + '" data-field="lines">' +
-          '<div class="flex items-center justify-between"><div class="text-[13px] font-medium">第' + (i + 1) + '行</div>' +
-          '<button type="button" class="text-rose-600 text-[13px]" onclick="removeLine(' + i + ')">移除</button></div>' +
-          '<div class="mini"><label class="req">作业过程</label><select class="line-process" onchange="syncLine(' + i + ')">' +
-          '<option value="">请选择</option>' + D.workModes().map(function (n) { return '<option' + (n === line.process ? ' selected' : '') + '>' + n + '</option>'; }).join('') +
-          '</select></div>' +
-          '<div class="mini"><label class="req">货类</label><select class="line-class" onchange="onLineClass(' + i + ')">' +
-          '<option value="">请选择</option>' + D.cargoClasses().map(function (n) { return '<option' + (n === line.cargoClass ? ' selected' : '') + '>' + n + '</option>'; }).join('') +
-          '</select></div>' +
-          '<div class="mini"><label class="req">货种</label><select class="line-cargo"' + (line.cargoClass ? '' : ' disabled') + ' onchange="syncLine(' + i + ')">' + cargoOpts(line.cargoClass, line.cargoName) + '</select></div>' +
-          '<div class="mini"><label class="req">吨数</label><input class="line-ton" type="number" step="0.01" min="0.01" value="' + (line.tonnage === '' || line.tonnage == null ? '' : line.tonnage) + '" oninput="syncLine(' + i + '); updateLineTotal()" /></div>' +
-          '</div>';
-      }).join('');
-      updateLineTotal();
+    function firstLine() {
+      if (!formLines.length) formLines = [emptyLine()];
+      if (formLines.length > 1) formLines = [formLines[0]];
+      return formLines[0];
     }
-    function updateLineTotal() {
-      var sum = formLines.reduce(function (s, line) { return s + (Number(line.tonnage) || 0); }, 0);
-      var el = document.getElementById('lineTotal');
-      if (el) el.textContent = '合计 ' + sum.toFixed(2) + ' 吨';
+    function renderLines() {
+      var line = firstLine();
+      document.getElementById('lineBox').innerHTML =
+        '<div class="line-card space-y-2" data-i="0" data-field="lines">' +
+        '<div class="mini"><label class="req">作业过程</label><select class="line-process"' + (qtyOnly ? ' disabled' : '') + ' onchange="syncLine(0)">' +
+        '<option value="">请选择</option>' + D.workModes().map(function (n) { return '<option' + (n === line.process ? ' selected' : '') + '>' + n + '</option>'; }).join('') +
+        '</select></div>' +
+        '<div class="mini"><label class="req">货类</label><select class="line-class"' + (qtyOnly ? ' disabled' : '') + ' onchange="onLineClass(0)">' +
+        '<option value="">请选择</option>' + D.cargoClasses().map(function (n) { return '<option' + (n === line.cargoClass ? ' selected' : '') + '>' + n + '</option>'; }).join('') +
+        '</select></div>' +
+        '<div class="mini"><label class="req">货种</label><select class="line-cargo"' + ((qtyOnly || !line.cargoClass) ? ' disabled' : '') + ' onchange="syncLine(0)">' + cargoOpts(line.cargoClass, line.cargoName) + '</select></div>' +
+        '<div class="mini"><label class="req">吨数</label><input class="line-ton" type="number" step="0.01" min="0.01" value="' + (line.tonnage === '' || line.tonnage == null ? '' : line.tonnage) + '" oninput="syncLine(0)" /></div>' +
+        '</div>';
     }
     function lineEl(i) { return document.querySelector('.line-card[data-i="' + i + '"]'); }
     function syncLine(i) {
       var box = lineEl(i);
       if (!box) return;
-      formLines[i] = {
+      formLines = [{
         process: box.querySelector('.line-process').value,
         cargoClass: box.querySelector('.line-class').value,
         cargoName: box.querySelector('.line-cargo').value,
         tonnage: box.querySelector('.line-ton').value
-      };
-      updateLineTotal();
+      }];
     }
-    function syncAllLines() { for (var i = 0; i < formLines.length; i++) syncLine(i); }
-    function onLineClass(i) { syncLine(i); formLines[i].cargoName = ''; renderLines(); }
-    function addLine() { syncAllLines(); formLines.push(emptyLine()); renderLines(); }
-    function removeLine(i) {
-      syncAllLines();
-      if (formLines.length <= 1) { showToast('至少保留 1 行装卸明细', 'err'); return; }
-      formLines.splice(i, 1);
-      renderLines();
-    }
+    function syncAllLines() { syncLine(0); }
+    function onLineClass(i) { syncLine(i); formLines[0].cargoName = ''; renderLines(); }
     function backHref() {
       if (fromView && editId) return 'ship-forecast-view-wecom.html?id=' + encodeURIComponent(editId);
       return 'ship-forecast-list-wecom.html';
@@ -437,14 +439,13 @@
       if (f.destPort) setPortValue('fDest', f.destPort);
       if (f.loadType) document.getElementById('fLoad').value = f.loadType;
       if (parsed.lines && parsed.lines.length) {
-        formLines = parsed.lines.map(function (line) {
-          return {
-            process: line.process || '',
-            cargoClass: line.cargoClass || '',
-            cargoName: line.cargoName || '',
-            tonnage: line.tonnage === '' || line.tonnage == null ? '' : line.tonnage
-          };
-        });
+        var line = parsed.lines[0];
+        formLines = [{
+          process: line.process || '',
+          cargoClass: line.cargoClass || '',
+          cargoName: line.cargoName || '',
+          tonnage: line.tonnage === '' || line.tonnage == null ? '' : line.tonnage
+        }];
         renderLines();
       }
       clearMarks();
@@ -455,6 +456,7 @@
       return editId || voiceRound > 0 ? ShipForecastFill.DEMO_EDIT : ShipForecastFill.DEMO_CREATE;
     }
     function openTextFill() {
+      if (qtyOnly) return;
       if (voiceState !== 'idle') return showToast('请先结束语音填报', 'err');
       document.getElementById('fillText').value = '';
       document.getElementById('fillMask').classList.add('open');
@@ -563,7 +565,7 @@
         document.getElementById('voiceSub').textContent = '可改转写，确认后回填表单';
         visual.classList.add('compact');
         box.readOnly = false;
-        setHint('确认回填只写入表单，保存单据仍点底栏「保存」。');
+        setHint('');
       }
       if (mode !== 'recognizing') orb.innerHTML = '<i class="fa-solid fa-microphone"></i>';
       renderActions(mode);
@@ -616,6 +618,7 @@
       startRecTimer();
     }
     function startVoice() {
+      if (qtyOnly) return;
       if (voiceState !== 'idle') return;
       if (document.getElementById('fillMask').classList.contains('open')) return showToast('请先结束文字填充', 'err');
       recSeconds = 0;
@@ -748,6 +751,12 @@
           setTimeout(function () { location.href = 'ship-forecast-list-wecom.html'; }, 500);
           return;
         }
+        var gate = D.planEditState(r);
+        if (!gate.ok) {
+          showToast(gate.msg, 'err');
+          setTimeout(function () { location.href = 'ship-forecast-list-wecom.html'; }, 500);
+          return;
+        }
         document.getElementById('pageTitle').textContent = '编辑预报';
         shipLocked = true;
         setPickerText('fShip', 'fShipText', r.shipName, '请选择船舶');
@@ -757,13 +766,16 @@
         document.getElementById('fEta').value = D.etaValue(r) || '';
         setPortValue('fOrigin', r.originPort || '');
         setPortValue('fDest', r.destPort || '');
-        formLines = r.lines && r.lines.length ? JSON.parse(JSON.stringify(r.lines)) : [emptyLine()];
+        formLines = r.lines && r.lines.length ? [JSON.parse(JSON.stringify(r.lines[0]))] : [emptyLine()];
         document.getElementById('fContact').value = r.contact || r.captainPhone || '';
         document.getElementById('fLoad').value = r.loadType || '';
+        document.getElementById('fForecastNo').value = r.forecastNo || '';
+        if (gate.qtyOnly) lockPlanOnly();
       } else {
         shipLocked = false;
         setPickerText('fShip', 'fShipText', '', '请选择船舶');
         formLines = [emptyLine()];
+        document.getElementById('fForecastNo').value = D.peekForecastNo ? D.peekForecastNo() : '保存后自动生成';
       }
       renderLines();
       document.getElementById('liveText').addEventListener('input', function () {

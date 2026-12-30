@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>港口填报 · 企微H5 · v2.0.0</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <script src="../assets/port-demo.js?v=20261230x"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif; line-height: 1.6; font-size: 14px; -webkit-tap-highlight-color: transparent; }
+    .page-bg { background: #e2e8f0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 12px; box-sizing: border-box; }
+    .phone-frame { width: 390px; height: 844px; border-radius: 48px; border: 3px solid #e5e7eb; background: #0f172a; box-shadow: 0 12px 40px rgba(15,23,42,0.18); padding: 12px; box-sizing: border-box; }
+    .phone-screen { width: 100%; height: 100%; border-radius: 36px; background: #f1f5f9; overflow: hidden; display: flex; flex-direction: column; position: relative; }
+    .phone-status { height: 28px; background: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 12px; color: #334155; flex-shrink: 0; }
+    .phone-scroll { flex: 1; overflow-y: auto; min-height: 0; }
+    .wecom-tag { font-size: 12px; color: #0f766e; background: #ccfbf1; border-radius: 999px; padding: 1px 8px; }
+    .nav-back { display: inline-flex; align-items: center; gap: 2px; color: #0f766e; font-size: 15px; text-decoration: none; min-width: 56px; min-height: 44px; }
+    .sec { font-size: 12px; color: #64748b; margin: 4px 0; }
+    .field { background: #fff; border-radius: 12px; padding: 10px 12px; }
+    .field label { display: block; font-size: 12px; color: #64748b; margin-bottom: 4px; }
+    .field label.req:after { content: ' *'; color: #f43f5e; }
+    .field input, .field textarea { width: 100%; border: 0; outline: none; background: transparent; font-size: 15px; }
+    .field input[readonly] { color: #64748b; }
+    .cargo-drop { position: relative; }
+    .cargo-trigger { width: 100%; border: 0; background: transparent; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; min-height: 28px; padding: 0; font-size: 15px; color: #0f172a; }
+    .cargo-trigger .placeholder { color: #94a3b8; }
+    .cargo-panel { margin-top: 8px; max-height: 220px; overflow-y: auto; border-top: 1px solid #f1f5f9; padding-top: 8px; }
+    .cargo-opt { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 15px; }
+    .bottom-bar { flex-shrink: 0; background: #fff; border-top: 1px solid #e2e8f0; padding: 10px 12px 16px; }
+    .btn { border-radius: 20px; }
+    .btn-brand { background: #0f766e; color: #fff; }
+    .toast { position: absolute; top: 72px; left: 50%; transform: translateX(-50%); z-index: 90; min-width: 200px; max-width: 90%; border-radius: 12px; }
+  </style>
+</head>
+<body class="page-bg text-slate-800">
+  <div class="phone-frame" aria-label="手机预览框">
+    <div class="phone-screen">
+      <div class="phone-status">
+        <span>9:41</span>
+        <span class="wecom-tag">企微 H5</span>
+        <span><i class="fa-solid fa-signal"></i> <i class="fa-solid fa-wifi"></i> <i class="fa-solid fa-battery-full"></i></span>
+      </div>
+      <header class="bg-white border-b border-slate-100 px-3 h-11 flex items-center shrink-0">
+        <a href="#" id="btnBack" class="nav-back"><i class="fa-solid fa-chevron-left"></i>返回</a>
+        <div id="pageTitle" class="font-semibold text-[17px] flex-1 text-center">新增港口</div>
+        <span class="min-w-[56px]"></span>
+      </header>
+      <div class="phone-scroll px-4 py-3 space-y-3 pb-6">
+        <div class="sec">基本信息</div>
+        <div class="field"><label class="req">编号</label><input id="fCode" readonly /></div>
+        <div class="field"><label class="req">名称</label><input id="fName" placeholder="请输入港口名称" /></div>
+        <div class="field"><label>件杂货散货年吞吐量（万吨）</label><input id="fBulk" type="number" min="0" step="0.01" placeholder="选填" /></div>
+        <div class="field"><label>集装箱（TEU）</label><input id="fTeu" type="number" min="0" step="1" placeholder="选填" /></div>
+        <div class="field"><label>位置</label><input id="fLocation" placeholder="选填" /></div>
+        <div class="sec">联系人 / 联系电话</div>
+        <div id="contactBox" class="space-y-2"></div>
+        <button type="button" class="text-teal-700 text-[13px]" onclick="addContact()">新增联系人</button>
+        <div class="sec">货类 / 货种</div>
+        <div class="field cargo-drop" id="classWrap">
+          <label>货类</label>
+          <button type="button" class="cargo-trigger" onclick="toggleClassDrop(event)">
+            <span id="classTriggerText" class="placeholder">请选择货类</span>
+            <i class="fa-solid fa-chevron-down text-slate-300 text-[12px]"></i>
+          </button>
+          <div id="classDrop" class="cargo-panel hidden"></div>
+        </div>
+        <div class="field cargo-drop" id="cargoWrap">
+          <label>货种</label>
+          <button type="button" class="cargo-trigger" id="cargoTrigger" onclick="toggleCargoDrop(event)">
+            <span id="cargoTriggerText" class="placeholder">请先选择货类</span>
+            <i class="fa-solid fa-chevron-down text-slate-300 text-[12px]"></i>
+          </button>
+          <div id="cargoDrop" class="cargo-panel hidden"></div>
+        </div>
+        <div class="sec">基本介绍</div>
+        <div class="field"><textarea id="fIntro" rows="3" placeholder="选填"></textarea></div>
+      </div>
+      <div class="bottom-bar">
+        <button type="button" class="btn btn-brand w-full py-3 text-[15px]" onclick="save()">保存</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    var D = PortDemo;
+    var editId = '';
+    var fromView = false;
+    var contacts = [];
+    var cargoClasses = [];
+    var cargoNames = [];
+    function qs(name) {
+      var m = location.search.match(new RegExp('[?&]' + name + '=([^&]*)'));
+      return m ? decodeURIComponent(m[1]) : '';
+    }
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    }
+    function showToast(msg, type) {
+      var el = document.createElement('div');
+      el.className = 'toast px-4 py-3 text-[13px] text-white ' + (type === 'err' ? 'bg-red-500' : 'bg-emerald-500');
+      el.textContent = msg;
+      document.querySelector('.phone-screen').appendChild(el);
+      setTimeout(function () { el.remove(); }, 2400);
+    }
+    function backHref() {
+      if (fromView && editId) return 'port-mgmt-view-wecom.html?id=' + encodeURIComponent(editId);
+      return 'port-mgmt-list-wecom.html';
+    }
+    function renderContacts() {
+      var box = document.getElementById('contactBox');
+      if (!contacts.length) {
+        box.innerHTML = '<div class="text-[13px] text-slate-400">暂无联系人，可新增</div>';
+        return;
+      }
+      box.innerHTML = contacts.map(function (c, i) {
+        return '<div class="field space-y-2">' +
+          '<input placeholder="联系人" value="' + esc(c.name) + '" oninput="contacts[' + i + '].name=this.value" />' +
+          '<input placeholder="联系电话" value="' + esc(c.phone) + '" oninput="contacts[' + i + '].phone=this.value" />' +
+          '<button type="button" class="text-rose-600 text-[13px]" onclick="removeContact(' + i + ')">删除</button></div>';
+      }).join('');
+    }
+    function renderCargos() {
+      var classText = document.getElementById('classTriggerText');
+      var classSummary = cargoClasses.length ? cargoClasses.join('、') : '';
+      classText.textContent = classSummary || '请选择货类';
+      classText.classList.toggle('placeholder', !classSummary);
+      var text = document.getElementById('cargoTriggerText');
+      var summary = cargoNames.length ? cargoNames.join('、') : '';
+      text.textContent = summary || (cargoClasses.length ? '请选择货种' : '请先选择货类');
+      text.classList.toggle('placeholder', !summary);
+      document.getElementById('cargoTrigger').disabled = !cargoClasses.length;
+      document.getElementById('classDrop').innerHTML = D.cargoClasses().map(function (cls) {
+        var on = cargoClasses.indexOf(cls) >= 0;
+        return '<label class="cargo-opt"><input type="checkbox" ' + (on ? 'checked' : '') + ' onchange="toggleClass(\'' + cls + '\')" />' + esc(cls) + '</label>';
+      }).join('');
+      var names = D.cargoNamesOf(cargoClasses);
+      document.getElementById('cargoDrop').innerHTML = names.length
+        ? names.map(function (name) {
+            var on = cargoNames.indexOf(name) >= 0;
+            return '<label class="cargo-opt"><input type="checkbox" ' + (on ? 'checked' : '') + ' onchange="toggleCargo(\'' + name + '\')" />' + esc(name) + '</label>';
+          }).join('')
+        : '<div class="text-[13px] text-slate-400 py-2">请先选择货类</div>';
+    }
+    function toggleClassDrop(e) {
+      if (e) e.stopPropagation();
+      document.getElementById('cargoDrop').classList.add('hidden');
+      document.getElementById('classDrop').classList.toggle('hidden');
+    }
+    function toggleCargoDrop(e) {
+      if (e) e.stopPropagation();
+      if (!cargoClasses.length) return;
+      document.getElementById('classDrop').classList.add('hidden');
+      document.getElementById('cargoDrop').classList.toggle('hidden');
+    }
+    function addContact() { contacts.push({ name: '', phone: '' }); renderContacts(); }
+    function removeContact(i) { contacts.splice(i, 1); renderContacts(); }
+    function toggleClass(cls) {
+      var i = cargoClasses.indexOf(cls);
+      if (i >= 0) cargoClasses.splice(i, 1);
+      else cargoClasses.push(cls);
+      var allowed = D.cargoNamesOf(cargoClasses);
+      cargoNames = cargoNames.filter(function (n) { return allowed.indexOf(n) >= 0; });
+      renderCargos();
+      document.getElementById('classDrop').classList.remove('hidden');
+    }
+    function toggleCargo(name) {
+      var i = cargoNames.indexOf(name);
+      if (i >= 0) cargoNames.splice(i, 1);
+      else cargoNames.push(name);
+      renderCargos();
+      document.getElementById('cargoDrop').classList.remove('hidden');
+    }
+    function payload() {
+      return {
+        name: document.getElementById('fName').value,
+        location: document.getElementById('fLocation').value,
+        bulkThroughput: document.getElementById('fBulk').value,
+        teu: document.getElementById('fTeu').value,
+        contacts: contacts,
+        cargoClasses: cargoClasses,
+        cargoNames: cargoNames,
+        intro: document.getElementById('fIntro').value
+      };
+    }
+    function save() {
+      var res = editId ? D.update(editId, payload()) : D.create(payload());
+      if (!res.ok) { showToast(res.msg, 'err'); return; }
+      showToast(editId ? '已保存' : '港口已新增');
+      setTimeout(function () { location.href = backHref(); }, 400);
+    }
+    document.addEventListener('DOMContentLoaded', function () {
+      editId = qs('id');
+      fromView = qs('from') === 'view';
+      document.getElementById('btnBack').href = backHref();
+      if (editId) {
+        var r = D.get(editId);
+        if (!r) {
+          showToast('港口不存在', 'err');
+          setTimeout(function () { location.href = 'port-mgmt-list-wecom.html'; }, 500);
+          return;
+        }
+        document.getElementById('pageTitle').textContent = '编辑港口';
+        document.getElementById('fCode').value = r.code || '';
+        document.getElementById('fName').value = r.name || '';
+        document.getElementById('fBulk').value = r.bulkThroughput === '' || r.bulkThroughput == null ? '' : r.bulkThroughput;
+        document.getElementById('fTeu').value = r.teu === '' || r.teu == null ? '' : r.teu;
+        document.getElementById('fLocation').value = r.location || '';
+        document.getElementById('fIntro').value = r.intro || '';
+        contacts = r.contacts ? JSON.parse(JSON.stringify(r.contacts)) : [];
+        cargoNames = r.cargoNames ? r.cargoNames.slice() : [];
+        cargoClasses = r.cargoClasses && r.cargoClasses.length ? r.cargoClasses.slice() : D.classesOfNames(cargoNames);
+      } else {
+        document.getElementById('fCode').value = D.peekCode();
+      }
+      renderContacts();
+      renderCargos();
+    });
+  </script>
+</body>
+</html>

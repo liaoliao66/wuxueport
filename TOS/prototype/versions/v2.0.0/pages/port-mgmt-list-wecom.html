@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>港口管理 · 企微H5 · v2.0.0</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <script src="../assets/port-demo.js?v=20261230x"></script>
+  <style>
+    :root { --brand: #0f766e; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif; line-height: 1.6; font-size: 14px; -webkit-tap-highlight-color: transparent; }
+    .card { background: #fff; border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .page-bg { background: #e2e8f0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 12px; box-sizing: border-box; }
+    .phone-frame { width: 390px; height: 844px; border-radius: 48px; border: 3px solid #e5e7eb; background: #0f172a; box-shadow: 0 12px 40px rgba(15,23,42,0.18); padding: 12px; box-sizing: border-box; }
+    .phone-screen { width: 100%; height: 100%; border-radius: 36px; background: #f1f5f9; overflow: hidden; display: flex; flex-direction: column; position: relative; }
+    .phone-status { height: 28px; background: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 12px; color: #334155; flex-shrink: 0; }
+    .phone-scroll { flex: 1; overflow-y: auto; min-height: 0; }
+    .wecom-tag { font-size: 12px; color: #0f766e; background: #ccfbf1; border-radius: 999px; padding: 1px 8px; }
+    .nav-back { display: inline-flex; align-items: center; gap: 2px; color: #0f766e; font-size: 15px; text-decoration: none; min-width: 56px; min-height: 44px; }
+    .search-wrap { padding: 10px 16px 8px; background: #f1f5f9; }
+    .search-bar { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 12px; padding: 0 12px; min-height: 40px; }
+    .search-bar input { flex: 1; border: 0; outline: none; background: transparent; font-size: 15px; min-height: 40px; }
+    .chip { border: 1px solid #e2e8f0; background: #fff; color: #64748b; border-radius: 999px; padding: 4px 10px; font-size: 12px; }
+    .chip.on { background: #0f766e; border-color: #0f766e; color: #fff; }
+    .fab { position: absolute; right: 16px; bottom: 20px; width: 52px; height: 52px; border-radius: 999px; border: 0; background: #0f766e; color: #fff; font-size: 22px; z-index: 40; }
+    .btn { border-radius: 20px; }
+    .btn-brand { background: #0f766e; color: #fff; }
+    .card-main { display: block; color: inherit; text-decoration: none; }
+    .card-ops { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #f1f5f9; }
+    .card-ops .btn { min-height: 32px; height: 32px; font-size: 12px; padding: 0 12px; border-radius: 16px; }
+    .badge { border-radius: 999px; font-size: 12px; padding: 2px 8px; }
+    .badge-ok { background: #d1fae5; color: #047857; }
+    .badge-off { background: #e2e8f0; color: #64748b; }
+    .toast { position: absolute; top: 72px; left: 50%; transform: translateX(-50%); z-index: 90; min-width: 200px; max-width: 90%; border-radius: 12px; }
+    .mask { position: absolute; inset: 0; background: rgba(15,23,42,0.45); z-index: 60; display: none; align-items: center; justify-content: center; padding: 24px 16px; }
+    .mask.open { display: flex; }
+    .sheet { width: 100%; max-width: 320px; background: #fff; border-radius: 20px; padding: 16px; }
+  </style>
+</head>
+<body class="page-bg text-slate-800">
+  <div class="phone-frame" aria-label="手机预览框">
+    <div class="phone-screen">
+      <div class="phone-status">
+        <span>9:41</span>
+        <span class="wecom-tag">企微 H5</span>
+        <span><i class="fa-solid fa-signal"></i> <i class="fa-solid fa-wifi"></i> <i class="fa-solid fa-battery-full"></i></span>
+      </div>
+      <header class="bg-white border-b border-slate-100 px-3 h-11 flex items-center shrink-0">
+        <a href="../index-wecom.html" class="nav-back"><i class="fa-solid fa-chevron-left"></i>返回</a>
+        <div class="font-semibold text-[17px] flex-1 text-center">港口管理</div>
+        <span class="min-w-[56px]"></span>
+      </header>
+      <div class="search-wrap">
+        <div class="search-bar">
+          <i class="fa-solid fa-magnifying-glass text-slate-400 text-[14px]"></i>
+          <input id="filterKw" type="search" placeholder="搜索编号 / 名称 / 位置" oninput="renderList()" />
+        </div>
+        <div class="flex gap-2 mt-2">
+          <button type="button" class="chip on" data-tab="all" onclick="switchTab('all')">全部</button>
+          <button type="button" class="chip" data-tab="enabled" onclick="switchTab('enabled')">启用</button>
+          <button type="button" class="chip" data-tab="disabled" onclick="switchTab('disabled')">停用</button>
+        </div>
+      </div>
+      <div class="phone-scroll px-4 pb-24">
+        <div id="listCount" class="pt-1 pb-2 text-[12px] text-slate-400">共 0 条</div>
+        <div id="listBox" class="space-y-3"></div>
+        <div id="emptyState" class="hidden py-12 text-center text-slate-400">暂无港口</div>
+      </div>
+      <button type="button" class="fab" onclick="location.href='port-mgmt-form-wecom.html'" aria-label="新增港口"><i class="fa-solid fa-plus"></i></button>
+      <div id="askMask" class="mask" onclick="closeAsk(event)">
+        <div class="sheet" onclick="event.stopPropagation()">
+          <div class="font-semibold mb-2" id="askTitle">确认操作</div>
+          <p class="text-[13px] text-slate-600 mb-3" id="askText"></p>
+          <div class="flex gap-2">
+            <button type="button" class="btn border border-slate-200 bg-white flex-1 py-2" onclick="closeAsk()">取消</button>
+            <button type="button" class="btn btn-brand flex-1 py-2" onclick="submitAsk()">确定</button>
+          </div>
+        </div>
+      </div>
+      <div id="tipMask" class="mask" onclick="closeTip(event)">
+        <div class="sheet" onclick="event.stopPropagation()">
+          <div class="font-semibold mb-2">无法删除</div>
+          <p class="text-[13px] text-slate-600 mb-3">存在业务关联数据，不可删除</p>
+          <button type="button" class="btn btn-brand w-full py-2" onclick="closeTip()">知道了</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    var D = PortDemo;
+    var tab = 'all';
+    var pendingId = '';
+    var pendingStatus = '';
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    }
+    function dash(v) { return v === '' || v == null ? '—' : v; }
+    function showToast(msg, type) {
+      var el = document.createElement('div');
+      el.className = 'toast px-4 py-3 text-[13px] text-white ' + (type === 'err' ? 'bg-red-500' : type === 'warn' ? 'bg-amber-500' : 'bg-emerald-500');
+      el.textContent = msg;
+      document.querySelector('.phone-screen').appendChild(el);
+      setTimeout(function () { el.remove(); }, 2400);
+    }
+    function stopCard(e) { e.preventDefault(); e.stopPropagation(); }
+    function switchTab(t) {
+      tab = t;
+      Array.prototype.forEach.call(document.querySelectorAll('.chip'), function (el) {
+        el.classList.toggle('on', el.getAttribute('data-tab') === t);
+      });
+      renderList();
+    }
+    function renderList() {
+      var rows = D.list({
+        kw: document.getElementById('filterKw').value,
+        status: tab === 'all' ? '' : tab
+      });
+      document.getElementById('listCount').textContent = '共 ' + rows.length + ' 条';
+      var box = document.getElementById('listBox');
+      var empty = document.getElementById('emptyState');
+      if (!rows.length) {
+        box.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      box.innerHTML = rows.map(function (r) {
+        var badge = r.status === 'enabled' ? '<span class="badge badge-ok">启用</span>' : '<span class="badge badge-off">停用</span>';
+        var toggle = r.status === 'enabled'
+          ? '<button type="button" class="btn border border-slate-200 bg-white text-rose-600" onclick="askStatus(event,\'' + r.id + '\',\'disabled\')">停用</button>'
+          : '<button type="button" class="btn border border-slate-200 bg-white" onclick="askStatus(event,\'' + r.id + '\',\'enabled\')">启用</button>';
+        return '<div class="card p-4">' +
+          '<a class="card-main" href="port-mgmt-view-wecom.html?id=' + encodeURIComponent(r.id) + '">' +
+          '<div class="flex items-start justify-between gap-2"><div><div class="font-semibold">' + esc(r.name) + '</div><div class="text-[12px] text-slate-400 mt-1">' + esc(r.code) + '</div></div>' + badge + '</div>' +
+          '<div class="mt-2 text-[13px] text-slate-600 space-y-1">' +
+          '<div>位置：' + esc(dash(r.location)) + '</div>' +
+          '<div>件杂货散货年吞吐量：' + esc(dash(r.bulkThroughput)) + ' 万吨</div>' +
+          '<div>集装箱：' + esc(dash(r.teu)) + ' TEU</div>' +
+          '</div></a>' +
+          '<div class="card-ops"><button type="button" class="btn border border-slate-200 bg-white" onclick="goEdit(event,\'' + r.id + '\')">编辑</button>' + toggle +
+          '<button type="button" class="btn border border-slate-200 bg-white text-rose-600" onclick="tryDelete(event,\'' + r.id + '\')">删除</button></div></div>';
+      }).join('');
+    }
+    function goEdit(e, id) {
+      stopCard(e);
+      location.href = 'port-mgmt-form-wecom.html?id=' + encodeURIComponent(id);
+    }
+    function askStatus(e, id, status) {
+      stopCard(e);
+      var r = D.get(id);
+      if (!r) return;
+      pendingId = id;
+      pendingStatus = status;
+      document.getElementById('askTitle').textContent = status === 'disabled' ? '确认停用' : '确认启用';
+      document.getElementById('askText').textContent = status === 'disabled'
+        ? '确认停用港口「' + r.name + '」？停用后船舶预报不可再选。'
+        : '确认启用港口「' + r.name + '」？';
+      document.getElementById('askMask').classList.add('open');
+    }
+    function closeAsk(e) {
+      if (e && e.target && e.target !== document.getElementById('askMask') && e.type === 'click') return;
+      document.getElementById('askMask').classList.remove('open');
+    }
+    function submitAsk() {
+      var res = D.setStatus(pendingId, pendingStatus);
+      if (!res.ok) { showToast(res.msg, 'err'); return; }
+      closeAsk();
+      renderList();
+      showToast(pendingStatus === 'disabled' ? '已停用' : '已启用', pendingStatus === 'disabled' ? 'warn' : 'ok');
+    }
+    function tryDelete(e, id) {
+      stopCard(e);
+      var r = D.get(id);
+      if (!r) { showToast('港口不存在', 'err'); return; }
+      if (D.hasBizRef(id)) {
+        document.getElementById('tipMask').classList.add('open');
+        return;
+      }
+      var res = D.remove(id);
+      if (!res.ok) {
+        if (res.linked) {
+          document.getElementById('tipMask').classList.add('open');
+          return;
+        }
+        showToast(res.msg, 'err');
+        return;
+      }
+      renderList();
+      showToast('已删除');
+    }
+    function closeTip(e) {
+      if (e && e.target && e.target !== document.getElementById('tipMask') && e.type === 'click') return;
+      document.getElementById('tipMask').classList.remove('open');
+    }
+    document.addEventListener('DOMContentLoaded', renderList);
+  </script>
+</body>
+</html>

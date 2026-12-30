@@ -5,7 +5,9 @@
   var CN_NUM = { 零: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
   function ports() {
     var demo = D();
-    return demo && demo.ports ? demo.ports() : ['南京港', '武汉港', '九江港', '武穴港', '上海港', '南通港', '芜湖港'];
+    if (demo && demo.ports) return demo.ports();
+    if (global.PortDemo && PortDemo.enabledNames) return PortDemo.enabledNames();
+    return ['南京港', '武汉港', '九江港', '武穴港', '上海港', '南通港', '芜湖港'];
   }
 
   function D() { return global.ShipForecastDemo; }
@@ -274,14 +276,14 @@
 
     var lines = splitLines(text);
     if (lines.length) {
-      result.lines = lines;
+      result.lines = [lines[0]];
       result.highlights.push('lines');
     }
     return result;
   }
 
   global.ShipForecastFill = {
-    DEMO_CREATE: '客户武钢物流，合同氧化钙中转，船舶远航168，联系方式13800001111，预抵2026年12月28日6点30分，起运港南京港，到达港武穴港，卸船。第一行作业过程船-场，散货氧化钙2000吨；第二行作业过程船-船，散货硫矿1200吨。',
+    DEMO_CREATE: '客户武钢物流，合同氧化钙中转，船舶远航168，联系方式13800001111，预抵2026年12月28日6点30分，起运港南京港，到达港武穴港，卸船。作业过程船-场，散货氧化钙2000吨。',
     DEMO_EDIT: '联系方式改为13900002222',
     parseUtterance: parseUtterance
   };

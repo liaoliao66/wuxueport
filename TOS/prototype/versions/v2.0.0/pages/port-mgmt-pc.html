@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>港口管理 · v2.0.0</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <script src="../assets/port-demo.js?v=20261230x"></script>
+  <style>
+    :root { --brand: #0f766e; --brand-hover: #0d9488; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif; line-height: 1.6; }
+    .sidebar { background: #1e293b; }
+    .card { background: #fff; border-radius: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+    .btn { border-radius: 20px; transition: all .15s ease; }
+    .btn:active { transform: scale(0.95); }
+    .btn-brand { background: var(--brand); color: #fff; }
+    .btn-brand:hover { background: var(--brand-hover); }
+    .table-row:hover { background: #f8fafc; }
+    .badge { border-radius: 999px; font-size: 12px; padding: 2px 10px; }
+    .badge-ok { background: #d1fae5; color: #047857; }
+    .badge-off { background: #e2e8f0; color: #64748b; }
+    .toast { position: fixed; top: 24px; right: 24px; z-index: 90; min-width: 240px; border-radius: 16px; box-shadow: 0 12px 40px rgba(0,0,0,0.12); }
+    .modal-mask { position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 80; display: none; align-items: center; justify-content: center; padding: 24px 16px; }
+    .modal-mask.open { display: flex; }
+    .form-modal { max-height: calc(100vh - 48px); display: flex; flex-direction: column; }
+    .form-modal-body { overflow-y: auto; min-height: 0; }
+    .req { color: #f43f5e; }
+    input, select, textarea { font-size: 14px; }
+    .view-text { min-height: 38px; padding: 8px 0; color: #0f172a; }
+    .cargo-drop { position: relative; }
+    .cargo-panel { margin-top: 4px; max-height: 220px; overflow-y: auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 8px 24px rgba(15,23,42,0.12); padding: 8px; }
+    .cargo-opt { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; font-size: 14px; cursor: pointer; }
+    .cargo-opt:hover { background: #f8fafc; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <div class="flex min-h-screen">
+    <aside class="sidebar w-64 shrink-0 text-slate-100 flex flex-col">
+      <div class="px-5 py-6 border-b border-slate-700">
+        <div class="text-xs text-slate-400 mb-1">TOS 子模块 · v2.0.0</div>
+        <div class="text-lg font-semibold leading-snug">船舶作业</div>
+      </div>
+      <nav class="p-3 flex-1">
+        <div class="px-4 pt-3 pb-1 text-xs tracking-wide text-slate-500">作业管理</div>
+        <a href="ship-forecast-pc.html" class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-slate-700 hover:text-white">
+          <i class="fa-solid fa-calendar-days w-5 text-center text-xs"></i><span>船舶预报</span>
+        </a>
+        <a href="ship-dispatch-pc.html" class="mt-1 flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-slate-700 hover:text-white">
+          <i class="fa-solid fa-ship w-5 text-center text-xs"></i><span>船舶调度</span>
+        </a>
+        <a href="work-stat-edit-pc.html" class="mt-1 flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-slate-700 hover:text-white">
+          <i class="fa-solid fa-table w-5 text-center text-xs"></i><span>工班作业</span>
+        </a>
+        <a href="work-stat-records-pc.html" class="mt-1 flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-slate-700 hover:text-white">
+          <i class="fa-solid fa-clipboard-check w-5 text-center text-xs"></i><span>司机作业记录</span>
+        </a>
+        <a href="ship-work-record-pc.html" class="mt-1 flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-slate-700 hover:text-white">
+          <i class="fa-solid fa-clipboard-list w-5 text-center text-xs"></i><span>船舶作业记录</span>
+        </a>
+        <div class="px-4 pt-4 pb-1 text-xs tracking-wide text-slate-500">主数据</div>
+        <a href="port-mgmt-pc.html" class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm bg-slate-700 text-white">
+          <i class="fa-solid fa-anchor w-5 text-center text-xs"></i><span>港口管理</span>
+        </a>
+      </nav>
+      <div class="p-4 text-xs text-slate-500 border-t border-slate-700"><a href="../index.html" class="hover:text-slate-300">返回版本入口</a></div>
+    </aside>
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="h-16 bg-white border-b border-slate-200 flex items-center px-8">
+        <h1 class="text-lg font-semibold">港口管理</h1>
+      </header>
+      <main class="flex-1 p-6 overflow-auto">
+        <div class="max-w-7xl mx-auto space-y-4">
+          <div class="card p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap gap-2">
+                <input id="qKw" class="border border-slate-200 rounded-xl px-3 py-2" placeholder="编号 / 名称 / 位置" />
+                <select id="qStatus" class="border border-slate-200 rounded-xl px-3 py-2">
+                  <option value="">全部状态</option>
+                  <option value="enabled">启用</option>
+                  <option value="disabled">停用</option>
+                </select>
+                <button type="button" class="btn btn-brand px-4 py-2 text-sm" onclick="render()">查询</button>
+                <button type="button" class="btn border border-slate-200 bg-white px-4 py-2 text-sm" onclick="resetQuery()">重置</button>
+              </div>
+              <button type="button" class="btn btn-brand px-5 py-2 text-sm" onclick="openCreate()"><i class="fa-solid fa-plus mr-1"></i>新增港口</button>
+            </div>
+          </div>
+          <div class="card overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm min-w-[960px]">
+                <thead class="bg-slate-50 text-slate-500 text-left">
+                  <tr>
+                    <th class="px-4 py-3">编号</th>
+                    <th class="px-4 py-3">名称</th>
+                    <th class="px-4 py-3">位置</th>
+                    <th class="px-4 py-3">件杂货散货年吞吐量（万吨）</th>
+                    <th class="px-4 py-3">集装箱（TEU）</th>
+                    <th class="px-4 py-3">状态</th>
+                    <th class="px-4 py-3">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="body"></tbody>
+              </table>
+            </div>
+            <div class="px-5 py-4 border-t text-sm text-slate-500"><span id="count">共 0 条</span></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div id="mask" class="modal-mask" onclick="closeModal(event)">
+    <div class="card form-modal w-full max-w-4xl p-6" onclick="event.stopPropagation()">
+      <h2 id="modalTitle" class="text-lg font-semibold mb-4 shrink-0">新增港口</h2>
+      <div class="form-modal-body space-y-4 pr-1">
+        <input type="hidden" id="editId" value="" />
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm mb-1">编号 <span class="req">*</span></label>
+            <input id="fCode" class="w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50" readonly />
+          </div>
+          <div>
+            <label class="block text-sm mb-1">名称 <span class="req">*</span></label>
+            <input id="fName" class="w-full border border-slate-200 rounded-xl px-3 py-2" placeholder="请输入港口名称" />
+          </div>
+          <div>
+            <label class="block text-sm mb-1">件杂货散货年吞吐量（万吨）</label>
+            <input id="fBulk" type="number" min="0" step="0.01" class="w-full border border-slate-200 rounded-xl px-3 py-2" placeholder="选填" />
+          </div>
+          <div>
+            <label class="block text-sm mb-1">集装箱（TEU）</label>
+            <input id="fTeu" type="number" min="0" step="1" class="w-full border border-slate-200 rounded-xl px-3 py-2" placeholder="选填" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-sm mb-1">位置</label>
+            <input id="fLocation" class="w-full border border-slate-200 rounded-xl px-3 py-2" placeholder="选填" />
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-sm">联系人 / 联系电话</label>
+            <button type="button" id="btnAddContact" class="text-sm text-teal-700" onclick="addContact()">新增联系人</button>
+          </div>
+          <div id="contactBox" class="space-y-2"></div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm mb-1">货类</label>
+            <div class="cargo-drop" id="classWrap">
+              <button type="button" id="classTrigger" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-left flex items-center justify-between gap-2" onclick="toggleClassDrop(event)">
+                <span id="classTriggerText" class="text-slate-400">请选择货类</span>
+                <i class="fa-solid fa-chevron-down text-slate-400 text-xs"></i>
+              </button>
+              <div id="classDrop" class="cargo-panel hidden"></div>
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm mb-1">货种</label>
+            <div class="cargo-drop" id="cargoWrap">
+              <button type="button" id="cargoTrigger" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-left flex items-center justify-between gap-2" onclick="toggleCargoDrop(event)">
+                <span id="cargoTriggerText" class="text-slate-400">请先选择货类</span>
+                <i class="fa-solid fa-chevron-down text-slate-400 text-xs"></i>
+              </button>
+              <div id="cargoDrop" class="cargo-panel hidden"></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm mb-1">基本介绍</label>
+          <textarea id="fIntro" rows="3" class="w-full border border-slate-200 rounded-xl px-3 py-2" placeholder="选填"></textarea>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-4 shrink-0">
+        <button type="button" class="btn border border-slate-200 bg-white px-4 py-2 text-sm" onclick="closeModal()">取消</button>
+        <button type="button" id="btnSave" class="btn btn-brand px-5 py-2 text-sm" onclick="saveModal()">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="askMask" class="modal-mask" onclick="closeAsk(event)">
+    <div class="card w-full max-w-md p-6" onclick="event.stopPropagation()">
+      <h2 id="askTitle" class="text-lg font-semibold mb-2">确认操作</h2>
+      <p id="askText" class="text-sm text-slate-600 mb-4"></p>
+      <div class="flex justify-end gap-2">
+        <button type="button" class="btn border border-slate-200 bg-white px-4 py-2 text-sm" onclick="closeAsk()">取消</button>
+        <button type="button" class="btn btn-brand px-5 py-2 text-sm" onclick="submitAsk()">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="tipMask" class="modal-mask" onclick="closeTip(event)">
+    <div class="card w-full max-w-md p-6" onclick="event.stopPropagation()">
+      <h2 class="text-lg font-semibold mb-2">无法删除</h2>
+      <p class="text-sm text-slate-600 mb-4">存在业务关联数据，不可删除</p>
+      <div class="flex justify-end">
+        <button type="button" class="btn btn-brand px-5 py-2 text-sm" onclick="closeTip()">知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var D = PortDemo;
+    var pendingId = '';
+    var pendingStatus = '';
+    var readonly = false;
+    var contacts = [];
+    var cargoClasses = [];
+    var cargoNames = [];
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    }
+    function dash(v) { return v === '' || v == null ? '—' : v; }
+    function showToast(msg, type) {
+      var el = document.createElement('div');
+      el.className = 'toast px-4 py-3 text-sm text-white ' + (type === 'err' ? 'bg-red-500' : type === 'warn' ? 'bg-amber-500' : 'bg-emerald-500');
+      el.textContent = msg;
+      document.body.appendChild(el);
+      setTimeout(function () { el.remove(); }, 2400);
+    }
+    function resetQuery() {
+      document.getElementById('qKw').value = '';
+      document.getElementById('qStatus').value = '';
+      render();
+    }
+    function render() {
+      var rows = D.list({
+        kw: document.getElementById('qKw').value,
+        status: document.getElementById('qStatus').value
+      });
+      document.getElementById('count').textContent = '共 ' + rows.length + ' 条';
+      var body = document.getElementById('body');
+      if (!rows.length) {
+        body.innerHTML = '<tr><td colspan="7" class="px-4 py-12 text-center text-slate-400">暂无港口</td></tr>';
+        return;
+      }
+      body.innerHTML = rows.map(function (r) {
+        var badge = r.status === 'enabled' ? '<span class="badge badge-ok">启用</span>' : '<span class="badge badge-off">停用</span>';
+        var toggle = r.status === 'enabled'
+          ? '<button type="button" class="text-rose-600 hover:underline ml-3" onclick="askStatus(\'' + r.id + '\',\'disabled\')">停用</button>'
+          : '<button type="button" class="text-teal-700 hover:underline ml-3" onclick="askStatus(\'' + r.id + '\',\'enabled\')">启用</button>';
+        return '<tr class="table-row border-t">' +
+          '<td class="px-4 py-3 tabular-nums">' + esc(r.code) + '</td>' +
+          '<td class="px-4 py-3 font-medium">' + esc(r.name) + '</td>' +
+          '<td class="px-4 py-3">' + esc(dash(r.location)) + '</td>' +
+          '<td class="px-4 py-3 tabular-nums">' + esc(dash(r.bulkThroughput)) + '</td>' +
+          '<td class="px-4 py-3 tabular-nums">' + esc(dash(r.teu)) + '</td>' +
+          '<td class="px-4 py-3">' + badge + '</td>' +
+          '<td class="px-4 py-3 whitespace-nowrap">' +
+            '<button type="button" class="text-teal-700 hover:underline" onclick="openView(\'' + r.id + '\')">查看</button>' +
+            '<button type="button" class="text-teal-700 hover:underline ml-3" onclick="openEdit(\'' + r.id + '\')">编辑</button>' +
+            toggle +
+            '<button type="button" class="text-rose-600 hover:underline ml-3" onclick="tryDelete(\'' + r.id + '\')">删除</button>' +
+          '</td></tr>';
+      }).join('');
+    }
+    function setReadonly(flag) {
+      readonly = !!flag;
+      ['fName','fBulk','fTeu','fLocation','fIntro'].forEach(function (id) {
+        document.getElementById(id).disabled = readonly;
+      });
+      document.getElementById('btnAddContact').classList.toggle('hidden', readonly);
+      document.getElementById('btnSave').classList.toggle('hidden', readonly);
+      document.getElementById('classTrigger').disabled = readonly;
+      document.getElementById('cargoTrigger').disabled = readonly || !cargoClasses.length;
+      closeClassDrop();
+      closeCargoDrop();
+      renderContacts();
+      renderCargos();
+    }
+    function renderContacts() {
+      var box = document.getElementById('contactBox');
+      if (!contacts.length) {
+        box.innerHTML = '<div class="text-sm text-slate-400">' + (readonly ? '—' : '暂无联系人，可新增') + '</div>';
+        return;
+      }
+      box.innerHTML = contacts.map(function (c, i) {
+        return '<div class="grid grid-cols-1 md:grid-cols-5 gap-2">' +
+          '<input class="md:col-span-2 border border-slate-200 rounded-xl px-3 py-2" placeholder="联系人" value="' + esc(c.name) + '" ' + (readonly ? 'disabled' : '') + ' oninput="contacts[' + i + '].name=this.value" />' +
+          '<input class="md:col-span-2 border border-slate-200 rounded-xl px-3 py-2" placeholder="联系电话" value="' + esc(c.phone) + '" ' + (readonly ? 'disabled' : '') + ' oninput="contacts[' + i + '].phone=this.value" />' +
+          (readonly ? '<span></span>' : '<button type="button" class="text-rose-600 text-sm" onclick="removeContact(' + i + ')">删除</button>') +
+          '</div>';
+      }).join('');
+    }
+    function setTriggerText(id, summary, placeholder) {
+      var text = document.getElementById(id);
+      text.textContent = summary || placeholder;
+      text.classList.toggle('text-slate-400', !summary);
+      text.classList.toggle('text-slate-800', !!summary);
+    }
+    function renderCargos() {
+      setTriggerText('classTriggerText', cargoClasses.length ? cargoClasses.join('、') : '', readonly ? '—' : '请选择货类');
+      var namePlaceholder = readonly ? '—' : (cargoClasses.length ? '请选择货种' : '请先选择货类');
+      setTriggerText('cargoTriggerText', cargoNames.length ? cargoNames.join('、') : '', namePlaceholder);
+      document.getElementById('cargoTrigger').disabled = readonly || !cargoClasses.length;
+      document.getElementById('classDrop').innerHTML = D.cargoClasses().map(function (cls) {
+        var on = cargoClasses.indexOf(cls) >= 0;
+        return '<label class="cargo-opt"><input type="checkbox" ' + (on ? 'checked' : '') + ' onchange="toggleClass(\'' + cls + '\')" />' + esc(cls) + '</label>';
+      }).join('');
+      var names = D.cargoNamesOf(cargoClasses);
+      document.getElementById('cargoDrop').innerHTML = names.length
+        ? names.map(function (name) {
+            var on = cargoNames.indexOf(name) >= 0;
+            return '<label class="cargo-opt"><input type="checkbox" ' + (on ? 'checked' : '') + ' onchange="toggleCargo(\'' + name + '\')" />' + esc(name) + '</label>';
+          }).join('')
+        : '<div class="text-sm text-slate-400 px-2 py-2">请先选择货类</div>';
+    }
+    function toggleClassDrop(e) {
+      if (e) e.stopPropagation();
+      if (readonly) return;
+      closeCargoDrop();
+      document.getElementById('classDrop').classList.toggle('hidden');
+    }
+    function toggleCargoDrop(e) {
+      if (e) e.stopPropagation();
+      if (readonly || !cargoClasses.length) return;
+      closeClassDrop();
+      document.getElementById('cargoDrop').classList.toggle('hidden');
+    }
+    function closeClassDrop() {
+      document.getElementById('classDrop').classList.add('hidden');
+    }
+    function closeCargoDrop() {
+      document.getElementById('cargoDrop').classList.add('hidden');
+    }
+    function toggleClass(cls) {
+      if (readonly) return;
+      var i = cargoClasses.indexOf(cls);
+      if (i >= 0) cargoClasses.splice(i, 1);
+      else cargoClasses.push(cls);
+      var allowed = D.cargoNamesOf(cargoClasses);
+      cargoNames = cargoNames.filter(function (n) { return allowed.indexOf(n) >= 0; });
+      renderCargos();
+      document.getElementById('classDrop').classList.remove('hidden');
+    }
+    function addContact() {
+      contacts.push({ name: '', phone: '' });
+      renderContacts();
+    }
+    function removeContact(i) {
+      contacts.splice(i, 1);
+      renderContacts();
+    }
+    function toggleCargo(name) {
+      if (readonly) return;
+      var i = cargoNames.indexOf(name);
+      if (i >= 0) cargoNames.splice(i, 1);
+      else cargoNames.push(name);
+      renderCargos();
+      document.getElementById('cargoDrop').classList.remove('hidden');
+    }
+    function fillForm(r) {
+      document.getElementById('fCode').value = r ? r.code : D.peekCode();
+      document.getElementById('fName').value = r ? r.name : '';
+      document.getElementById('fBulk').value = r && r.bulkThroughput !== '' && r.bulkThroughput != null ? r.bulkThroughput : '';
+      document.getElementById('fTeu').value = r && r.teu !== '' && r.teu != null ? r.teu : '';
+      document.getElementById('fLocation').value = r ? (r.location || '') : '';
+      document.getElementById('fIntro').value = r ? (r.intro || '') : '';
+      contacts = r && r.contacts ? JSON.parse(JSON.stringify(r.contacts)) : [];
+      cargoNames = r && r.cargoNames ? r.cargoNames.slice() : [];
+      cargoClasses = r && r.cargoClasses && r.cargoClasses.length ? r.cargoClasses.slice() : D.classesOfNames(cargoNames);
+    }
+    function payload() {
+      return {
+        name: document.getElementById('fName').value,
+        location: document.getElementById('fLocation').value,
+        bulkThroughput: document.getElementById('fBulk').value,
+        teu: document.getElementById('fTeu').value,
+        contacts: contacts,
+        cargoClasses: cargoClasses,
+        cargoNames: cargoNames,
+        intro: document.getElementById('fIntro').value
+      };
+    }
+    function openCreate() {
+      document.getElementById('modalTitle').textContent = '新增港口';
+      document.getElementById('editId').value = '';
+      fillForm(null);
+      setReadonly(false);
+      document.getElementById('mask').classList.add('open');
+    }
+    function openEdit(id) {
+      var r = D.get(id);
+      if (!r) return;
+      document.getElementById('modalTitle').textContent = '编辑港口';
+      document.getElementById('editId').value = id;
+      fillForm(r);
+      setReadonly(false);
+      document.getElementById('mask').classList.add('open');
+    }
+    function openView(id) {
+      var r = D.get(id);
+      if (!r) return;
+      document.getElementById('modalTitle').textContent = '查看港口';
+      document.getElementById('editId').value = id;
+      fillForm(r);
+      setReadonly(true);
+      document.getElementById('mask').classList.add('open');
+    }
+    function closeModal(e) {
+      if (e && e.target && e.target !== document.getElementById('mask') && e.type === 'click') return;
+      closeClassDrop();
+      closeCargoDrop();
+      document.getElementById('mask').classList.remove('open');
+    }
+    function saveModal() {
+      var id = document.getElementById('editId').value;
+      var res = id ? D.update(id, payload()) : D.create(payload());
+      if (!res.ok) { showToast(res.msg, 'err'); return; }
+      closeModal();
+      render();
+      showToast(id ? '已保存' : '港口已新增');
+    }
+    function askStatus(id, status) {
+      var r = D.get(id);
+      if (!r) return;
+      pendingId = id;
+      pendingStatus = status;
+      document.getElementById('askTitle').textContent = status === 'disabled' ? '确认停用' : '确认启用';
+      document.getElementById('askText').textContent = status === 'disabled'
+        ? '确认停用港口「' + r.name + '」？停用后船舶预报不可再选。'
+        : '确认启用港口「' + r.name + '」？';
+      document.getElementById('askMask').classList.add('open');
+    }
+    function closeAsk(e) {
+      if (e && e.target && e.target !== document.getElementById('askMask') && e.type === 'click') return;
+      document.getElementById('askMask').classList.remove('open');
+    }
+    function submitAsk() {
+      var res = D.setStatus(pendingId, pendingStatus);
+      if (!res.ok) { showToast(res.msg, 'err'); return; }
+      closeAsk();
+      render();
+      showToast(pendingStatus === 'disabled' ? '已停用' : '已启用', pendingStatus === 'disabled' ? 'warn' : 'ok');
+    }
+    function tryDelete(id) {
+      var r = D.get(id);
+      if (!r) { showToast('港口不存在', 'err'); return; }
+      if (D.hasBizRef(id)) {
+        document.getElementById('tipMask').classList.add('open');
+        return;
+      }
+      var res = D.remove(id);
+      if (!res.ok) {
+        if (res.linked) {
+          document.getElementById('tipMask').classList.add('open');
+          return;
+        }
+        showToast(res.msg, 'err');
+        return;
+      }
+      render();
+      showToast('已删除');
+    }
+    function closeTip(e) {
+      if (e && e.target && e.target !== document.getElementById('tipMask') && e.type === 'click') return;
+      document.getElementById('tipMask').classList.remove('open');
+    }
+    document.addEventListener('click', function (e) {
+      var classWrap = document.getElementById('classWrap');
+      var wrap = document.getElementById('cargoWrap');
+      if (classWrap && !classWrap.contains(e.target)) closeClassDrop();
+      if (wrap && !wrap.contains(e.target)) closeCargoDrop();
+    });
+    document.addEventListener('DOMContentLoaded', render);
+  </script>
+</body>
+</html>

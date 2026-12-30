@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>船舶作业记录 · v2.0.0</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <script src="../assets/ship-forecast-demo.js?v=20261229q"></script>
+  <script src="../assets/ship-dispatch-demo.js?v=20261229q"></script>
+  <script src="../assets/work-stat-sheet-store.js?v=20261229q"></script>
+  <script src="../assets/ship-work-record-store.js?v=20261229q"></script>
+  <style>
+    :root { --brand: #0f766e; --brand-hover: #0d9488; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif; line-height: 1.6; }
+    .sidebar { background: #1e293b; }
+    .card { background: #fff; border-radius: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+    .btn { border-radius: 20px; transition: all .15s ease; }
+    .btn:active { transform: scale(0.95); }
+    .btn-brand { background: var(--brand); color: #fff; }
+    .btn-brand:hover { background: var(--brand-hover); }
+    .table-row:hover { background: #f8fafc; }
+    .filter-input { width: 220px; max-width: 100%; border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px 12px; background: #fff; }
+    .filter-input:focus { outline: none; border-color: #0f766e; box-shadow: 0 0 0 3px rgba(15,118,110,0.12); }
+    .n-input { width: 96px; border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px 12px; background: #fff; }
+    .n-input:focus { outline: none; border-color: #0f766e; box-shadow: 0 0 0 3px rgba(15,118,110,0.12); }
+    .tab-btn { border-radius: 999px; padding: 6px 14px; font-size: 13px; border: 1px solid #e2e8f0; background: #fff; color: #64748b; }
+    .tab-btn.active { background: #0f766e; border-color: #0f766e; color: #fff; }
+    .badge { border-radius: 999px; font-size: 12px; padding: 2px 10px; }
+    .badge-pending { background: #fef3c7; color: #b45309; }
+    .badge-ok { background: #d1fae5; color: #047857; }
+    .record-table { width: 100%; min-width: 1480px; border-collapse: separate; border-spacing: 0; }
+    .record-table th, .record-table td { white-space: nowrap; }
+    .record-table th:last-child, .record-table td:last-child { position: sticky; right: 0; background: #fff; box-shadow: -8px 0 8px -8px rgba(15,23,42,0.12); }
+    .record-table thead th:last-child { background: #f8fafc; }
+    .toast { position: fixed; top: 24px; right: 24px; z-index: 80; min-width: 240px; border-radius: 16px; box-shadow: 0 12px 40px rgba(0,0,0,0.12); }
+    .modal-mask { position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 70; display: none; align-items: center; justify-content: center; padding: 24px; }
+    .modal-mask.open { display: flex; }
+    .form-ctrl { width: 100%; border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px 12px; background: #fff; }
+    .form-ctrl:focus { outline: none; border-color: #0f766e; box-shadow: 0 0 0 3px rgba(15,118,110,0.12); }
+    .modal-panel { background: #fff; border-radius: 24px; box-shadow: 0 16px 48px rgba(15,23,42,0.16); width: 100%; display: flex; flex-direction: column; max-height: 85vh; overflow: hidden; }
+    .modal-panel.size-sm { max-width: 560px; }
+    .modal-panel.size-md { max-width: 860px; }
+    .modal-panel.is-large { max-width: none; width: min(1200px, 96vw); height: 90vh; max-height: 90vh; }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 22px; border-bottom: 1px solid #f1f5f9; }
+    .modal-head h3 { font-size: 16px; font-weight: 600; }
+    .modal-head-actions { display: flex; align-items: center; gap: 8px; }
+    .modal-size-btn { border: 1px solid #e2e8f0; background: #fff; color: #475569; border-radius: 999px; padding: 4px 12px; font-size: 12px; }
+    .modal-size-btn:hover { border-color: #0f766e; color: #0f766e; }
+    .modal-close { width: 32px; height: 32px; border-radius: 999px; color: #94a3b8; }
+    .modal-close:hover { background: #f8fafc; color: #475569; }
+    .modal-body { padding: 18px 22px; overflow: auto; flex: 1; }
+    .modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 22px; border-top: 1px solid #f1f5f9; background: #fff; }
+    .sec { border: 1px solid #e2e8f0; border-radius: 16px; padding: 14px 16px; margin-bottom: 14px; background: #fff; }
+    .sec:last-child { margin-bottom: 0; }
+    .sec-title { font-size: 12px; font-weight: 600; color: #0f766e; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+    .info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+    .modal-panel.is-large .info-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .info-item .k { font-size: 12px; color: #94a3b8; margin-bottom: 2px; }
+    .info-item .v { font-size: 13px; color: #0f172a; }
+    .hint { font-size: 12px; color: #64748b; background: #f8fafc; border-radius: 12px; padding: 10px 12px; }
+    .hour-table { width: 100%; border-collapse: collapse; }
+    .hour-table th, .hour-table td { padding: 8px 10px; border-top: 1px solid #f1f5f9; white-space: nowrap; }
+    .hour-table thead th { border-top: 0; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <div class="flex min-h-screen">
+    <aside class="sidebar w-64 shrink-0 text-slate-100 flex flex-col">
+      <div class="px-5 py-6 border-b border-slate-700">
+        <div class="text-xs text-slate-400 mb-1">TOS 子模块 · v2.0.0</div>
+        <div class="text-lg font-semibold leading-snug">船舶作业</div>
+      </div>
+      <nav class="p-3 flex-1">
+        <div class="px-4 pt-3 pb-1 text-xs tracking-wide text-slate-500">作业管理</div>
+        <a href="ship-forecast-pc.html" class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-slate-700 hover:text-white">
+          <i class="fa-solid fa-calendar-days w-5 text-center text-xs"></i><span>船舶预报</span>
+        </a>
+        <a href="ship-dispatch-pc.html" class="mt-1 flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-slate-700 hover:text-white">
+          <i class="fa-solid fa-ship w-5 text-center text-xs"></i><span>船舶调度</span>
+        </a>
+        <a href="work-stat-edit-pc.html" class="mt-1 flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-slate-700 hover:text-white">
+          <i class="fa-solid fa-table w-5 text-center text-xs"></i><span>工班作业</span>
+        </a>
+        <a href="work-stat-records-pc.html" class="mt-1 flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-slate-700 hover:text-white">
+          <i class="fa-solid fa-clipboard-check w-5 text-center text-xs"></i><span>司机作业记录</span>
+        </a>
+        <a href="ship-work-record-pc.html" class="mt-1 flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm bg-slate-700 text-white">
+          <i class="fa-solid fa-clipboard-list w-5 text-center text-xs"></i><span>船舶作业记录</span>
+        </a>
+        <div class="px-4 pt-4 pb-1 text-xs tracking-wide text-slate-500">主数据</div>
+        <a href="port-mgmt-pc.html" class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-slate-700 hover:text-white">
+          <i class="fa-solid fa-anchor w-5 text-center text-xs"></i><span>港口管理</span>
+        </a>
+      </nav>
+      <div class="p-4 text-xs text-slate-500 border-t border-slate-700"><a href="../index.html" class="hover:text-slate-300">返回版本入口</a></div>
+    </aside>
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8">
+        <div>
+          <h1 class="text-lg font-semibold">船舶作业记录</h1>
+        </div>
+      </header>
+      <main class="flex-1 p-6 overflow-auto">
+        <div class="max-w-7xl mx-auto space-y-4">
+          <div class="card p-5">
+            <div class="flex flex-wrap gap-2 mb-4" id="tabs">
+              <button type="button" class="tab-btn active" data-tab="all" onclick="switchTab('all')">全部</button>
+              <button type="button" class="tab-btn" data-tab="pending" onclick="switchTab('pending')">待确认</button>
+              <button type="button" class="tab-btn" data-tab="confirmed" onclick="switchTab('confirmed')">已确认</button>
+            </div>
+            <div class="flex flex-wrap gap-3 items-end">
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">船舶</label>
+                <input id="fShip" class="filter-input" placeholder="船名" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">客户</label>
+                <input id="fCustomer" class="filter-input" placeholder="客户" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">自动确认阈值 N%</label>
+                <div class="flex items-center gap-2">
+                  <input id="fN" class="n-input" />
+                  <span class="text-sm text-slate-500">%</span>
+                  <button type="button" class="btn border border-slate-200 bg-white px-4 py-2 text-sm" onclick="saveThreshold()">保存设置</button>
+                </div>
+              </div>
+              <button type="button" class="btn btn-brand px-5 py-2 text-sm" onclick="render()">查询</button>
+              <button type="button" class="btn border border-slate-200 bg-white px-5 py-2 text-sm" onclick="resetFilters()">重置</button>
+            </div>
+          </div>
+          <div class="card overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="record-table text-sm">
+                <thead class="bg-slate-50 text-slate-500 text-left">
+                  <tr>
+                    <th class="px-4 py-3 font-medium">船舶</th>
+                    <th class="px-4 py-3 font-medium">客户</th>
+                    <th class="px-4 py-3 font-medium">合同</th>
+                    <th class="px-4 py-3 font-medium">货类</th>
+                    <th class="px-4 py-3 font-medium">货种</th>
+                    <th class="px-4 py-3 font-medium">计划作业量</th>
+                    <th class="px-4 py-3 font-medium">船舶作业量</th>
+                    <th class="px-4 py-3 font-medium">司机作业量</th>
+                    <th class="px-4 py-3 font-medium">修正作业量</th>
+                    <th class="px-4 py-3 font-medium">误差</th>
+                    <th class="px-4 py-3 font-medium">完工时间</th>
+                    <th class="px-4 py-3 font-medium">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="body"></tbody>
+              </table>
+            </div>
+            <div class="px-5 py-4 border-t text-sm text-slate-500" id="count">共 0 条</div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div id="confirmModal" class="modal-mask" onclick="if(event.target===this)closeConfirm()">
+    <div class="modal-panel size-sm" id="confirmPanel" onclick="event.stopPropagation()">
+      <div class="modal-head">
+        <h3>手动确认</h3>
+        <div class="modal-head-actions">
+          <button type="button" class="modal-size-btn" data-panel="confirmPanel" onclick="toggleModalSize('confirmPanel', this)"><i class="fa-solid fa-expand mr-1"></i>大弹窗</button>
+          <button type="button" class="modal-close" onclick="closeConfirm()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="sec">
+          <div class="sec-title"><i class="fa-solid fa-ship"></i>船舶作业信息</div>
+          <p class="text-xs text-slate-500 mb-3" id="confirmHint">—</p>
+          <div class="info-grid">
+            <div class="info-item"><div class="k">船舶作业量</div><div class="v" id="cShipQty">—</div></div>
+            <div class="info-item"><div class="k">司机作业量</div><div class="v" id="cDriverQty">—</div></div>
+          </div>
+        </div>
+        <div class="sec">
+          <div class="sec-title"><i class="fa-solid fa-pen-to-square"></i>修正作业量</div>
+          <label class="block text-xs text-slate-500 mb-1">修正作业量（吨）</label>
+          <input id="cQty" class="form-ctrl" />
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn border border-slate-200 bg-white px-4 py-2 text-sm" onclick="closeConfirm()">取消</button>
+        <button type="button" class="btn btn-brand px-5 py-2 text-sm" onclick="submitConfirm()">提交审批</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="viewModal" class="modal-mask" onclick="if(event.target===this)closeView()">
+    <div class="modal-panel size-md" id="viewPanel" onclick="event.stopPropagation()">
+      <div class="modal-head">
+        <h3 id="viewTitle">查看船舶作业记录</h3>
+        <div class="modal-head-actions">
+          <button type="button" class="modal-size-btn" data-panel="viewPanel" onclick="toggleModalSize('viewPanel', this)"><i class="fa-solid fa-expand mr-1"></i>大弹窗</button>
+          <button type="button" class="modal-close" onclick="closeView()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
+      <div class="modal-body" id="viewBody"></div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-brand px-5 py-2 text-sm" onclick="closeView()">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="auditModal" class="modal-mask" onclick="if(event.target===this)closeAudit()">
+    <div class="modal-panel size-sm" id="auditPanel" onclick="event.stopPropagation()">
+      <div class="modal-head">
+        <h3>审核手动确认</h3>
+        <div class="modal-head-actions">
+          <button type="button" class="modal-size-btn" data-panel="auditPanel" onclick="toggleModalSize('auditPanel', this)"><i class="fa-solid fa-expand mr-1"></i>大弹窗</button>
+          <button type="button" class="modal-close" onclick="closeAudit()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="sec">
+          <div class="sec-title"><i class="fa-solid fa-clipboard-check"></i>待审核信息</div>
+          <p class="text-xs text-slate-500 mb-3" id="auditHint">—</p>
+          <div class="info-grid">
+            <div class="info-item"><div class="k">船舶作业量</div><div class="v" id="aShipQty">—</div></div>
+            <div class="info-item"><div class="k">司机作业量</div><div class="v" id="aDriverQty">—</div></div>
+            <div class="info-item"><div class="k">修正作业量</div><div class="v" id="aCorrQty">—</div></div>
+            <div class="info-item"><div class="k">误差</div><div class="v" id="aError">—</div></div>
+          </div>
+        </div>
+        <div class="sec">
+          <div class="sec-title"><i class="fa-solid fa-comment-dots"></i>审核意见</div>
+          <label class="block text-xs text-slate-500 mb-1">驳回原因（选填）</label>
+          <textarea id="auditReason" rows="3" class="form-ctrl" placeholder="驳回时可选填"></textarea>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn border border-slate-200 bg-white px-4 py-2 text-sm" onclick="closeAudit()">取消</button>
+        <button type="button" class="btn bg-red-600 text-white px-5 py-2 text-sm" onclick="rejectAudit()">驳回</button>
+        <button type="button" class="btn btn-brand px-5 py-2 text-sm" onclick="passAudit()">通过</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var D = ShipDispatchDemo;
+    var S = WorkStatSheetStore;
+    var R = ShipWorkRecordStore;
+    var currentTab = 'all';
+    var confirmId = '';
+    var auditId = '';
+
+    function showToast(msg, type) {
+      type = type || 'ok';
+      var el = document.createElement('div');
+      el.className = 'toast px-4 py-3 text-sm text-white ' + (type === 'err' ? 'bg-red-500' : type === 'warn' ? 'bg-amber-500' : 'bg-emerald-500');
+      el.textContent = msg;
+      document.body.appendChild(el);
+      setTimeout(function () { el.remove(); }, 2600);
+    }
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    }
+
+    function tonText(v) {
+      if (v == null || v === '') return '—';
+      var n = Number(v);
+      if (isNaN(n)) return '—';
+      return n.toFixed(2) + ' 吨';
+    }
+
+    function pctText(driverQty, shipQty) {
+      if (driverQty == null || driverQty === '' || shipQty == null || shipQty === '') return '—';
+      var d = Number(driverQty);
+      var s = Number(shipQty);
+      if (isNaN(d) || isNaN(s) || s === 0) return '—';
+      var pct = Math.round(((d - s) / s) * 10000) / 100;
+      var sign = pct > 0 ? '+' : '';
+      return sign + pct.toFixed(2) + '%';
+    }
+
+    function firstLine(s) {
+      return (s && s.lines && s.lines[0]) || {};
+    }
+
+    function findRow(id) {
+      var list = D.list({});
+      for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+      return null;
+    }
+
+    function shipQtyOf(r) {
+      return r.finish && r.finish.qty != null && r.finish.qty !== '' ? r.finish.qty : null;
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('#tabs .tab-btn').forEach(function (b) {
+        b.classList.toggle('active', b.getAttribute('data-tab') === tab);
+      });
+      render();
+    }
+
+    function saveThreshold() {
+      var res = R.setThreshold(document.getElementById('fN').value);
+      if (!res.ok) { showToast(res.msg, 'err'); return; }
+      showToast('已保存自动确认阈值 ' + res.threshold.toFixed(2) + '%');
+      render();
+    }
+
+    function resetFilters() {
+      document.getElementById('fShip').value = '';
+      document.getElementById('fCustomer').value = '';
+      render();
+    }
+
+    function resetModalSize(panelId) {
+      var panel = document.getElementById(panelId);
+      if (!panel) return;
+      panel.classList.remove('is-large');
+      var btn = panel.querySelector('.modal-size-btn');
+      if (btn) btn.innerHTML = '<i class="fa-solid fa-expand mr-1"></i>大弹窗';
+    }
+
+    function toggleModalSize(panelId, btn) {
+      var panel = document.getElementById(panelId);
+      if (!panel) return;
+      var large = panel.classList.toggle('is-large');
+      if (btn) btn.innerHTML = large
+        ? '<i class="fa-solid fa-compress mr-1"></i>还原'
+        : '<i class="fa-solid fa-expand mr-1"></i>大弹窗';
+    }
+
+    function openConfirm(id) {
+      var row = findRow(id);
+      if (!row) return;
+      var shipQty = shipQtyOf(row);
+      var driverQty = R.originalDriverQty(row, D.driverQtySum(row));
+      confirmId = id;
+      resetModalSize('confirmPanel');
+      document.getElementById('confirmHint').textContent = ((row.snapshot && row.snapshot.shipName) || '船舶') + ' · 误差 ' + pctText(driverQty, shipQty);
+      document.getElementById('cShipQty').textContent = tonText(shipQty);
+      document.getElementById('cDriverQty').textContent = tonText(driverQty);
+      document.getElementById('cQty').value = shipQty == null ? '' : Number(shipQty).toFixed(2);
+      document.getElementById('confirmModal').classList.add('open');
+    }
+
+    function closeConfirm() {
+      confirmId = '';
+      resetModalSize('confirmPanel');
+      document.getElementById('confirmModal').classList.remove('open');
+    }
+
+    function submitConfirm() {
+      var row = findRow(confirmId);
+      if (!row) return;
+      var res = R.submitManual(row, D.driverQtySum(row), shipQtyOf(row), document.getElementById('cQty').value);
+      if (!res.ok) { showToast(res.msg, 'err'); return; }
+      closeConfirm();
+      showToast('已提交审批');
+      render();
+    }
+
+    function statusText(state) {
+      if (state.status === 'approving') return '审批中';
+      if (state.confirmType === 'auto') return '已自动确认';
+      if (state.tab === 'confirmed') return '已确认';
+      if (state.status === 'rejected') return '已驳回，待重新确认';
+      return '待确认';
+    }
+
+    function openView(id) {
+      var row = findRow(id);
+      if (!row) return;
+      var s = row.snapshot || {};
+      var line = firstLine(s);
+      var shipQty = shipQtyOf(row);
+      var driverQty = R.originalDriverQty(row, D.driverQtySum(row));
+      var state = R.resolve(row, driverQty, shipQty);
+      var rec = R.getRecord(row.id) || {};
+      var hours = S.listVesselHours ? S.listVesselHours(row) : [];
+      var hourTotal = S.vesselHourTotal ? S.vesselHourTotal(row) : 0;
+      resetModalSize('viewPanel');
+      document.getElementById('viewTitle').textContent = (s.shipName || '船舶') + ' · 查看';
+      function infoItem(k, v) {
+        return '<div class="info-item"><div class="k">' + k + '</div><div class="v">' + v + '</div></div>';
+      }
+      var html = '<div class="sec"><div class="sec-title"><i class="fa-solid fa-circle-info"></i>作业信息</div><div class="info-grid">' +
+        infoItem('客户', esc(s.customer || '—')) +
+        infoItem('合同', esc(s.contractName || '—')) +
+        infoItem('货类 / 货种', esc((line.cargoClass || '—') + ' / ' + (line.cargoName || '—'))) +
+        infoItem('计划作业量', tonText(s.planTonnage)) +
+        infoItem('船舶作业量', tonText(shipQty)) +
+        infoItem('司机作业量', tonText(driverQty)) +
+        infoItem('修正作业量', tonText(state.correctedQty)) +
+        infoItem('误差', pctText(driverQty, shipQty)) +
+        infoItem('完工时间', esc(D.fmtTime(row.finish && row.finish.time))) +
+        infoItem('确认状态', esc(statusText(state)));
+      if (rec.rejectReason) html += infoItem('最近驳回原因', esc(rec.rejectReason));
+      html += '</div></div>';
+      html += '<div class="sec"><div class="sec-title"><i class="fa-solid fa-clock"></i>工班小时作业量 · 合计 ' + hourTotal.toFixed(2) + ' 吨</div>';
+      if (!hours.length) {
+        html += '<p class="text-slate-400">暂无小时作业量</p>';
+      } else {
+        html += '<div class="overflow-x-auto border border-slate-100 rounded-xl"><table class="hour-table text-sm"><thead class="bg-slate-50 text-slate-500 text-left"><tr>' +
+          '<th>开班日</th><th>班次</th><th>时段</th><th>机械</th><th>司机</th><th>作业量</th></tr></thead><tbody>' +
+          hours.map(function (h) {
+            return '<tr><td>' + esc(h.date) + '</td><td>' + esc(h.shift) + '</td><td>' + esc(h.slot) + '</td><td>' +
+              esc(h.machine || '—') + '</td><td>' + esc(h.driver || '—') + '</td><td>' + tonText(h.qty) + '</td></tr>';
+          }).join('') +
+          '</tbody></table></div>';
+      }
+      html += '</div>';
+      document.getElementById('viewBody').innerHTML = html;
+      document.getElementById('viewModal').classList.add('open');
+    }
+
+    function closeView() {
+      resetModalSize('viewPanel');
+      document.getElementById('viewModal').classList.remove('open');
+    }
+
+    function openAudit(id) {
+      var row = findRow(id);
+      if (!row) return;
+      var shipQty = shipQtyOf(row);
+      var driverQty = R.originalDriverQty(row, D.driverQtySum(row));
+      var rec = R.getRecord(row.id) || {};
+      auditId = id;
+      resetModalSize('auditPanel');
+      document.getElementById('auditHint').textContent = ((row.snapshot && row.snapshot.shipName) || '船舶') + ' · 待审核';
+      document.getElementById('aShipQty').textContent = tonText(shipQty);
+      document.getElementById('aDriverQty').textContent = tonText(driverQty);
+      document.getElementById('aCorrQty').textContent = tonText(rec.submittedQty);
+      document.getElementById('aError').textContent = pctText(driverQty, shipQty);
+      document.getElementById('auditReason').value = '';
+      document.getElementById('auditModal').classList.add('open');
+    }
+
+    function closeAudit() {
+      auditId = '';
+      resetModalSize('auditPanel');
+      document.getElementById('auditModal').classList.remove('open');
+    }
+
+    function passAudit() {
+      var row = findRow(auditId);
+      if (!row) return;
+      var res = R.approve(row, D.driverQtySum(row), shipQtyOf(row));
+      if (!res.ok) { showToast(res.msg, 'err'); return; }
+      closeAudit();
+      showToast('已通过，工班小时作业量已按比例修正');
+      render();
+    }
+
+    function rejectAudit() {
+      var row = findRow(auditId);
+      if (!row) return;
+      var res = R.reject(row, document.getElementById('auditReason').value);
+      if (!res.ok) { showToast(res.msg, 'err'); return; }
+      closeAudit();
+      showToast('已驳回，请重新手动确认', 'warn');
+      render();
+    }
+
+    function opsHtml(r, state) {
+      var html = '<button type="button" class="text-teal-700 hover:underline mr-2" onclick="openView(\'' + r.id + '\')">查看</button>';
+      if (state.status === 'approving') {
+        html += '<button type="button" class="text-teal-700 hover:underline" onclick="openAudit(\'' + r.id + '\')">审核</button>';
+      } else if (state.tab === 'pending') {
+        html += '<button type="button" class="text-teal-700 hover:underline" onclick="openConfirm(\'' + r.id + '\')">确认</button>';
+      }
+      return html;
+    }
+
+    function render() {
+      if (S.syncFromDispatch) S.syncFromDispatch();
+      document.getElementById('fN').value = R.getThreshold().toFixed(2);
+      var ship = String(document.getElementById('fShip').value || '').trim();
+      var customer = String(document.getElementById('fCustomer').value || '').trim();
+      var rows = D.list({}).filter(function (r) {
+        if (r.status !== 'finished' && r.status !== 'departed') return false;
+        var s = r.snapshot || {};
+        if (ship && String(s.shipName || '').indexOf(ship) < 0) return false;
+        if (customer && String(s.customer || '').indexOf(customer) < 0) return false;
+        var driverQty = R.originalDriverQty(r, D.driverQtySum(r));
+        var state = R.resolve(r, driverQty, shipQtyOf(r));
+        if (currentTab !== 'all' && state.tab !== currentTab) return false;
+        return true;
+      }).sort(function (a, b) {
+        var ta = (a.finish && a.finish.time) || '';
+        var tb = (b.finish && b.finish.time) || '';
+        return ta < tb ? 1 : -1;
+      });
+      var body = document.getElementById('body');
+      document.getElementById('count').textContent = '共 ' + rows.length + ' 条';
+      if (!rows.length) {
+        body.innerHTML = '<tr><td colspan="12" class="px-4 py-12 text-center text-slate-400">暂无船舶作业记录</td></tr>';
+        return;
+      }
+      body.innerHTML = rows.map(function (r) {
+        var s = r.snapshot || {};
+        var line = firstLine(s);
+        var shipQty = shipQtyOf(r);
+        var driverQty = R.originalDriverQty(r, D.driverQtySum(r));
+        var state = R.resolve(r, driverQty, shipQty);
+        var finishTime = D.fmtTime(r.finish && r.finish.time);
+        var corr = state.correctedQty;
+        if (state.status === 'approving') corr = state.correctedQty;
+        return '<tr class="table-row border-t border-slate-100">' +
+          '<td class="px-4 py-3 font-medium">' + esc(s.shipName || '—') + '</td>' +
+          '<td class="px-4 py-3">' + esc(s.customer || '—') + '</td>' +
+          '<td class="px-4 py-3">' + esc(s.contractName || '—') + '</td>' +
+          '<td class="px-4 py-3">' + esc(line.cargoClass || '—') + '</td>' +
+          '<td class="px-4 py-3">' + esc(line.cargoName || '—') + '</td>' +
+          '<td class="px-4 py-3">' + tonText(s.planTonnage) + '</td>' +
+          '<td class="px-4 py-3">' + tonText(shipQty) + '</td>' +
+          '<td class="px-4 py-3">' + tonText(driverQty) + '</td>' +
+          '<td class="px-4 py-3">' + tonText(corr) + (state.status === 'approving' ? ' <span class="badge badge-pending">审批中</span>' : '') + '</td>' +
+          '<td class="px-4 py-3 tabular-nums">' + pctText(driverQty, shipQty) + '</td>' +
+          '<td class="px-4 py-3 tabular-nums">' + esc(finishTime) + '</td>' +
+          '<td class="px-4 py-3">' + opsHtml(r, state) + '</td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    document.addEventListener('DOMContentLoaded', render);
+  </script>
+</body>
+</html>

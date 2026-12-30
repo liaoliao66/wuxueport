@@ -6,9 +6,10 @@
   <title>船舶预报 · v2.0.0</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
-  <script src="../assets/ship-forecast-demo.js"></script>
-  <script src="../assets/ship-dispatch-demo.js"></script>
-  <script src="../assets/ship-forecast-fill.js"></script>
+  <script src="../assets/port-demo.js?v=20261230t"></script>
+  <script src="../assets/ship-forecast-demo.js?v=20261230t"></script>
+  <script src="../assets/ship-dispatch-demo.js?v=20261230r"></script>
+  <script src="../assets/ship-forecast-fill.js?v=20261230s"></script>
   <style>
     :root { --brand: #0f766e; --brand-hover: #0d9488; }
     body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif; line-height: 1.6; }
@@ -93,6 +94,19 @@
         <a href="ship-dispatch-pc.html" class="mt-1 flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-slate-700 hover:text-white">
           <i class="fa-solid fa-ship w-5 text-center text-xs"></i><span>船舶调度</span>
         </a>
+        <a href="work-stat-edit-pc.html" class="mt-1 flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-slate-700 hover:text-white">
+          <i class="fa-solid fa-table w-5 text-center text-xs"></i><span>工班作业</span>
+        </a>
+        <a href="work-stat-records-pc.html" class="mt-1 flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-slate-700 hover:text-white">
+          <i class="fa-solid fa-clipboard-check w-5 text-center text-xs"></i><span>司机作业记录</span>
+        </a>
+        <a href="ship-work-record-pc.html" class="mt-1 flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-slate-700 hover:text-white">
+          <i class="fa-solid fa-clipboard-list w-5 text-center text-xs"></i><span>船舶作业记录</span>
+        </a>
+        <div class="px-4 pt-4 pb-1 text-xs tracking-wide text-slate-500">主数据</div>
+        <a href="port-mgmt-pc.html" class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-slate-700 hover:text-white">
+          <i class="fa-solid fa-anchor w-5 text-center text-xs"></i><span>港口管理</span>
+        </a>
       </nav>
       <div class="p-4 text-xs text-slate-500 border-t border-slate-700"><a href="../index.html" class="hover:text-slate-300">返回版本入口</a></div>
     </aside>
@@ -100,7 +114,6 @@
       <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8">
         <div>
           <h1 class="text-lg font-semibold page-title">船舶预报</h1>
-          <p class="text-xs text-slate-500 page-sub">预报 → 确报（进入调度未入港）· 预抵到分 · 一船可多行装卸 · 本页不提供去调度</p>
         </div>
       </header>
       <main class="flex-1 p-6 overflow-auto">
@@ -115,7 +128,8 @@
               </div>
               <button type="button" class="btn btn-brand px-5 py-2 text-sm" onclick="openCreate()"><i class="fa-solid fa-plus mr-1"></i>新增预报</button>
             </div>
-            <div class="grid grid-cols-2 lg:grid-cols-6 gap-3">
+            <div class="grid grid-cols-2 lg:grid-cols-7 gap-3">
+              <input id="qNo" class="border border-slate-200 rounded-xl px-3 py-2" placeholder="委托单号" />
               <input id="qShip" class="border border-slate-200 rounded-xl px-3 py-2" placeholder="船名" />
               <input id="qCustomer" class="border border-slate-200 rounded-xl px-3 py-2" placeholder="客户" />
               <input id="qFrom" type="date" class="border border-slate-200 rounded-xl px-3 py-2" />
@@ -133,6 +147,7 @@
               <table class="forecast-table text-sm">
                 <thead class="bg-slate-50 text-slate-500 text-left">
                   <tr>
+                    <th class="px-4 py-3">委托单号</th>
                     <th class="px-4 py-3 col-ship">船名</th>
                     <th class="px-4 py-3">客户</th>
                     <th class="px-4 py-3">合同名称</th>
@@ -143,7 +158,6 @@
                     <th class="px-4 py-3">货类/货种</th>
                     <th class="px-4 py-3">吨位</th>
                     <th class="px-4 py-3">创建时间</th>
-                    <th class="px-4 py-3">更新时间</th>
                     <th class="px-4 py-3">状态</th>
                     <th class="px-4 py-3 col-ops">操作</th>
                   </tr>
@@ -172,7 +186,15 @@
       </div>
       <form id="forecastForm" class="form-modal-body space-y-4" onsubmit="return saveModal(event)">
         <input type="hidden" id="editId" value="" />
-        <p class="text-xs text-slate-500">可手填，也可点「文字填充」粘贴一段话，确认回填后请核对再保存。</p>
+        <div class="form-group">
+          <div class="form-group-title">单据信息</div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-sm mb-1">委托单号</label>
+              <input id="fForecastNo" class="w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50" readonly />
+            </div>
+          </div>
+        </div>
         <div class="form-group">
           <div class="form-group-title">船舶与合同</div>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -192,19 +214,17 @@
                 <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs"></i>
               </button>
             </div>
-            <div>
-              <div data-field="ship">
-                <label class="block text-sm mb-1">船名 <span class="req">*</span></label>
-                <input type="hidden" id="fShip" value="" />
-                <button type="button" id="btnPickShip" class="picker-btn" onclick="openPicker('ship')">
-                  <span id="fShipText" class="placeholder">请选择船舶</span>
-                  <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs"></i>
-                </button>
-              </div>
-              <div class="mt-4" data-field="contact">
-                <label class="block text-sm mb-1">联系方式</label>
-                <input id="fContact" class="w-full border border-slate-200 rounded-xl px-3 py-2" placeholder="客户联系电话，选填" />
-              </div>
+            <div data-field="ship">
+              <label class="block text-sm mb-1">船名 <span class="req">*</span></label>
+              <input type="hidden" id="fShip" value="" />
+              <button type="button" id="btnPickShip" class="picker-btn" onclick="openPicker('ship')">
+                <span id="fShipText" class="placeholder">请选择船舶</span>
+                <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs"></i>
+              </button>
+            </div>
+            <div data-field="contact">
+              <label class="block text-sm mb-1">联系方式</label>
+              <input id="fContact" class="w-full border border-slate-200 rounded-xl px-3 py-2" placeholder="客户联系电话，选填" />
             </div>
           </div>
         </div>
@@ -226,36 +246,30 @@
           </div>
         </div>
         <div class="form-group" data-field="lines">
-          <div class="flex items-center justify-between mb-3">
-            <div class="form-group-title mb-0">货物明细 · 一船可多行</div>
-            <button type="button" id="btnAddLine" class="btn border border-slate-200 bg-white px-3 py-1.5 text-sm" onclick="addLine()"><i class="fa-solid fa-plus mr-1"></i>添加一行</button>
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+          <div class="form-group-title">货物信息</div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div data-field="loadType">
               <label class="block text-sm mb-1">船舶装卸</label>
               <select id="fLoad" class="w-full border border-slate-200 rounded-xl px-3 py-2">
                 <option value="">请选择</option><option>装船</option><option>卸船</option><option>装卸</option>
               </select>
             </div>
-          </div>
-          <div class="overflow-x-auto border border-slate-200 rounded-2xl">
-            <table class="line-table text-sm">
-              <thead class="bg-slate-50 text-slate-500 text-left">
-                <tr>
-                  <th class="px-3 py-2 whitespace-nowrap">序号</th>
-                  <th class="px-3 py-2 whitespace-nowrap">作业过程 <span class="req">*</span></th>
-                  <th class="px-3 py-2 whitespace-nowrap">货类 <span class="req">*</span></th>
-                  <th class="px-3 py-2 whitespace-nowrap">货种 <span class="req">*</span></th>
-                  <th class="px-3 py-2 whitespace-nowrap">吨数 <span class="req">*</span></th>
-                  <th class="px-3 py-2 whitespace-nowrap">操作</th>
-                </tr>
-              </thead>
-              <tbody id="lineBody"></tbody>
-            </table>
-          </div>
-          <div class="flex items-center justify-between mt-2">
-            <p class="text-xs text-slate-400">每行对应一种作业过程与货种；吨位按明细合计。</p>
-            <div id="lineTotal" class="line-total">合计吨数：0.00</div>
+            <div>
+              <label class="block text-sm mb-1">作业过程 <span class="req">*</span></label>
+              <select id="fProcess" class="w-full border border-slate-200 rounded-xl px-3 py-2" onchange="syncCargo()"></select>
+            </div>
+            <div>
+              <label class="block text-sm mb-1">货类 <span class="req">*</span></label>
+              <select id="fCargoClass" class="w-full border border-slate-200 rounded-xl px-3 py-2" onchange="onCargoClass()"></select>
+            </div>
+            <div>
+              <label class="block text-sm mb-1">货种 <span class="req">*</span></label>
+              <select id="fCargoName" class="w-full border border-slate-200 rounded-xl px-3 py-2" onchange="syncCargo()"></select>
+            </div>
+            <div>
+              <label class="block text-sm mb-1">吨数 <span class="req">*</span></label>
+              <input id="fTonnage" class="w-full border border-slate-200 rounded-xl px-3 py-2" type="number" step="0.01" min="0.01" oninput="syncCargo()" />
+            </div>
           </div>
         </div>
       </form>
@@ -283,8 +297,7 @@
 
   <div id="fillMask" class="fill-mask" onclick="closeTextFill(event)">
     <div class="card fade-in w-full max-w-xl p-6" onclick="event.stopPropagation()">
-      <h2 class="text-lg font-semibold mb-1">文字填充</h2>
-      <p class="text-sm text-slate-500 mb-3">粘贴或输入一段话，确认后拆到各字段。确认只回填表单，保存仍点「确定」。</p>
+      <h2 class="text-lg font-semibold mb-3">文字填充</h2>
       <textarea id="fillText" rows="8" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" placeholder="例如：客户武钢物流，船舶远航168，预抵…"></textarea>
       <div class="flex justify-end gap-2 mt-4">
         <button type="button" class="btn border border-slate-200 bg-white px-4 py-2 text-sm" onclick="closeTextFill()">取消</button>
@@ -325,6 +338,7 @@
     var pageSize = 5;
     var pendingId = '';
     var readonly = false;
+    var qtyOnly = false;
     var formLines = [];
     var pickerType = '';
     var shipLocked = false;
@@ -450,63 +464,39 @@
         return '<option' + (n === keep ? ' selected' : '') + '>' + n + '</option>';
       }).join('');
     }
+    function firstLine() {
+      if (!formLines.length) formLines = [emptyLine()];
+      if (formLines.length > 1) formLines = [formLines[0]];
+      return formLines[0];
+    }
     function renderLines() {
-      var body = document.getElementById('lineBody');
-      body.innerHTML = formLines.map(function (line, i) {
-        var dis = readonly ? ' disabled' : '';
-        return '<tr class="border-t">' +
-          '<td class="px-3 py-2 text-slate-500">' + (i + 1) + '</td>' +
-          '<td class="px-3 py-2"><select class="line-process w-full border border-slate-200 rounded-xl px-2 py-1.5"' + dis + ' onchange="syncLine(' + i + ')">' +
-          '<option value="">请选择</option>' + D.workModes().map(function (n) {
-            return '<option' + (n === line.process ? ' selected' : '') + '>' + n + '</option>';
-          }).join('') + '</select></td>' +
-          '<td class="px-3 py-2"><select class="line-class w-full border border-slate-200 rounded-xl px-2 py-1.5"' + dis + ' onchange="onLineClass(' + i + ')">' +
-          '<option value="">请选择</option>' + D.cargoClasses().map(function (n) {
-            return '<option' + (n === line.cargoClass ? ' selected' : '') + '>' + n + '</option>';
-          }).join('') + '</select></td>' +
-          '<td class="px-3 py-2"><select class="line-cargo w-full border border-slate-200 rounded-xl px-2 py-1.5"' + dis + (line.cargoClass ? '' : ' disabled') + ' onchange="syncLine(' + i + ')">' +
-          cargoOptions(line.cargoClass, line.cargoName) + '</select></td>' +
-          '<td class="px-3 py-2"><input class="line-ton w-28 border border-slate-200 rounded-xl px-2 py-1.5" type="number" step="0.01" min="0.01"' + dis + ' value="' + (line.tonnage === '' || line.tonnage == null ? '' : line.tonnage) + '" oninput="syncLine(' + i + '); updateLineTotal()" /></td>' +
-          '<td class="px-3 py-2">' + (readonly ? '—' : '<button type="button" class="text-rose-600 hover:underline" onclick="removeLine(' + i + ')">移除</button>') + '</td>' +
-          '</tr>';
+      var line = firstLine();
+      document.getElementById('fProcess').innerHTML = '<option value="">请选择</option>' + D.workModes().map(function (n) {
+        return '<option' + (n === line.process ? ' selected' : '') + '>' + n + '</option>';
       }).join('');
-      document.getElementById('btnAddLine').style.display = readonly ? 'none' : '';
-      updateLineTotal();
+      document.getElementById('fCargoClass').innerHTML = '<option value="">请选择</option>' + D.cargoClasses().map(function (n) {
+        return '<option' + (n === line.cargoClass ? ' selected' : '') + '>' + n + '</option>';
+      }).join('');
+      document.getElementById('fCargoName').innerHTML = cargoOptions(line.cargoClass, line.cargoName);
+      document.getElementById('fCargoName').disabled = readonly || qtyOnly || !line.cargoClass;
+      document.getElementById('fTonnage').value = line.tonnage === '' || line.tonnage == null ? '' : line.tonnage;
+      ['fProcess', 'fCargoClass'].forEach(function (id) {
+        document.getElementById(id).disabled = readonly || qtyOnly;
+      });
+      document.getElementById('fTonnage').disabled = readonly;
     }
-    function updateLineTotal() {
-      var sum = formLines.reduce(function (s, line) { return s + (Number(line.tonnage) || 0); }, 0);
-      var el = document.getElementById('lineTotal');
-      if (el) el.textContent = '合计吨数：' + sum.toFixed(2);
+    function syncCargo() {
+      formLines = [{
+        process: document.getElementById('fProcess').value,
+        cargoClass: document.getElementById('fCargoClass').value,
+        cargoName: document.getElementById('fCargoName').value,
+        tonnage: document.getElementById('fTonnage').value
+      }];
     }
-    function syncLine(i) {
-      var rows = document.querySelectorAll('#lineBody tr');
-      var row = rows[i];
-      if (!row) return;
-      formLines[i] = {
-        process: row.querySelector('.line-process').value,
-        cargoClass: row.querySelector('.line-class').value,
-        cargoName: row.querySelector('.line-cargo').value,
-        tonnage: row.querySelector('.line-ton').value
-      };
-      updateLineTotal();
-    }
-    function syncAllLines() {
-      for (var i = 0; i < formLines.length; i++) syncLine(i);
-    }
-    function onLineClass(i) {
-      syncLine(i);
-      formLines[i].cargoName = '';
-      renderLines();
-    }
-    function addLine() {
-      syncAllLines();
-      formLines.push(emptyLine());
-      renderLines();
-    }
-    function removeLine(i) {
-      syncAllLines();
-      if (formLines.length <= 1) { showToast('至少保留 1 行装卸明细', 'err'); return; }
-      formLines.splice(i, 1);
+    function syncAllLines() { syncCargo(); }
+    function onCargoClass() {
+      syncCargo();
+      formLines[0].cargoName = '';
       renderLines();
     }
     function fillShips(selected, locked) {
@@ -517,6 +507,7 @@
     function queryFilter() {
       return {
         status: tab === 'all' ? '' : tab,
+        forecastNo: document.getElementById('qNo').value.trim(),
         shipName: document.getElementById('qShip').value.trim(),
         customer: document.getElementById('qCustomer').value.trim(),
         etaFrom: document.getElementById('qFrom').value,
@@ -526,7 +517,7 @@
       };
     }
     function resetQuery() {
-      ['qShip','qCustomer','qFrom','qTo'].forEach(function (id) { document.getElementById(id).value = ''; });
+      ['qNo','qShip','qCustomer','qFrom','qTo'].forEach(function (id) { document.getElementById(id).value = ''; });
       document.getElementById('qClass').value = '';
       fillQueryCargo();
       page = 1;
@@ -545,6 +536,7 @@
       } else {
         body.innerHTML = slice.map(function (r) {
           return '<tr class="table-row border-t">' +
+            '<td class="px-4 py-3 tabular-nums">' + esc(r.forecastNo || '—') + '</td>' +
             '<td class="px-4 py-3 font-medium col-ship">' + esc(r.shipName) + '</td>' +
             '<td class="px-4 py-3">' + esc(r.customer) + '</td>' +
             '<td class="px-4 py-3">' + esc(r.contractName || '—') + '</td>' +
@@ -555,7 +547,6 @@
             '<td class="px-4 py-3">' + esc(D.cargoText(r)) + '</td>' +
             '<td class="px-4 py-3 tabular-nums">' + Number(D.tonnageTotal(r)).toFixed(2) + '</td>' +
             '<td class="px-4 py-3 tabular-nums">' + esc(D.fmtTime(r.createdAt)) + '</td>' +
-            '<td class="px-4 py-3 tabular-nums">' + esc(D.fmtTime(r.updatedAt)) + '</td>' +
             '<td class="px-4 py-3">' + statusBadge(r.status) + '</td>' +
             '<td class="px-4 py-3 col-ops">' + renderOps(r) + '</td></tr>';
         }).join('');
@@ -571,7 +562,7 @@
     }
     function allOps(r) {
       var ops = [{ key: 'view', label: '查看', handler: 'openView(\'' + r.id + '\')', danger: false }];
-      if (r.status === 'forecast' || r.status === 'confirmed') {
+      if (r.status === 'forecast' || (r.status === 'confirmed' && D.canEditPlanQty(r))) {
         ops.push({ key: 'edit', label: '编辑', handler: 'openEdit(\'' + r.id + '\')', danger: false });
       }
       if (r.status === 'forecast') {
@@ -624,7 +615,8 @@
     }
     function setFormDisabled(flag) {
       readonly = flag;
-      ['fEta','fOrigin','fDest','fLoad','fContact'].forEach(function (id) {
+      if (!flag) qtyOnly = false;
+      ['fEta','fOrigin','fDest','fLoad','fContact','fProcess','fCargoClass','fCargoName','fTonnage'].forEach(function (id) {
         document.getElementById(id).disabled = flag;
       });
       document.getElementById('btnPickCustomer').disabled = flag;
@@ -632,6 +624,20 @@
       document.getElementById('btnPickShip').disabled = flag || shipLocked;
       document.getElementById('btnSave').style.display = flag ? 'none' : '';
       document.getElementById('btnTextFill').style.display = flag ? 'none' : '';
+      renderLines();
+    }
+    function setQtyOnlyLock() {
+      qtyOnly = true;
+      readonly = false;
+      ['fEta','fOrigin','fDest','fLoad','fContact','fProcess','fCargoClass','fCargoName'].forEach(function (id) {
+        document.getElementById(id).disabled = true;
+      });
+      document.getElementById('fTonnage').disabled = false;
+      document.getElementById('btnPickCustomer').disabled = true;
+      document.getElementById('btnPickContract').disabled = true;
+      document.getElementById('btnPickShip').disabled = true;
+      document.getElementById('btnSave').style.display = '';
+      document.getElementById('btnTextFill').style.display = 'none';
       renderLines();
     }
     function fillPortSelects() {
@@ -646,13 +652,14 @@
       sel.value = v;
     }
     function fillForm(r) {
+      document.getElementById('fForecastNo').value = r ? (r.forecastNo || '') : (D.peekForecastNo ? D.peekForecastNo() : '保存后自动生成');
       setPickerText('fCustomer', 'fCustomerText', r ? r.customer : '', '请选择客户');
       fillFormContract(r ? r.contractName : '');
       document.getElementById('fEta').value = r ? (D.etaValue(r) || '') : '';
       fillPortSelects();
       setPortValue('fOrigin', r ? (r.originPort || '') : '');
       setPortValue('fDest', r ? (r.destPort || '') : '');
-      formLines = r && r.lines && r.lines.length ? JSON.parse(JSON.stringify(r.lines)) : [emptyLine()];
+      formLines = r && r.lines && r.lines.length ? [JSON.parse(JSON.stringify(r.lines[0]))] : [emptyLine()];
       renderLines();
       document.getElementById('fContact').value = r ? (r.contact || r.captainPhone || '') : '';
       document.getElementById('fLoad').value = r ? (r.loadType || '') : '';
@@ -670,11 +677,14 @@
     function openEdit(id) {
       var r = D.get(id);
       if (!r || r.status === 'void') return;
-      document.getElementById('modalTitle').textContent = '编辑预报（船名不可改）';
+      var gate = D.planEditState(r);
+      if (!gate.ok) { showToast(gate.msg, 'err'); return; }
+      document.getElementById('modalTitle').textContent = '编辑预报';
       document.getElementById('editId').value = id;
       setFormDisabled(false);
       fillShips(r.shipName, true);
       fillForm(r);
+      if (gate.qtyOnly) setQtyOnlyLock();
       clearMarks();
       document.getElementById('mask').classList.add('open');
     }
@@ -719,14 +729,13 @@
       if (f.destPort) setPortValue('fDest', f.destPort);
       if (f.loadType) document.getElementById('fLoad').value = f.loadType;
       if (parsed.lines && parsed.lines.length) {
-        formLines = parsed.lines.map(function (line) {
-          return {
-            process: line.process || '',
-            cargoClass: line.cargoClass || '',
-            cargoName: line.cargoName || '',
-            tonnage: line.tonnage === '' || line.tonnage == null ? '' : line.tonnage
-          };
-        });
+        var line = parsed.lines[0];
+        formLines = [{
+          process: line.process || '',
+          cargoClass: line.cargoClass || '',
+          cargoName: line.cargoName || '',
+          tonnage: line.tonnage === '' || line.tonnage == null ? '' : line.tonnage
+        }];
         renderLines();
       }
       clearMarks();
@@ -766,7 +775,7 @@
         etaAt: document.getElementById('fEta').value,
         originPort: document.getElementById('fOrigin').value,
         destPort: document.getElementById('fDest').value,
-        lines: (syncAllLines(), formLines),
+        lines: (syncCargo(), formLines),
         loadType: document.getElementById('fLoad').value
       };
     }
